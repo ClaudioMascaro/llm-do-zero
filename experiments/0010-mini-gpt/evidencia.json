@@ -1,0 +1,30 @@
+{
+  "seed": 41,
+  "steps": 36,
+  "tokenizer": "utf8-byte-identity-v1",
+  "arch": {
+    "vocab_size": 256,
+    "context_len": 64,
+    "width": 32,
+    "heads": 4,
+    "layers": 2
+  },
+  "batch": 4,
+  "split_sha256": "c8d3d5dbcf8144f50755de0b7eeefaeb071ea838e45cfbadea6bf69df60441a6",
+  "python": "3.12.16",
+  "torch": "2.8.0+cpu",
+  "params": 43648,
+  "optimizer": "AdamW, lr=.003, wd=.01",
+  "train_target_tokens": 9216,
+  "validation_targets": 147,
+  "nll_initial": 5.711510067894345,
+  "nll_gpt": 2.929309611417809,
+  "nll_bigram": 3.5058107573972026,
+  "bigram_alpha": 0.1,
+  "unit": "nats per UTF-8 byte target",
+  "checkpoint_logits_identical": true,
+  "decoding": "greedy",
+  "prompt": "A ",
+  "completion_utf8": "a a a a a a a a a a a a ",
+  "completion_hex": "612061206120612061206120612061206120612061206120"
+}
