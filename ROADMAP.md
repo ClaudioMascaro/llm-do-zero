@@ -17,8 +17,8 @@ Esta é a sequência inicial, não um compromisso de publicar lições antes de 
 
 | 0011 | [Projeto final: PT-BR + Python](lessons/0011-portugues-e-codigo.html) | Comparar prosa, código e mistura com o mesmo orçamento de treino; medir acertos em tarefas reservadas. |
 
-**Ritmo sugerido:** 10–15 min de teoria, 20–45 min de prática, revisão no PR, e uma pergunta sem consulta na sessão seguinte. É um ponto de partida, não uma meta de velocidade.
+**Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
 
-**Regra experimental:** mude uma variável de cada vez. Antes de rodar, anote o que espera observar; depois guarde o comando, a seed quando houver, a métrica e uma interpretação. Reserve os dados de teste final para depois de ajustar as escolhas em validação.
+**Regra experimental:** mude uma variável de cada vez. O aprendiz faz a previsão antes de ler os resultados. O tutor guarda comando, seed quando houver, métrica e interpretação no PR. Reserve os dados de teste final para depois de ajustar as escolhas em validação.
 
 **Depois da lição 0010:** [piloto de treino em GPU remota e orçamento](reference/treino-remoto.md).

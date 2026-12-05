@@ -2,6 +2,8 @@
 
 A pergunta é se um decoder pequeno aprende a atender pedidos de código em português quando vê exemplos que unem instrução e implementação. **Não é uma tentativa de criar um assistente de programação generalista.**
 
+O tutor implementa e executa este protocolo no PR final. O aprendiz responde ao quiz da lição e avalia a validade da comparação; não precisa implementar nem rodar o experimento.
+
 ## Dados
 
 - **PT-BR:** micro-histórias, diálogos e instruções cotidianas autorais ou sintéticas, com frases curtas, acentuação preservada e texto revisado. Mantenha proveniência e licença no manifesto.

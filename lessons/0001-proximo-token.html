@@ -9,12 +9,17 @@
 <p>Neste laboratório, cada caractere é um token. Com as linhas <code>aba</code>, <code>aca</code> e <code>aba</code>, observe apenas o que vem depois de <code>a</code>. Dentro de cada linha, <code>a → b</code> aparece duas vezes e <code>a → c</code> aparece uma vez. Não há token de fim nesta lição, então o <code>a</code> final de cada linha não gera transição.</p>
 <table><thead><tr><th>Próximo token</th><th>Contagem após a</th><th>Probabilidade</th></tr></thead><tbody><tr><td>b</td><td>2</td><td>2/3</td></tr><tr><td>c</td><td>1</td><td>1/3</td></tr></tbody></table>
 <p>Bigramas aproximam o contexto inteiro pelo último token. A normalização usa o total de transições que <em>saem daquele token</em>, não o total do corpus. Estamos estimando uma distribuição por contagem, sem rede neural. Veja a <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf#page=2">seção 3.1 de Jurafsky e Martin</a>.</p>
-<h2>Faça a previsão antes de rodar</h2>
-<p>Sem voltar à tabela: o que o modelo prevê depois dos prefixos <code>casa</code> e <code>janela</code>? O que deve acontecer se o último token não tiver nenhuma transição observada?</p>
-<details><summary>Conferir meu raciocínio</summary><p>Os dois prefixos terminam em <code>a</code>, então ambos devolvem a mesma distribuição da tabela. Sem transições, o contrato do exercício devolve um dicionário vazio: isso representa ausência de estimativa, não uma distribuição válida. Na próxima lição, a suavização tratará os zeros.</p></details>
-<h2>Seu primeiro PR</h2>
-<ol><li>Implemente <code>count_bigrams</code> e <code>next_distribution</code> em <code>exercises/0001/bigram.py</code>. Respeite as fronteiras de linha; preserve espaços e acentos.</li><li>Rode <code>python3 -m unittest discover -s exercises/0001 -v</code>. Use o teste que falhou como pista antes de pedir código.</li><li>Acrescente um teste seu. Sugestão: construa um corpus em que uma transição inventada entre linhas mudaria a previsão.</li><li>No PR, explique o denominador, mostre a previsão para dois prefixos e diga o que o modelo não consegue distinguir.</li></ol>
-<aside><strong>Travou?</strong> Peça ao tutor uma pista sobre a etapa exata. Na revisão, vamos discutir a hipótese e os testes, não só se o código passou.</aside>
+<h2>Quiz: responda antes de olhar o PR</h2>
+<ol>
+<li>Para <code>casa</code> e <code>janela</code>, o modelo retorna: <strong>A.</strong> duas distribuições diferentes; <strong>B.</strong> a mesma distribuição; <strong>C.</strong> duas distribuições vazias. Justifique em uma frase.</li>
+<li>No corpus da tabela, qual número é o denominador de <code>P(b | a)</code>: <strong>A.</strong> 3; <strong>B.</strong> 6; <strong>C.</strong> 9? Quais ocorrências entram nessa conta?</li>
+<li>Se o corpus fosse <code>ab</code> e <code>ca</code>, a transição <code>b → c</code> seria <strong>A.</strong> contada uma vez; <strong>B.</strong> contada duas vezes; <strong>C.</strong> não seria contada. Explique a regra.</li>
+<li>O que devolvemos para um token sem transições observadas? Por que esse retorno não é uma distribuição válida?</li>
+</ol>
+<details><summary>Conferir as respostas depois de responder</summary><ol><li>B: os dois prefixos terminam em <code>a</code>.</li><li>A: são três transições saindo de <code>a</code>, duas para <code>b</code> e uma para <code>c</code>.</li><li>C: as transições não atravessam linhas.</li><li><code>{}</code>: é ausência de estimativa, não uma distribuição que soma 1.</li></ol></details>
+<h2>Revise o PR da lição</h2>
+<ol><li>No diff de <code>exercises/0001/bigram.py</code>, localize onde se respeitam as fronteiras de linha.</li><li>Encontre onde o último token do prefixo entra na previsão e explique por que o denominador ignora transições de outros tokens.</li><li>Veja quais testes sustentam essas duas regras. Se uma delas estiver mal demonstrada, descreva um contraexemplo em palavras.</li></ol>
+<aside><strong>Travou?</strong> Peça uma pista sobre o ponto exato. Você pode responder ao quiz e entregar a revisão em texto, sem escrever ou rodar código.</aside>
 <p><a href="../reference/glossario.html">Referência de bolso</a> · <a href="../ROADMAP.md">Voltar à trilha</a></p>
 </main>
 </html>

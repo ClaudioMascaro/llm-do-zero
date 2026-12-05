@@ -1,13 +1,16 @@
-## Hipótese
-O que você esperava observar, e por quê?
+## Conceito e escopo
+- Lição:
+- O que este PR materializa:
 
-## Evidência
-Comandos, resultados e seed se aplicável. Use só dados públicos ou sintéticos.
+## Evidência do tutor
+- O que foi implementado:
+- Testes, comandos, resultados e seeds quando aplicável:
+- Limitações e o que não foi medido:
 
-## Interpretação
-O que explica o resultado? O que ele não permite concluir?
+## Roteiro para quem está aprendendo
+Leia a lição e responda ao quiz antes de abrir o diff.
+- Onde procurar a implementação do conceito:
+- O que conferir nos testes:
+- Pergunta de revisão:
 
-## Revisão
-- [ ] Rodei os testes sem editar as expectativas do exercício.
-- [ ] Expliquei o conceito com minhas palavras.
-- [ ] Indiquei onde quero uma pista, se houver.
+O aprendiz revisa o PR; não precisa implementar nem rodar código.

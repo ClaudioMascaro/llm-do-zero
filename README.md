@@ -5,20 +5,18 @@ Um laboratório público para construir, explicar e medir um modelo de linguagem
 ## Comece aqui
 
 1. Leia [a missão](MISSION.md) e [a trilha](ROADMAP.md).
-2. Clone o repositório, abra [a lição 0001](lessons/0001-proximo-token.html) no navegador e faça o exercício de previsão antes de programar. No GitHub a página pode aparecer como código HTML; abra o arquivo localmente.
-3. Implemente o exercício em uma branch e abra um PR. Não há gabarito na main.
+2. Abra [a lição 0001](lessons/0001-proximo-token.html) no navegador. Se o GitHub mostrar o código HTML, baixe o repositório e abra a página localmente.
+3. Responda ao quiz sem consultar o gabarito. Depois revise o PR do capítulo e compare o diff com a sua previsão.
 
-```sh
-git switch -c lesson/0001-bigram
-python3 --version  # 3.10+
-python3 -m unittest discover -s exercises/0001 -v
-```
+## Como cada capítulo funciona
 
-Os testes do exercício começam vermelhos de propósito. Não altere os testes para fazê-los passar. A primeira etapa usa só Python padrão e dados sintéticos. PyTorch entra depois; uma GPU não é pré-requisito.
+**Ler → responder ao quiz → revisar o PR → registrar o que aprendeu.**
 
-## Como cada ciclo funciona
+- **Tutor:** escreve a lição, implementa o código, roda os testes e abre um PR por capítulo com o diff, os resultados e um roteiro curto de revisão.
+- **Aprendiz:** lê, responde ao quiz e revisa o PR. Não precisa escrever código, rodar comandos nem abrir PRs. O foco é testar se a implementação corresponde ao conceito e ao que os testes demonstram.
+- **Fechamento:** compartilhe as respostas e a revisão. O tutor devolve feedback, registra o aprendizado e adapta o próximo capítulo. O aprendiz decide quando mesclar. Não é necessário publicar respostas pessoais: elas também podem ficar no chat.
 
-**Ler → prever → implementar → medir → revisar → registrar.** Um PR por lição. Use a descrição do PR para explicar a previsão, a evidência e uma limitação. Na revisão, priorizamos correção conceitual, testes e interpretação. Damos pistas antes de mostrar código. Uma lição conta como concluída depois que o código está verde e você explica o resultado sem consultar a lição. Envie o link do PR no chat para pedir a revisão. Você decide quando mesclar.
+A primeira etapa usa só Python padrão e dados sintéticos. PyTorch entra depois; GPU não é pré-requisito.
 
 - [Projeto final: PT-BR + Python](lessons/0011-portugues-e-codigo.html) · [Orçamento de treino em GPU](reference/treino-remoto.md)
 - [Fontes primárias](RESOURCES.md) · [Referência de bolso](reference/glossario.html) · [Registros de aprendizado](learning-records/README.md)
