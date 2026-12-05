@@ -1,0 +1,105 @@
+{
+  "criterio": "Primeira tarefa de validação, sem seleção por qualidade; ambos os formatos em cada estado.",
+  "amostras": [
+    {
+      "arm": "Base",
+      "formato": "pedido",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "706120612061206120706120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120",
+      "estatica": "inválido",
+      "visualizacao_utf8": "pa a a a pa a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a "
+    },
+    {
+      "arm": "Base",
+      "formato": "continuação",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "702061206120612061207020612070206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120612061206120",
+      "estatica": "inválido",
+      "visualizacao_utf8": "p a a a a p a p a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a "
+    },
+    {
+      "arm": "A",
+      "formato": "pedido",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "6f206f206f206f61206f61206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f20",
+      "estatica": "inválido",
+      "visualizacao_utf8": "o o o oa oa o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o "
+    },
+    {
+      "arm": "A",
+      "formato": "continuação",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "6f206461206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f206f",
+      "estatica": "inválido",
+      "visualizacao_utf8": "o da o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o"
+    },
+    {
+      "arm": "B",
+      "formato": "pedido",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "202020206620206620206620202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020",
+      "estatica": "inválido",
+      "visualizacao_utf8": "    f  f  f                                                                                     "
+    },
+    {
+      "arm": "B",
+      "formato": "continuação",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "202066202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020",
+      "estatica": "sem_return_direto",
+      "visualizacao_utf8": "  f                                                                                             "
+    },
+    {
+      "arm": "C",
+      "formato": "pedido",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "20702066206f206620206665206f206f202020202020202020202020202020202020202020202020202020202020202020202020202020206f206f206f206f206f206f206f206f206f20206f206f206f206f206f206f20206f206f2020202020",
+      "estatica": "inválido",
+      "visualizacao_utf8": " p f o f  fe o o                                        o o o o o o o o o  o o o o o o  o o     "
+    },
+    {
+      "arm": "C",
+      "formato": "continuação",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "66206665206f206f20202020202020702066202020207020662020662066202070202020202020202020202020202020202020202020202020202020206f206f20206f206f206f206f206f20206f206f20206f20206f206f20206f206f20206f",
+      "estatica": "inválido",
+      "visualizacao_utf8": "f fe o o       p f    p f  f f  p                            o o  o o o o o  o o  o  o o  o o  o"
+    },
+    {
+      "arm": "D",
+      "formato": "pedido",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "202066206620666520206620206620662066206620662066202066206620206620206620202020662020202020202020202020202020202020202020662020202020662066206620206620662066206620662020662066206620662066202020",
+      "estatica": "inválido",
+      "visualizacao_utf8": "  f f fe  f  f f f f f f  f f  f  f    f                    f     f f f  f f f f f  f f f f f   "
+    },
+    {
+      "arm": "D",
+      "formato": "continuação",
+      "familia": "tamanho",
+      "k": 1,
+      "request": "O tamanho de x é maior que 1?",
+      "raw_hex": "662066202066206620662066206620662066206620662066206620662066206620662020662020662066202020202020202020202020202020202020202020202020202020202020206620662020662066202066206620662066206620662066",
+      "estatica": "inválido",
+      "visualizacao_utf8": "f f  f f f f f f f f f f f f f f f  f  f f                               f f  f f  f f f f f f f"
+    }
+  ]
+}

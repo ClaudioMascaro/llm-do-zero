@@ -1,6 +1,6 @@
 # 0011 · Português brasileiro + Python
 
-[Leitura e quiz](../../lessons/0011-portugues-e-codigo.html) · [Dados](corpus.py) · [Experimento](run.py) · [Resultados do smoke](evidencia-validacao.json)
+[Leitura e quiz](../../lessons/0011-portugues-e-codigo.html) · [Dados](corpus.py) · [Experimento](run.py) · [Resultados do smoke](evidencia-validacao.json) · [Amostras sem seleção por qualidade](amostras-validacao.json)
 
 **Pergunta:** qual receita muda a previsão de prosa e a forma de uma resposta Python? O aprendiz lê, responde e revisa o PR. As instruções de execução abaixo são para o tutor. Não há programação nem aluguel de GPU pelo aprendiz.
 
@@ -14,7 +14,7 @@ PYTHONPATH=. python experiments/0011-ptbr-python/run.py --manifest
 PYTHONPATH=. python experiments/0011-ptbr-python/run.py --checkpoint /tmp/llm-curso-base.pt --samples /tmp/llm-amostras.json
 ```
 
-O modo manifesto funciona mesmo sem PyTorch. São fixtures autorais sintéticas criadas para o repositório, sem coleta de dados/repositórios externos. O manifesto identifica conteúdo de treino, avaliação e casos por SHA-256. O hash do **arquivo** do checkpoint identifica a execução arquivada, não é um fingerprint portátil dos pesos: a serialização pode incluir o nome local do arquivo. Só carregue o checkpoint que você mesmo gerou. `--samples` exporta os bytes da saída pontuada (hex), sem executá-la.
+Teste de integridade sem dependências: `python -m unittest discover -s experiments/0011-ptbr-python -p test_protocol.py`. O modo manifesto funciona mesmo sem PyTorch. São fixtures autorais sintéticas criadas para o repositório, sem coleta de dados/repositórios externos. O manifesto identifica conteúdo de treino, avaliação e casos por SHA-256. O hash do **arquivo** do checkpoint identifica a execução arquivada, não é um fingerprint portátil dos pesos: a serialização pode incluir o nome local do arquivo. Só carregue o checkpoint que você mesmo gerou. `--samples` exporta os bytes da saída pontuada (hex), sem executá-la.
 
 Quatro cópias do **mesmo** checkpoint real de 43.648 parâmetros; o quinto estado não recebe treino (base). AdamW reiniciado para cada cópia, lr 0,002 e weight decay 0,01, CPU, seed 41, 12 passos de 4 janelas × 64 alvos; todos os alvos válidos entram na loss. Sem padding, sem acumulação, sem máscaras seletivas. O byte UTF-8 tem vocabulário congelado em 256; neste fixture não há tokenizer a ajustar. As proporções são por **alvos processados**, não por documentos ou bytes únicos.
 
