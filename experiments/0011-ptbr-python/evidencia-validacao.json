@@ -1,0 +1,144 @@
+{
+  "dados": {
+    "sha256": "63bc631fe0fc6877a3a8c72eef9eefc279599eb0461dd3cdb1cd7d226fd781b4",
+    "origem": "Fixtures sintéticas originais do capítulo; sem corpus de terceiros.",
+    "documentos_treino": {
+      "prosa": 6,
+      "código": 18,
+      "par": 18
+    },
+    "familias": {
+      "treino": [
+        "soma",
+        "produto",
+        "diferença"
+      ],
+      "valid": [
+        "tamanho",
+        "repetir"
+      ],
+      "teste": [
+        "contagem",
+        "prefixo",
+        "fatia",
+        "membro",
+        "palavras"
+      ]
+    },
+    "n_tarefas_validacao": 12,
+    "n_tarefas_teste": 30,
+    "formatos": [
+      "pedido",
+      "continuação"
+    ],
+    "funcional": "não executado"
+  },
+  "checkpoint_sha256": "e26e6d59942c8dca5dbf40efe6f448de985505521e54b311476769d5d720ae4b",
+  "checkpoint_meta": {
+    "seed": 41,
+    "steps": 36,
+    "tokenizer": "utf8-byte-identity-v1",
+    "arch": {
+      "vocab_size": 256,
+      "context_len": 64,
+      "width": 32,
+      "heads": 4,
+      "layers": 2
+    },
+    "batch": 4,
+    "split_sha256": "c8d3d5dbcf8144f50755de0b7eeefaeb071ea838e45cfbadea6bf69df60441a6"
+  },
+  "seed": 41,
+  "steps": 12,
+  "split": "valid",
+  "torch": "2.8.0+cpu",
+  "config": "CPU; 4 janelas x 64; AdamW lr=.002 wd=.01; greedy; até 96 bytes; recorte prefixo na primeira linha vazia; nenhuma reparação",
+  "resultados": {
+    "Base": {
+      "alvos_por_fonte": {},
+      "nll_prosa": 2.960421471700181,
+      "alvos_prosa": 137,
+      "janelas_com_par_completo_minimo": null,
+      "estatica": {
+        "pedido": {
+          "inválido": 12
+        },
+        "continuação": {
+          "inválido": 12
+        }
+      },
+      "pass_at_1": null
+    },
+    "A": {
+      "alvos_por_fonte": {
+        "prosa": 3072
+      },
+      "nll_prosa": 2.726025351642692,
+      "alvos_prosa": 137,
+      "janelas_com_par_completo_minimo": null,
+      "estatica": {
+        "pedido": {
+          "inválido": 12
+        },
+        "continuação": {
+          "inválido": 12
+        }
+      },
+      "pass_at_1": null
+    },
+    "B": {
+      "alvos_por_fonte": {
+        "código": 3072
+      },
+      "nll_prosa": 3.2212624445448825,
+      "alvos_prosa": 137,
+      "janelas_com_par_completo_minimo": null,
+      "estatica": {
+        "pedido": {
+          "inválido": 12
+        },
+        "continuação": {
+          "sem_return_direto": 6,
+          "inválido": 6
+        }
+      },
+      "pass_at_1": null
+    },
+    "C": {
+      "alvos_por_fonte": {
+        "prosa": 1536,
+        "par": 1536
+      },
+      "nll_prosa": 2.84160594522518,
+      "alvos_prosa": 137,
+      "janelas_com_par_completo_minimo": 12,
+      "estatica": {
+        "pedido": {
+          "inválido": 12
+        },
+        "continuação": {
+          "inválido": 12
+        }
+      },
+      "pass_at_1": null
+    },
+    "D": {
+      "alvos_por_fonte": {
+        "prosa": 1536,
+        "código": 1536
+      },
+      "nll_prosa": 2.891389937296401,
+      "alvos_prosa": 137,
+      "janelas_com_par_completo_minimo": null,
+      "estatica": {
+        "pedido": {
+          "inválido": 12
+        },
+        "continuação": {
+          "inválido": 12
+        }
+      },
+      "pass_at_1": null
+    }
+  }
+}

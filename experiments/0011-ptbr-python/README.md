@@ -1,35 +1,42 @@
-# Experimento 0011: PT-BR + Python simples
+# 0011 · Português brasileiro + Python
 
-A pergunta é se um decoder pequeno aprende a atender pedidos de código em português quando vê exemplos que unem instrução e implementação. **Não é uma tentativa de criar um assistente de programação generalista.**
+[Leitura e quiz](../../lessons/0011-portugues-e-codigo.html) · [Dados](corpus.py) · [Experimento](run.py) · [Resultados do smoke](evidencia-validacao.json) · [Amostras sem seleção por qualidade](amostras-validacao.json)
 
-O tutor implementa e executa este protocolo no PR final. O aprendiz responde ao quiz da lição e avalia a validade da comparação; não precisa implementar nem rodar o experimento.
+**Pergunta:** qual receita muda a previsão de prosa e a forma de uma resposta Python? O aprendiz lê, responde e revisa o PR. As instruções de execução abaixo são para o tutor. Não há programação nem aluguel de GPU pelo aprendiz.
 
-## Dados
+## Rodada executada (CPU), a partir do mini-GPT
 
-- **PT-BR:** micro-histórias, diálogos e instruções cotidianas autorais ou sintéticas, com frases curtas, acentuação preservada e texto revisado. Mantenha proveniência e licença no manifesto.
-- **Python:** funções puras, determinísticas e curtas; sem rede, disco, dependências externas ou shell. Exemplos: normalizar texto, filtrar listas, contar ocorrências, agrupar dicionários e validar entradas.
-- **Pares:** enunciado PT-BR + assinatura + solução de referência; para a avaliação, reserve testes não mostrados ao modelo. Use os mesmos bancos de soluções em B e C, dentro das proporções de cada braço.
-- **Split:** separe por famílias de enunciados e funções antes de gerar variações. Para teste, inclua combinações e famílias reservadas, não só nomes/valores trocados. Reserve validação separada para ajustar e teste final para uma rodada após congelar o protocolo. Verifique duplicatas exatas e próximas. O tokenizer aprende só com a união dos dados de treino, uma vez.
+Na raiz do repositório e no ambiente do capítulo 10:
 
-## Matriz
+```sh
+python -m llm_lab.mini_gpt --checkpoint /tmp/llm-curso-base.pt
+PYTHONPATH=. python experiments/0011-ptbr-python/run.py --manifest
+PYTHONPATH=. python experiments/0011-ptbr-python/run.py --checkpoint /tmp/llm-curso-base.pt --samples /tmp/llm-amostras.json
+```
 
-Todos partem do mesmo checkpoint do nosso decoder (cerca de 20M parâmetros), com tokenizer comum. Se for necessário retreinar o tokenizer, ele precisa ser comum **desde** o treino do checkpoint-base. Mantenha arquitetura, janela, número de tokens efetivamente usados na loss, batch efetivo, schedule, processamento e avaliação fixos. Use as mesmas seeds; faça réplica com segunda seed antes de interpretar diferenças pequenas.
+Teste de integridade sem dependências: `python -m unittest discover -s experiments/0011-ptbr-python -p test_protocol.py`. O modo manifesto funciona mesmo sem PyTorch. São fixtures autorais sintéticas criadas para o repositório, sem coleta de dados/repositórios externos. O manifesto identifica conteúdo de treino, avaliação e casos por SHA-256. O hash do **arquivo** do checkpoint identifica a execução arquivada, não é um fingerprint portátil dos pesos: a serialização pode incluir o nome local do arquivo. Só carregue o checkpoint que você mesmo gerou. `--samples` exporta os bytes da saída pontuada (hex), sem executá-la.
 
-| Braço | Treino adicional | Primeira rodada |
+Quatro cópias do **mesmo** checkpoint real de 43.648 parâmetros; o quinto estado não recebe treino (base). AdamW reiniciado para cada cópia, lr 0,002 e weight decay 0,01, CPU, seed 41, 12 passos de 4 janelas × 64 alvos; todos os alvos válidos entram na loss. Sem padding, sem acumulação, sem máscaras seletivas. O byte UTF-8 tem vocabulário congelado em 256; neste fixture não há tokenizer a ajustar. As proporções são por **alvos processados**, não por documentos ou bytes únicos.
+
+| Receitas | Exposição adicional | NLL em prosa de validação (nats/alvo; menor é melhor) |
 |---|---|---:|
-| Base | Sem treino adicional; referência | 0 |
-| A | 100% prosa PT-BR | 10M tokens |
-| B | 100% código Python | 10M tokens |
-| C | 50% prosa PT-BR, 50% pares de instrução e solução | 10M tokens |
-| D (opcional) | 50% prosa PT-BR, 50% código sem instrução, com as mesmas soluções do braço C | 10M tokens |
+| Base | 0 | 2,960 |
+| A | 3.072 alvos de prosa | 2,726 |
+| B | 3.072 alvos de Python | 3,221 |
+| C | 1.536 de prosa + 1.536 de documentos com pedido e solução | 2,842 |
+| D | 1.536 de prosa + 1.536 de código sem pedido | 2,891 |
 
-As proporções são por tokens, não documentos. Use a mesma loss causal sobre tokens válidos nos braços principais. Se quiser testar SFT com loss só no código-resposta, trate como um experimento adicional: muda outro fator. Sem prometer um resultado, suba para 30M tokens por braço só se o piloto mostrar custo e qualidade de dados aceitáveis.
+C e D usam **as mesmas janelas de prosa** e o mesmo banco de soluções. No esquema de quatro posições, âncoras comuns no começo dos documentos fazem pelo menos 12 janelas de C mostrar o pedido e a implementação inteiros. As demais podem ser parciais. As receitas não igualam a quantidade de bytes exclusivamente de solução: C gasta parte da sua metade com o pedido. Comparar C e D **não identifica o efeito causal do pareamento**. Para isso, preserve o inventário e embaralhe as correspondências sem pontos fixos, controlando comprimentos, exposição e máscaras.
 
-## Avaliação
+## Separação e avaliação
 
-1. **Prosa:** perda em validação PT-BR com tokenizer fixo; para amostras, pontue coerência, respeito ao pedido e fluência em uma lista fixa de prompts, com saídas embaralhadas se possível.
-2. **Código:** reserve 30 tarefas pequenas e avalie as mesmas em dois formatos: assinatura com docstring (continuação) e pedido PT-BR com assinatura (instrução). Para cada tarefa/variante, gere uma única resposta com a mesma configuração, sem tentativas ou correção manual. O percentual de tarefas que passam todos os testes na primeira resposta é a medida principal. Reporte erros de sintaxe e formato separadamente.
-3. **Execução:** saídas do modelo são código não confiável. Não rode no host. Se não houver ambiente descartável, sem rede, sem segredos, sem montagem do host e com limites de tempo e recursos, registre só checks estáticos e marque a etapa funcional como pendente.
-4. **Registro:** guarde versões de dados, modelo e código, seed, comandos, tokens, duração, custo, métricas, exemplos e limites. No PR, mostre resultados comparáveis e faça uma hipótese falsificável para uma mudança por vez. Não apresente um empate ou resultado ruim como sucesso do modelo: documentá-lo é o objetivo do laboratório.
+- Seis documentos de prosa e 18 folhas de funções aritméticas. As 18 folhas pareadas usam o mesmo banco, com comentários PT-BR. Agrupamos por família **antes** de variar o parâmetro; três famílias aritméticas no treino, duas famílias diferentes na validação, cinco outras no teste. Os dois documentos de prosa usados na validação e os dois de teste são independentes dos seis de treino e do microcorpus do capítulo 10. Os testes do manifesto verificam ausência de duplicatas exatas de prosa e solicitações reservadas no treino; não certificam independência semântica universal.
+- Para a prosa, soma da NLL sobre todos os 137 alvos reservados / 137. Não comparar NLLs por token se mudarem os tokenizers. Uma execução com poucos documentos não estima capacidade geral nem resolve diferenças pequenas entre C e D.
+- Para código, 12 tarefas de validação × dois formatos × cinco estados = 120 respostas. Uma decodificação gulosa por tarefa/formato, até 96 bytes com contexto deslizante de 64, cortada na primeira linha vazia, sem reparos. A resposta é somente o corpo após a assinatura/indentação fornecidas. Em um formato o mesmo pedido PT-BR vem em comentário antes da função; no outro, em docstring. Não é “português versus ausência de português”; o template de comentário é familiar a C.
+- A checagem faz parsing de uma definição com o corpo retornado e sinaliza se há um `return` diretamente no corpo. Um retorno condicional aninhado não recebe essa etiqueta; um retorno incorreto pode recebê-la. Das 120 respostas, nenhuma exibiu `return` direto segundo a regra. Isso descreve o detector e o smoke, **não** mede pass@1. O arquivo de evidências separa invalidade de ausência de retorno direto.
+- Os casos de comportamento e resultados esperados estão no conjunto de avaliação e nunca entram no prompt, tokenizer ou loader de treino. O repositório é público: “reservado” significa separado do fluxo de treino, não secreto para o leitor. Não ajustamos nada usando resultados das 30 tarefas finais. O modo `--final` usa o teste uma vez após congelamento; seis valores em cada uma de cinco famílias não formam 30 habilidades independentes. Não use a opção para escolher prompts, seeds ou checkpoints.
+- **Nenhuma execução de código gerado.** O pipeline não importa as respostas e não invoca interpretador nem shell para avaliá-las. Avaliação funcional futura exige sandbox descartável adequada, sem rede, segredos ou montagens do host, com limites de tempo e recursos. Só então contabilize a fração de primeiras respostas que passam **todos** os casos previstos; registre por família/formato. Hoje o indicador é `null`, não 0%.
 
-[Voltar à lição](../../lessons/0011-portugues-e-codigo.html) · [Referência de avaliação funcional](https://arxiv.org/abs/2107.03374)
+## Próxima escala (protocolo; não executado)
+
+A proposta original de ~20M parâmetros e 10M alvos por braço continua como **piloto futuro**, não como descrição do checkpoint acima. Exigiria uma base/tokenizer comuns, corpus bem maior com origem/licença revisadas, deduplicação exata e aproximada por famílias e alternativas de avaliação; não escale repetindo estas seis histórias. Use réplicas com seeds distintas, rubrica cega de fluência/coerência e de atendimento ao pedido, e reporte NLL, comportamento por família e intervalos/variação. Só considere 30M alvos por braço após aferir qualidade e custo. Alterar loss para apenas respostas (SFT) constitui outro experimento. Não alugamos GPU nem estimamos qualidade a partir de pico teórico. [Planejamento de hardware](../../reference/treino-remoto.md) · [Chen et al., avaliação funcional](https://arxiv.org/abs/2107.03374)
