@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0011 · Português e código</title><link rel="stylesheet" href="../assets/lesson.css">
+<main>
+<p class="eyebrow">LLM do zero · projeto final · após a lição 0010</p>
+<h1>O que entra no corpus muda o que sai do modelo?</h1>
+<p>Você já treinou um decoder causal. Agora vai trocar o corpus, sem trocar o modelo, para medir se exemplos que juntam <strong>instrução em português e código Python</strong> ajudam o modelo a programar a partir de um pedido em PT-BR.</p>
+<h2>Três braços, uma diferença</h2>
+<p>Parta do mesmo checkpoint e dê o mesmo número de tokens adicionais a cada variante: <strong>A</strong>, só texto PT-BR; <strong>B</strong>, só Python; <strong>C</strong>, metade PT-BR e metade instruções em PT-BR com soluções Python. Compare também com o checkpoint inicial, sem usar essa quarta referência como controle de orçamento.</p>
+<aside>A vs. C testa trocar metade da prosa por pares de instrução e solução. B vs. C testa receitas completas, mas não separa o efeito da prosa do efeito dos pares. Para isolar o pareamento, acrescente D: metade PT-BR e metade código, com as mesmas soluções de C, sem as instruções.</aside>
+<h2>Preveja antes do treino</h2>
+<p>Qual variante deve ter a menor perda em prosa? Qual deve passar mais testes na <em>primeira</em> resposta quando o pedido é em português? O que você concluiria se B completasse código melhor, mas C resolvesse mais pedidos em português?</p>
+<details><summary>Conferir a interpretação</summary><p>Isso indicaria, para o conjunto escolhido, uma vantagem de B em continuação de código e de C na interface em PT-BR. Não provaria que C programa melhor em geral, nem isolaria o efeito de parear texto com código.</p></details>
+<h2>Seu último PR</h2>
+<ol>
+<li>Congele o split por famílias de tarefas e faça deduplicação. Use o mesmo tokenizer, a mesma arquitetura, as mesmas seeds e a mesma configuração de treino e geração.</li>
+<li>Rode o piloto. Registre tokens/s, pico de VRAM e custo. Se a vazão estiver boa, rode os três braços.</li>
+<li>Avalie prosa por perda e uma rubrica curta; avalie código isoladamente nos testes; reporte também falhas de sintaxe e protocolo.</li>
+<li>Mostre uma conclusão que os números sustentam, um caso de falha e a próxima hipótese. Use o <a href="../experiments/0011-ptbr-python/README.md">protocolo com a matriz e critérios</a>.</li>
+</ol>
+<aside><strong>Travou?</strong> Peça ao tutor uma pista para a etapa atual; não peça a solução do conjunto de teste. Na revisão vou conferir primeiro se o comparativo é justo.</aside>
+<p><a href="https://arxiv.org/abs/2107.03374">Fonte principal: Chen et al., avaliação funcional de geração de código</a> · <a href="https://arxiv.org/abs/2305.07759">Inspiração para o corpus simples: TinyStories</a> · <a href="../reference/treino-remoto.md">Orçamento de GPU</a> · <a href="../ROADMAP.md">Trilha</a></p>
+</main></html>
