@@ -12,6 +12,6 @@ PYTHONPATH=. python experiments/0014-grpo/run.py --checkpoint /tmp/llm-curso-bas
 python -m unittest tests.test_grpo -v
 ```
 
-O que a evidência mostra: as três perguntas que o modelo às vezes acertava (0,19, 0,28 e 0,28 nos sorteios) sobem para perto de 0,9 em todas as receitas. As que ele quase nunca acertava (0,03 e 0,06) só melhoram com G = 16, em parte das seeds; a que ele nunca acertava (“Onde a canoa passa?”, 0,00) e as duas reservadas ficam em zero em todas as rodadas. Grupos sem sinal (mediana): 184, 130 e 83 de 240 para G = 2, 8 e 16.
+O que a evidência mostra: as três perguntas que o modelo às vezes acertava (0,19, 0,28 e 0,28 nos sorteios) sobem para 0,91–1,00 com G = 8 e 0,84–0,97 com G = 16 (medianas); com G = 2, a do chá fica em 0,56. As que ele quase nunca acertava (0,03 e 0,06) só melhoram com G = 16, em parte das seeds; a que ele nunca acertava (“Onde a canoa passa?”, 0,00) e as duas reservadas ficam em zero em todas as rodadas. Grupos sem sinal (mediana): 184, 130 e 83 de 240 para G = 2, 8 e 16.
 
 Limitações: seis perguntas, uma recompensa exata (sem crédito parcial), um modelo de 43 mil parâmetros, 40 passos e uma taxa só. O GRPO completo tem recorte da razão de importância e uma multa de KL contra a referência; aqui, com uma atualização por lote, a razão vale 1 e o recorte não age. Python 3.13 e torch 2.8.0 (build cu128 em CPU).
