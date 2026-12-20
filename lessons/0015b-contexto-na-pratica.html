@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>15b · Contexto no mini-GPT: só ajuda quem sabe ler</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0015b-contexto-na-pratica.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 15 · pílula 2 de 2 · 12 min</p>
+<h1>Contexto no mini-GPT: só ajuda quem sabe ler</h1>
+
+<p class="story">Entregue o melhor bilhete de instruções do mundo a uma criança de dois anos. Ela vai olhar o papel, talvez mastigar a ponta, e continuar fazendo o que fazia. O bilhete não tem culpa: para um bilhete funcionar, quem o recebe precisa saber ler.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Mudar só o contexto funciona em modelos grandes, que aprenderam a ler e seguir o que vem antes da pergunta; no mini-GPT, de 43 mil parâmetros, o contexto atrapalha ou quase não mexe, e só mudar pesos funciona.</p>
+
+<h2>Por que testar no mini-GPT</h2>
+<p>O GEPA e o DSPy precisam de dois modelos que leiam e escrevam instruções. Não temos isso aqui, e não vamos fingir que temos: a volta do GEPA da pílula 15a foi um exemplo ilustrativo. O que dá para testar é a condição escondida: o nosso modelo usa o que está no contexto? Fizemos duas sondas. Nenhuma tem sorteio, então uma rodada basta: repetir dá os mesmos números.</p>
+
+<h2>Sonda 1: pôr a frase certa antes da pergunta</h2>
+<p>Partimos do SFT do capítulo 12 que acerta as 6 perguntas de treino. Para cada pergunta, testamos três contextos:</p>
+<ul>
+<li><strong>Nada:</strong> “P: Quem leva a cesta?”, como no treino.</li>
+<li><strong>A frase certa:</strong> “Lia leva a cesta de casa.”, numa linha antes da pergunta. É o documento que contém a resposta.</li>
+<li><strong>Uma frase sem relação:</strong> “O vento vira a folha.”, numa linha antes da pergunta.</li>
+</ul>
+<table><thead><tr><th>Contexto</th><th>Certas no treino (de 6)</th><th>Certas nas reservadas (de 2)</th></tr></thead><tbody>
+<tr><td>nada</td><td>6</td><td>0</td></tr>
+<tr><td>a frase certa</td><td>0</td><td>0</td></tr>
+<tr><td>uma frase sem relação</td><td>0</td><td>0</td></tr>
+</tbody></table>
+<p>A frase certa não ajudou; ela derrubou o modelo de 6 para 0. Para “Quem guarda o livro?”, com “A avó guarda o livro na sala.” escrito logo acima, ele respondeu “B O a.”; para o resto, rabiscos como “Ba.” e “ca.”, ou nada. Com a frase sem relação, também 0 de 6. Para ele, as duas são a mesma coisa: algo estranho antes do “P:”.</p>
+<p>Por quê? No SFT, o modelo só viu “P:” no começo. Nunca viu uma linha antes. E há um detalhe de posição: no treino, o “P” sempre foi o byte 0; com uma frase antes, ele vira, por exemplo, o byte 26, com outra embedding de posição. É como mudar a pergunta de lugar na prova e o aluno não a reconhecer. E ele é pequeno demais para ter aprendido, no pré-treino, a procurar no texto anterior a palavra que responde a uma pergunta. Os modelos grandes aprendem isso lendo bilhões de páginas; o nosso leu seis frases.</p>
+<p>Dizendo de novo: o documento estava lá, com a resposta escrita. O modelo não sabia ler.</p>
+
+<h2>Sonda 2: um prompt feito de vetores</h2>
+<p>Talvez o problema seja usar palavras. Existe um jeito de otimizar o contexto com gradiente, sem palavras: o <dfn>prompt suave</dfn> (<em>soft prompt</em> ou <em>prompt tuning</em>). Em vez de bytes, colamos antes da pergunta k vetores de 32 números, como se fossem k embeddings de bytes inventados (pílula 5a). Os pesos do modelo ficam congelados; o treino mexe só nesses vetores, com a multa só na resposta do capítulo 12.</p>
+<p>Pense em 16 “letras inventadas” que não existem em nenhum teclado. O treino ajusta o formato de cada uma até o modelo responder melhor, mas quem lê essas letras ainda é o mesmo modelo pequeno.</p>
+<p>Partimos do modelo base do capítulo 10, que não sabe responder (multa 3,99 por byte de resposta; lembre que 0 seria a certeza, e que o SFT do capítulo 12 chegou a 0,24). Para comparar, uma LoRA de posto 1, com a receita do capítulo 12:</p>
+<table><thead><tr><th>O que treina</th><th>Números treináveis</th><th>Passos</th><th>Multa nas respostas</th><th>Certas (de 6)</th></tr></thead><tbody>
+<tr><td>nada (modelo base)</td><td>0</td><td>—</td><td>3,99</td><td>0</td></tr>
+<tr><td>prompt suave, k = 4</td><td>128</td><td>400</td><td>3,89</td><td>0</td></tr>
+<tr><td>prompt suave, k = 16</td><td>512</td><td>60</td><td>3,74</td><td>0</td></tr>
+<tr><td>prompt suave, k = 16</td><td>512</td><td>400</td><td>3,65</td><td>0</td></tr>
+<tr><td>LoRA de posto 1</td><td>1.024</td><td>60</td><td>2,02</td><td>0</td></tr>
+</tbody></table>
+<p>O prompt suave mal se mexe: de 3,99 para 3,65, e passar de 60 para 400 passos quase não ajuda (3,74 para 3,65). As respostas continuam rabiscos como “pa pe p pa a a p”. A LoRA de posto 1, mexendo em pesos, chegou a 2,02 em 60 passos. Ainda não acerta nenhuma resposta, mas está muito mais perto. As duas não têm o mesmo número de parâmetros: 512 contra 1.024. Um prefixo maior não cabe, porque o contexto tem só 64 bytes.</p>
+
+<h2>A lição: o contexto é um poder que vem com a escala</h2>
+<p class="story">A criança de dois anos cresce. Aos oito, ela lê o bilhete e segue. O bilhete é o mesmo; quem mudou foi o leitor.</p>
+<p>O artigo que popularizou o prompt suave mostrou exatamente isso. Em modelos pequenos, ele fica bem atrás de ajustar os pesos. Conforme o modelo cresce, a diferença diminui, e com bilhões de parâmetros o prompt suave empata com o ajuste completo. O GEPA vive no mesmo mundo: ele funciona porque os modelos que leem e escrevem os prompts são grandes.</p>
+<p>No nosso mini-GPT, o caminho que funciona é mexer nos pesos, como nos capítulos 12 a 14.</p>
+
+<h2>Uma vantagem que o contexto tem, mesmo aqui</h2>
+<p>Com o prefixo desligado, a multa na prosa do capítulo 10 continua exatamente 2,929: nenhum peso mudou, então nada foi esquecido. Isso vale para qualquer coisa que fica <strong>ao lado</strong> do modelo, sem ser fundida nele. Uma LoRA guardada à parte (pílula 12b) também pode ser desligada e devolver o modelo original. A diferença é que o prompt suave nem chega a tocar nas contas internas: ele só muda o que o modelo lê.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> No mini-GPT, pôr a frase certa antes da pergunta derrubou o SFT de 6 para 0 respostas certas, igual a pôr uma frase sem relação: ele nunca aprendeu a ler o contexto. O prompt suave, com os pesos congelados, levou a multa nas respostas só de 3,99 para 3,65, enquanto uma LoRA de posto 1 chegou a 2,02. Otimizar o contexto, com palavras (GEPA) ou com vetores (prompt suave), funciona em modelos grandes, que sabem ler; no pequeno, é preciso mexer nos pesos.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Com “A avó guarda o livro na sala.” antes da pergunta, o SFT responde “B O a.”. O que isso mostra?</p>
+<ol type="A"><li>Que a frase estava errada</li><li>Que o modelo não usa o que está antes da pergunta</li><li>Que o modelo decorou a resposta certa</li></ol>
+<details><summary>Conferir</summary><p>B. A resposta estava escrita logo acima, e o modelo errou do mesmo jeito que com uma frase sem relação.</p></details></li>
+<li><p>O prompt suave com k = 16 treina quantos números?</p>
+<ol type="A"><li>16, um por vetor</li><li>43.648, o modelo inteiro</li><li>16 × 32 = 512</li></ol>
+<details><summary>Conferir</summary><p>C. São 16 vetores, cada um com os 32 números de uma embedding.</p></details></li>
+<li><p>Segundo o artigo do prompt suave, quando ele empata com o ajuste completo?</p>
+<ol type="A"><li>Em modelos com bilhões de parâmetros</li><li>Em qualquer modelo, com passos suficientes</li><li>Só quando k é maior que o contexto</li></ol>
+<details><summary>Conferir</summary><p>A. A diferença diminui conforme o modelo cresce. No mini-GPT, ir de 60 para 400 passos quase não ajudou.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 15</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/23">PR #23</a>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>Em <code>llm_lab/prefixo.py</code>, <code>PromptSuave</code> congela o modelo e cria o parâmetro <code>prefixo</code>, k vetores que começam iguais às embeddings de k bytes sorteados. No <code>forward</code>, ele cola o prefixo antes dos bytes e devolve só a parte que corresponde aos bytes.</li>
+<li>Em <code>tests/test_prefixo.py</code>, <code>test_so_o_prefixo_treina_e_os_pesos_nao_mudam</code> confere que, depois de um passo, todos os pesos do modelo continuam iguais.</li>
+<li>Em <code>experiments/0015-contexto/run.py</code>, <code>FRASE</code> guarda a frase que contém cada resposta, e <code>texto_no_contexto</code> roda as três versões da sonda 1.</li>
+<li>Em <code>evidencia.json</code>, compare <code>multa_treino</code> do prompt suave com o da LoRA de posto 1. Escreva uma frase que esses números sustentam e uma que você recusaria.</li>
+</ol>
+<details><summary>Resposta</summary><p>Sustentada: “no mini-GPT, um prompt suave de até 512 números baixou a multa nas respostas muito menos que uma LoRA de 1.024 números”. Recusada: “otimizar o contexto não funciona”: o laboratório mostra que não funciona num modelo deste tamanho, e os artigos mostram que funciona nos grandes.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=6_BcCthVvb8">LangChain · Context Engineering for AI Agents with LangChain and Manus</a>: como os agentes de hoje decidem o que entra no contexto, o que sai e o que fica guardado à parte.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/2104.08691">Lester, Al-Rfou e Constant · The Power of Scale for Parameter-Efficient Prompt Tuning</a>: o prompt suave fica atrás do ajuste completo em modelos pequenos e empata com ele quando os modelos chegam a bilhões de parâmetros.</p></details>
+<p><a href="0015-contexto.html">Anterior: 15a</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

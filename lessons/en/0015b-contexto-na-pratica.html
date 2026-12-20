@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>15b · Context in the mini-GPT: it only helps those who can read</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0015b-contexto-na-pratica.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 15 · part 2 of 2 · 12 min</p>
+<h1>Context in the mini-GPT: it only helps those who can read</h1>
+
+<p class="story">Hand the best instruction note in the world to a two-year-old. The child will look at the paper, maybe chew on a corner, and keep doing whatever they were doing. It’s not the note’s fault: for a note to work, whoever gets it has to know how to read.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Changing only the context works in large models, which have learned to read and follow what comes before the question; in the mini-GPT, with 43,000 parameters, the context gets in the way or barely moves anything, and only changing weights works.</p>
+
+<h2>Why test it on the mini-GPT</h2>
+<p>GEPA and DSPy need two models that can read and write instructions. We don’t have that here, and we won’t pretend we do: the GEPA round in lesson 15a was an illustrative example. What we can test is the hidden condition: does our model use what’s in the context? We ran two probes. Neither involves randomness, so one run is enough: repeating it gives the same numbers.</p>
+
+<h2>Probe 1: putting the right sentence before the question</h2>
+<p>We start from the chapter 12 SFT model that gets all 6 training questions right. For each question, we tried three contexts:</p>
+<ul>
+<li><strong>Nothing:</strong> “P: Quem leva a cesta?”, as in training.</li>
+<li><strong>The right sentence:</strong> “Lia leva a cesta de casa.” (Lia carries the basket from home), on a line before the question. It’s the document that contains the answer.</li>
+<li><strong>An unrelated sentence:</strong> “O vento vira a folha.” (The wind turns the page), on a line before the question.</li>
+</ul>
+<table><thead><tr><th>Context</th><th>Correct, training (out of 6)</th><th>Correct, held-out (out of 2)</th></tr></thead><tbody>
+<tr><td>nothing</td><td>6</td><td>0</td></tr>
+<tr><td>the right sentence</td><td>0</td><td>0</td></tr>
+<tr><td>an unrelated sentence</td><td>0</td><td>0</td></tr>
+</tbody></table>
+<p>The right sentence didn’t help; it knocked the model down from 6 to 0. For “Quem guarda o livro?” (“Who keeps the book?”), with “A avó guarda o livro na sala.” (Grandma keeps the book in the living room) written right above it, it answered “B O a.”; for the rest, gibberish like “Ba.” and “ca.”, or nothing. With the unrelated sentence, also 0 out of 6. To the model, the two are the same thing: something strange before the “P:”.</p>
+<p>Why? During SFT, the model only ever saw “P:” at the start. It never saw a line before it. And there’s a position detail: in training, the “P” was always byte 0; with a sentence before it, it becomes, say, byte 26, with a different position embedding. It’s like moving the question to another spot on the exam and the student not recognizing it. And it’s too small to have learned, during pretraining, to look back through the earlier text for the word that answers a question. Large models learn that by reading billions of pages; ours read six sentences.</p>
+<p>Saying it again: the document was there, with the answer written in it. The model couldn’t read.</p>
+
+<h2>Probe 2: a prompt made of vectors</h2>
+<p>Maybe the problem is using words. There’s a way to optimize the context with gradients, without words: the <dfn>soft prompt</dfn> (also called <em>prompt tuning</em>). Instead of bytes, we put k vectors of 32 numbers before the question, as if they were k embeddings of made-up bytes (lesson 5a). The model’s weights stay frozen; training moves only these vectors, with chapter 12’s answer-only penalty.</p>
+<p>Think of 16 “made-up letters” that don’t exist on any keyboard. Training adjusts the shape of each one until the model answers better, but whoever reads those letters is still the same small model.</p>
+<p>We start from the chapter 10 base model, which can’t answer (a penalty of 3.99 per answer byte; remember that 0 would be certainty, and that chapter 12’s SFT got down to 0.24). For comparison, a rank-1 LoRA, with chapter 12’s recipe:</p>
+<table><thead><tr><th>What trains</th><th>Trainable numbers</th><th>Steps</th><th>Penalty on the answers</th><th>Right (out of 6)</th></tr></thead><tbody>
+<tr><td>nothing (base model)</td><td>0</td><td>—</td><td>3.99</td><td>0</td></tr>
+<tr><td>soft prompt, k = 4</td><td>128</td><td>400</td><td>3.89</td><td>0</td></tr>
+<tr><td>soft prompt, k = 16</td><td>512</td><td>60</td><td>3.74</td><td>0</td></tr>
+<tr><td>soft prompt, k = 16</td><td>512</td><td>400</td><td>3.65</td><td>0</td></tr>
+<tr><td>rank-1 LoRA</td><td>1,024</td><td>60</td><td>2.02</td><td>0</td></tr>
+</tbody></table>
+<p>The soft prompt barely moves: from 3.99 to 3.65, and going from 60 to 400 steps hardly helps (3.74 to 3.65). The answers are still gibberish like “pa pe p pa a a p”. The rank-1 LoRA, changing weights, got to 2.02 in 60 steps. It still doesn’t get any answer right, but it’s much closer. The two don’t have the same number of parameters: 512 versus 1,024. A bigger prefix doesn’t fit, because the context holds only 64 bytes.</p>
+
+<h2>The lesson: context is a power that comes with scale</h2>
+<p class="story">The two-year-old grows up. At eight, the child reads the note and follows it. The note is the same; the reader changed.</p>
+<p>The paper that popularized the soft prompt showed exactly this. In small models, it lags well behind fine-tuning the weights. As the model grows, the gap shrinks, and at billions of parameters the soft prompt matches full fine-tuning. GEPA lives in the same world: it works because the models that read and write the prompts are large.</p>
+<p>In our mini-GPT, the path that works is changing the weights, as in chapters 12 to 14.</p>
+
+<h2>An advantage the context has, even here</h2>
+<p>With the prefix turned off, the penalty on the chapter 10 prose stays at exactly 2.929: no weight changed, so nothing was forgotten. That holds for anything that sits <strong>beside</strong> the model without being merged into it. A LoRA kept separate (lesson 12b) can also be switched off and give back the original model. The difference is that the soft prompt doesn’t even touch the internal computations: it only changes what the model reads.</p>
+
+<div class="recap"><strong>To sum up again.</strong> In the mini-GPT, putting the right sentence before the question knocked the SFT model down from 6 to 0 right answers, the same as putting an unrelated sentence there: it never learned to read the context. The soft prompt, with frozen weights, took the penalty on the answers only from 3.99 to 3.65, while a rank-1 LoRA got to 2.02. Optimizing the context, with words (GEPA) or with vectors (soft prompt), works in large models, which can read; in a small one, you have to change the weights.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>With “A avó guarda o livro na sala.” before the question, the SFT model answers “B O a.”. What does that show?</p>
+<ol type="A"><li>That the sentence was wrong</li><li>That the model doesn’t use what comes before the question</li><li>That the model memorized the right answer</li></ol>
+<details><summary>Check</summary><p>B. The answer was written right above, and the model got it wrong just as it did with an unrelated sentence.</p></details></li>
+<li><p>How many numbers does the soft prompt with k = 16 train?</p>
+<ol type="A"><li>16, one per vector</li><li>43,648, the whole model</li><li>16 × 32 = 512</li></ol>
+<details><summary>Check</summary><p>C. There are 16 vectors, each with the 32 numbers of an embedding.</p></details></li>
+<li><p>According to the soft prompt paper, when does it match full fine-tuning?</p>
+<ol type="A"><li>In models with billions of parameters</li><li>In any model, given enough steps</li><li>Only when k is larger than the context</li></ol>
+<details><summary>Check</summary><p>A. The gap shrinks as the model grows. In the mini-GPT, going from 60 to 400 steps hardly helped.</p></details></li>
+</ol>
+
+<h2>Review the chapter 15 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/23">PR #23</a>. You don’t need to write or run any code. The code names are in Portuguese; their meanings are given in parentheses.</p>
+<ol>
+<li>In <code>llm_lab/prefixo.py</code> (prefix), <code>PromptSuave</code> (soft prompt) freezes the model and creates the <code>prefixo</code> parameter, k vectors that start out equal to the embeddings of k randomly drawn bytes. In <code>forward</code>, it puts the prefix before the bytes and returns only the part that corresponds to the bytes.</li>
+<li>In <code>tests/test_prefixo.py</code>, <code>test_so_o_prefixo_treina_e_os_pesos_nao_mudam</code> (only the prefix trains and the weights don’t change) checks that, after a step, all of the model’s weights are still the same.</li>
+<li>In <code>experiments/0015-contexto/run.py</code>, <code>FRASE</code> (sentence) holds the sentence that contains each answer, and <code>texto_no_contexto</code> (text in the context) runs the three versions of probe 1.</li>
+<li>In <code>evidencia.json</code> (evidence), compare the soft prompt’s <code>multa_treino</code> (training penalty) with the rank-1 LoRA’s. Write one statement those numbers support and one you would reject.</li>
+</ol>
+<details><summary>Answer</summary><p>Supported: “in the mini-GPT, a soft prompt of up to 512 numbers lowered the penalty on the answers much less than a LoRA of 1,024 numbers.” Rejected: “optimizing the context doesn’t work”: the lab shows it doesn’t work in a model this size, and the papers show it works in large ones.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=6_BcCthVvb8">LangChain · Context Engineering for AI Agents with LangChain and Manus</a>: how today’s agents decide what goes into the context, what comes out and what is stored separately.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/2104.08691">Lester, Al-Rfou and Constant · The Power of Scale for Parameter-Efficient Prompt Tuning</a>: the soft prompt lags behind full fine-tuning in small models and matches it once models reach billions of parameters.</p></details>
+<p><a href="0015-contexto.html">Previous: 15a</a> · <a href="../../ROADMAP.md">Roadmap</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>
