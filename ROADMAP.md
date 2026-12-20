@@ -33,6 +33,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0011b | [Parecer Python não é acertar](lessons/0011b-parecer-nao-e-acertar.html) | Forma não é comportamento; pass@1 só com execução isolada; guardar o teste para o fim. Laboratório opcional com as misturas. |
 | 0012a | [Ensinar a responder: o ajuste supervisionado](lessons/0012-sft.html) | Pré-treino × SFT; formato P:/R:; máscara de resposta (6 de 6 contra 3 de 6); decorar respostas; esquecimento. |
 | 0012b | [LoRA: uma correção pequena por cima](lessons/0012b-lora.html) | W congelada + B·A de posto r; B começa em zero; r × 1.024 parâmetros; aprende menos e esquece menos; fundir. |
+| 0013a | [Aprender com comparações: preferências e DPO](lessons/0013-preferencias.html) | Pares de preferência; RLHF como conceito; da nota para a chance com σ; recompensa implícita, margem e a multa −ln σ; conta à mão; o freio. |
+| 0013b | [DPO na prática](lessons/0013b-dpo-na-pratica.html) | DPO puro acerta a comparação e perde a resposta; o sinal de parar cai; DPO + SFT; cuidados nas receitas reais. |
 
 **Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
 
@@ -46,7 +48,6 @@ Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo
 
 | Lição | Conceito | Grupo |
 |---|---|---|
-| 0013 | Preferências: RLHF (conceito) e DPO | pós-treino |
 | 0014 | GRPO com recompensa verificável | pós-treino |
 | 0015 | Otimizar o contexto sem mexer nos pesos: GEPA e DSPy | contexto |
 | 0016 | Outros objetivos de treino: multi-token prediction e LLM-JEPA | objetivos |

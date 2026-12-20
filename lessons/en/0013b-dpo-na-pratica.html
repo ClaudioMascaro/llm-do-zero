@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13b · DPO in practice: winning the comparison isn’t the same as knowing how to answer</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0013b-dpo-na-pratica.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 13 · part 2 of 2 · 13 min</p>
+<h1>DPO in practice: winning the comparison isn’t the same as knowing how to answer</h1>
+
+<p class="story">A student hands in an essay, and the teacher returns it with a note: “your classmate’s essay is better than yours.” The next week, the student avoids everything he wrote before. But nobody showed him how to write like his classmate. The new essay doesn’t look like the old one, and it doesn’t look like his classmate’s either: it’s a scribble. The teacher compares the two and is satisfied: “it’s very different from the one I rejected.”</p>
+
+<h2>The idea in one sentence</h2>
+<p>DPO only asks that the chosen answer rise <strong>more</strong> than the rejected one; that can become perfect, and the push can stop, before the model learns to say the chosen answer, and the comparison improves while the answers get worse.</p>
+
+<h2>The lab</h2>
+<p>The starting point is the mini-GPT after chapter 12’s SFT: for “Quem leva a cesta?” (“Who carries the basket?”), it answers “Lia.”. It is also the frozen reference from lesson 13a. There are six training pairs, all built the same way (chosen “Lia leva a cesta.”, rejected “Lia.”), and two held-out pairs that training never sees, such as “A avó guarda o livro.” (Grandma keeps the book) versus “A avó.” (Grandma).</p>
+<p>At the start, the per-byte penalty on the chosen answer is 2.93, and on the rejected one it’s 0.24. The model says the short answer with great confidence and finds the full sentence strange.</p>
+<p>Each recipe runs 100 AdamW steps, with all six pairs in every step. Nothing is random, so repeating it gives the same numbers. That guarantees the calculation repeats, not that another starting point would give the same result: it’s an eight-pair lab, meant to show the mechanism.</p>
+
+<h2>The result</h2>
+<table><thead><tr><th>Recipe</th><th>Full sentences (out of 6)</th><th>Pairs ranked correctly (training / held out)</th><th>Answers that stop (out of 6)</th><th>Penalty on prose</th></tr></thead><tbody>
+<tr><td>starting point</td><td>0</td><td>—</td><td>6</td><td>4.26</td></tr>
+<tr><td>SFT on the chosen answer, learning rate 0.001</td><td>5</td><td>6 / 2</td><td>6</td><td>4.33</td></tr>
+<tr><td>SFT on the chosen answer, learning rate 0.002</td><td>6</td><td>6 / 1</td><td>6</td><td>5.26</td></tr>
+<tr><td>DPO alone, β 0.1, learning rate 0.003</td><td>0</td><td>6 / 2</td><td>3</td><td>3.45</td></tr>
+<tr><td>DPO alone, β 0.5, learning rate 0.003</td><td>0</td><td>6 / 2</td><td>0</td><td>3.44</td></tr>
+<tr><td>DPO + SFT, β 0.1, learning rate 0.002</td><td>6</td><td>6 / 1</td><td>6</td><td>4.99</td></tr>
+<tr><td>DPO + SFT, β 0.5, learning rate 0.002</td><td>6</td><td>6 / 1</td><td>6</td><td>4.60</td></tr>
+</tbody></table>
+<p>“Pairs ranked correctly” counts the pairs in which the model raised the chosen answer more than the rejected one, relative to the reference: it’s the score DPO optimizes. “Answers that stop” counts the answers that end with a line break before the 40-byte limit.</p>
+
+<h2>DPO alone won the comparison and lost the answer</h2>
+<p>Look at the DPO row with β 0.1. The score is perfect: 6 out of 6 pairs ranked correctly on training and 2 out of 2 on the held-out pairs. Now read what the model writes for “Quem seca a porta?” (“Who dries the door?”):</p>
+<pre>ane pa a pa po a asenela.</pre>
+<p>Neither “Beto.” nor “Beto seca a porta.”. It’s the scribble from the student’s story. With β 0.5 it’s worse: no answer stops.</p>
+<p>The numbers show what happened. Add up the ln of each answer’s probability, as DPO does. With β 0.1, the chosen answer went up about 33 per pair on average, and the rejected one went down about 29. The average margin reached 0.1 × (33 + 29) ≈ 6, and you saw in lesson 13a that, with a margin of 6, the push is worth only 0.0025. Training stopped moving there.</p>
+<p>But going up 33 spread over the roughly 21 bytes of the full sentence still leaves the sentence far from being the most likely path: the per-byte penalty on the chosen answer went from 2.93 to 1.34. Going down 29 concentrated on the roughly 7 bytes of the short answer wrecks the short answer: the per-byte penalty on the rejected answer went from 0.24 to 4.53. The score became perfect before the full sentence became the answer.</p>
+<p>Saying it again: DPO learns “this is better than that.” It doesn’t learn “say this.”</p>
+
+<h2>The stop signal went down with it</h2>
+<p>The rejected answer “Lia.” ends with a period and a line break. The line break is how the model says “I’m done.” By knocking down the rejected answer, DPO also knocked down the probability of putting a line break after a period. But the chosen answer also ends with a period and a line break.</p>
+<p>The lab measures this directly: right after the full sentence “Lia leva a cesta.”, what is the probability of a line break? At the starting point, 0.83. After DPO alone, 0.49 with β 0.1 and 0.53 with β 0.5. The model forgot how to stop. That’s why half of the answers with β 0.1, and all of them with β 0.5, run on until the 40-byte limit, like this one, for “Onde o gato entra?” (“Where does the cat go in?”):</p>
+<pre>an caneca a porta cana pa ca a pa  a ero</pre>
+<p>The chosen and rejected answers start the same (“Lia”) and end the same (“.” and a line break). Pushing one down drags pieces of the other along. A 2024 study saw the same thing in large models: DPO can even lower the probability of the chosen answer, especially when the two answers differ by very little.</p>
+
+<h2>One more penalty teaches it what to say</h2>
+<p class="story">The teacher changes the note: “your classmate’s essay is better; read it carefully.” Now the student knows what to avoid and also what to imitate.</p>
+<p>In the code, that means adding the SFT penalty on the chosen answer to the DPO penalty: the per-byte penalty on the full sentence, as in chapter 12. In the table, the DPO + SFT row gives 6 out of 6 full sentences, and they all stop. The stop signal goes back up to 0.96.</p>
+<p>And forgetting? At the same learning rate, 0.002, plain SFT on the chosen answer also got 6 out of 6, with prose at 5.26. DPO + SFT ended at 4.60 with β 0.5 and at 4.99 with β 0.1. Among the recipes that got 6 out of 6, DPO + SFT forgot less: the DPO term, anchored to the reference, helped keep the model close to where it was.</p>
+<p>A word of caution, though: lesson 10d asks that each recipe run at its own best learning rate. Plain SFT at a learning rate of 0.001 forgot even less (prose 4.33), but got 5 out of 6. With few learning rates and a single model, DPO + SFT’s advantage is a hint, not a proof.</p>
+<p>A curiosity: DPO alone has the <strong>best</strong> prose in the table, 3.44 and 3.45, and the worst answers. As in lesson 11b, a good number on one measure doesn’t prove that everything else is fine.</p>
+
+<h2>How it’s done with large models</h2>
+<p>Three precautions show up in real recipes:</p>
+<ul>
+<li><strong>SFT first:</strong> the model first learns to say good answers; only then does it learn to rank them.</li>
+<li><strong>Pairs from the model itself:</strong> here, the chosen sentence was written by hand, and the model would never say it on its own. In real systems, both answers are usually generated by the model itself, and a person or a judge picks the better one.</li>
+<li><strong>An anchor on the chosen answer:</strong> several recipes add an SFT penalty on the chosen answer, as we did here.</li>
+</ul>
+
+<div class="recap"><strong>To sum up again.</strong> DPO alone got the comparison right on every pair, held-out ones included, and still the answers turned into scribbles: the margin grew, the push stopped before the full sentence became the answer, the short answer got wrecked, and the stop signal fell from 0.83 to 0.49. Adding the SFT penalty on the chosen answer fixed it: 6 out of 6 full sentences, with less forgetting than SFT alone at the same learning rate (prose 4.60 versus 5.26). DPO learns “this is better than that”; to learn “say this,” someone has to show the answer.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>After DPO alone, 6 out of 6 pairs are ranked correctly, but no answer is the full sentence. How is that possible?</p>
+<ol type="A"><li>The score was computed wrong in the code</li><li>The margin grew and the push stopped too early</li><li>The model memorized the full training sentences</li></ol>
+<details><summary>Check</summary><p>B. The average margin reached about 6, and σ(−6) ≈ 0.0025. Training stopped pushing while the full sentence still wasn’t the most likely one.</p></details></li>
+<li><p>Why do the answers from DPO alone no longer stop?</p>
+<ol type="A"><li>Because the 40-byte limit got smaller</li><li>Because the reference was updated during training</li><li>Because the rejected answer’s ending fell with it</li></ol>
+<details><summary>Check</summary><p>C. The rejected answer ends with a period and a line break, like the chosen one. By knocking it down, the probability of a line break after the full sentence fell from 0.83 to 0.49.</p></details></li>
+<li><p>Plain SFT and DPO + SFT, at the same learning rate, both got 6 out of 6. Which statement does the table support?</p>
+<ol type="A"><li>With the same correct answers, DPO + SFT forgot less</li><li>DPO + SFT learned sentences that SFT didn’t learn</li><li>Plain SFT forgot less, because it’s simpler</li></ol>
+<details><summary>Check</summary><p>A. Prose 4.60 versus 5.26, with the same 6 full sentences.</p></details></li>
+</ol>
+
+<h2>Review the chapter 13 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/19">PR #19</a>. You don’t need to write or run any code. The code names are in Portuguese; their meanings are given in parentheses.</p>
+<ol>
+<li>In <code>llm_lab/dpo.py</code>, <code>logprob_resposta</code> (answer log-probability) sums the ln of the probability over the answer’s bytes only, including the final line break (that’s why knocking down “Lia.” and its line break also knocks down the stop signal); <code>recompensa_implicita</code> (implicit reward) is β × (ln probability now − ln probability under the reference); <code>perda_dpo</code> (DPO loss) returns −ln σ(margin) and the margin.</li>
+<li>In <code>tests/test_dpo.py</code>, <code>test_conta_a_mao</code> (the hand calculation) is lesson 13a’s example (−10 to −8, −4 to −6, β 0.5, margin 2). <code>test_gradiente_some_quando_a_margem_cresce</code> (the gradient fades as the margin grows) checks the brake.</li>
+<li>In <code>experiments/0013-dpo/run.py</code>, the function <code>ajustar</code> (fine-tune) has the three recipes: <code>"dpo"</code>, <code>"dpo_mais_sft"</code> (DPO plus the per-byte penalty on the chosen answer) and <code>"sft_preferida"</code> (SFT on the chosen answer). The function <code>fim_de_linha</code> (end of line) measures the probability of a line break after the full sentence.</li>
+<li>In <code>evidencia.json</code> (evidence), compare <code>chance_fim_de_linha</code> (line-break probability) and <code>para_no_fim</code> (stops at the end) across recipes. Write one sentence those numbers support and one you would reject.</li>
+</ol>
+<details><summary>Answer</summary><p>Supported: “in this lab, DPO alone lowered the probability of stopping after the full sentence from 0.83 to below 0.55.” Rejected: “DPO doesn’t work”: with the SFT penalty on the chosen answer, it got 6 out of 6 and forgot less than SFT alone, and the lab has only eight pairs.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=Q7rl8ovBWwQ">Stanford CS234 (2024) · Lecture 9: guest lecture on DPO</a>: DPO versus PPO and the model that games the reward, from 42:39.</li>
+<li><a href="https://www.youtube.com/watch?v=BqZC7mDSbIg">Berkeley CS 285 · Eric Mitchell: Reinforcement Learning from Human Feedback</a>: a lecture on RLHF algorithms by one of DPO’s authors.</li>
+</ul>
+<details><summary>Primary source</summary>
+<p><a href="https://arxiv.org/abs/2402.13228">Pal et al. · Smaug: Fixing Failure Modes of Preference Optimisation with DPO-Positive</a>: shows that DPO can lower the probability of the chosen answer, especially when the two answers differ by little.</p>
+<p><a href="https://arxiv.org/abs/2404.19733">Pang et al. · Iterative Reasoning Preference Optimization</a>: adds an SFT penalty to DPO and shows that it makes a difference.</p>
+</details>
+<p><a href="0013-preferencias.html">Previous: 13a</a> · <a href="../../ROADMAP.md">Roadmap</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

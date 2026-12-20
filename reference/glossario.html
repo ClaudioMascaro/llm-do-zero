@@ -82,5 +82,12 @@
 <dt><strong>LoRA</strong> · <em lang="en">LoRA (Low-Rank Adaptation)</em> · cap. 12b</dt><dd>Congela cada matriz W e treina só uma correção pequena B·A somada a ela; B começa em zero.</dd>
 <dt><strong>Posto</strong> · <em lang="en">Rank</em> · cap. 12b</dt><dd>Quantas direções independentes uma matriz consegue mover; na LoRA, o r que define o tamanho de A (r × entrada) e de B (saída × r).</dd>
 <dt><strong>Fundir</strong> · <em lang="en">Merging</em> · cap. 12b</dt><dd>Calcular W + B·A uma vez e guardar como matriz comum, sem custo extra na hora de usar o modelo.</dd>
+<dt><strong>Par de preferência</strong> · <em lang="en">Preference pair</em> · cap. 13a</dt><dd>Duas respostas para a mesma pergunta, uma preferida e uma rejeitada; o modelo aprende com a comparação, não com a resposta certa.</dd>
+<dt><strong>RLHF</strong> · <em lang="en">RLHF (reinforcement learning from human feedback)</em> · cap. 13a</dt><dd>Treinar um modelo de recompensa com pares e depois treinar o modelo para notas altas com aprendizado por reforço (PPO), sem se afastar demais do SFT.</dd>
+<dt><strong>Modelo de recompensa</strong> · <em lang="en">Reward model</em> · cap. 13a</dt><dd>Um segundo modelo que dá uma nota para cada resposta; a chance de preferir A a B é σ(nota de A − nota de B).</dd>
+<dt><strong>DPO</strong> · <em lang="en">DPO (Direct Preference Optimization)</em> · cap. 13a</dt><dd>Aprender com pares sem modelo de recompensa: a multa é −ln σ(margem), com a recompensa implícita de cada resposta.</dd>
+<dt><strong>Recompensa implícita</strong> · <em lang="en">Implicit reward</em> · cap. 13a</dt><dd>β × (ln chance agora − ln chance na referência): o quanto o modelo mudou a chance de uma resposta.</dd>
+<dt><strong>Modelo de referência</strong> · <em lang="en">Reference model</em> · cap. 13a</dt><dd>Cópia congelada do modelo do SFT; o DPO mede tudo em relação a ela.</dd>
+<dt><strong>Margem</strong> · <em lang="en">Margin</em> · cap. 13a</dt><dd>Recompensa da preferida menos a da rejeitada; quando ela cresce, o empurrão do DPO some.</dd>
 </dl>
 <p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../ROADMAP.md">Trilha</a></p></main></html>

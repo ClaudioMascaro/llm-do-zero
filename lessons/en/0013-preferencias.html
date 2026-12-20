@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13a · Learning from comparisons: preferences and DPO</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0013-preferencias.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 13 · part 1 of 2 · 12 min</p>
+<h1>Learning from comparisons: preferences and DPO</h1>
+
+<p class="story">Ask someone to write the perfect reply to an angry customer. It’s hard: they get stuck, rewrite it, never feel satisfied. Now show them two finished replies and ask which one is better. In seconds, they point to one. Comparing is much easier than writing. Language models take advantage of that: after SFT, they learn from comparisons.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Instead of showing the right answer, we show a <dfn>preference pair</dfn>: a <strong>chosen</strong> answer and a <strong>rejected</strong> one for the same question, and the model learns to give more probability to the chosen one than to the rejected one.</p>
+
+<h2>Where we start</h2>
+<p>In chapter 12, SFT taught the mini-GPT to answer, using hand-written question-and-answer examples. For “Quem leva a cesta?” (“Who carries the basket?”), it answers “Lia.”. Now the company has decided it prefers the full sentence: “Lia leva a cesta.” (Lia carries the basket). In this chapter, nobody teaches the sentence as the right answer. We only show the pair:</p>
+<ul>
+<li><strong>Chosen:</strong> “Lia leva a cesta.”</li>
+<li><strong>Rejected:</strong> “Lia.”</li>
+</ul>
+
+<h2>The classic route: RLHF</h2>
+<p>The first way to learn from comparisons is called <dfn>RLHF</dfn> (<em>reinforcement learning from human feedback</em>). It has three stages:</p>
+<ol>
+<li><strong>Collect pairs:</strong> the model writes two answers, and a person marks the better one.</li>
+<li><strong>Train a judge:</strong> a second model, the <dfn>reward model</dfn>, learns to give each answer a score, so that the chosen one tends to score higher.</li>
+<li><strong>Train with the judge:</strong> the model writes answers, the judge scores them, and a reinforcement learning algorithm (PPO) pushes the model toward high scores, with a penalty for drifting too far from the SFT model. Reinforcement learning means learning by trial and score: the model tries, gets a score and reinforces what scored high. PPO is a careful way of making that adjustment; here, the name is enough.</li>
+</ol>
+<p>It works, and that’s how the first assistants were trained. But it means two models to train, a loop of generating and correcting, and a lot of hyperparameter tuning. This course covers it only as a concept; chapter 14 comes back to reinforcement learning with a reward that can be checked.</p>
+
+<h2>From score to probability</h2>
+<p>How does a score turn into “which one is better”? Through the <dfn>sigmoid</dfn> from lesson 4a, which we write here as σ: σ(x) = 1 / (1 + e^−x), and it returns a probability between 0 and 1. If the chosen answer scores 3 and the rejected one scores 1, the probability that a person prefers the first is σ(3 − 1) = σ(2) ≈ 0.88. Equal scores give σ(0) = 0.5: it’s a toss-up. Only the difference matters, as with logits.</p>
+
+<h2>The shortcut: DPO</h2>
+<p><dfn>DPO</dfn> (<em>Direct Preference Optimization</em>) skips the judge. The paper’s idea fits in one sentence: an answer’s score can be measured by how much the model itself changed that answer’s probability, compared with the SFT model. That score is called the <dfn>implicit reward</dfn> (implicit because nobody trains a judge to give it: it comes from the model itself):</p>
+<p><strong>reward = β × (ln probability now − ln probability under the reference)</strong></p>
+<p>The <dfn>reference</dfn> is a frozen copy of the SFT model. The number β says how much each step away from it is worth. Example: the chosen answer went up 2. With β 0.1, the reward is 0.2; with β 0.5, it’s 1. The larger β is, the faster the margin grows and the sooner the brake at the end of this lesson kicks in.</p>
+<p>And what is the “ln probability” of a whole answer? Remember lesson 2b: the penalty on one byte is −ln(probability), and the penalties of the bytes add up. So the ln of an answer’s probability is the sum of the ln of each byte, that is, the total penalty with its sign flipped. If the whole answer has a total penalty of 10, its ln probability is −10.</p>
+<p>Saying it again: DPO doesn’t ask “how likely is the chosen answer?” It asks “how much did you raise the chosen answer, compared with what the SFT model already did?” And the same question for the rejected one.</p>
+<p>The <dfn>margin</dfn> is the chosen answer’s reward minus the rejected one’s, and the penalty (the DPO loss) is −ln σ(margin): the penalty of a two-option exam in which the right answer is “the chosen one”.</p>
+
+<h2>Working it out by hand</h2>
+<p>Use β = 0.5. The numbers are sums of ln(probability), that is, log-probabilities, over all the bytes of each answer.</p>
+<ul>
+<li><strong>At the start:</strong> the model is still identical to the reference. Both rewards are 0, the margin is 0, and the penalty is −ln σ(0) = −ln 0.5 = ln 2 ≈ 0.69.</li>
+<li><strong>After a few steps:</strong> the chosen answer went from −10 to −8 (up 2) and the rejected one went from −4 to −6 (down 2).</li>
+<li><strong>Rewards:</strong> chosen 0.5 × 2 = 1; rejected 0.5 × (−2) = −1.</li>
+<li><strong>Margin and penalty:</strong> 1 − (−1) = 2, so σ(2) ≈ 0.88 and the penalty is −ln 0.88 ≈ 0.13.</li>
+</ul>
+<p>Notice one detail: the rejected answer sums to −6 and the chosen one to −8. In absolute probability, the model still finds the rejected answer more likely. Even so, the margin is positive, because DPO measures changes, not absolute probabilities. The long sentence almost always has a more negative sum (there are more bytes to get right), and comparing the change removes that length effect.</p>
+
+<h2>When the margin grows, the push stops</h2>
+<p>The size of the push (the gradient) at each step is proportional to σ(−margin). With a margin of 0, it’s 0.5. With a margin of 2, it’s 0.12. With a margin of 6, it’s 0.0025. Once the pair is well ordered, DPO barely touches it anymore. That’s the brake: the model doesn’t have to keep running away from the reference forever.</p>
+<p class="story">It’s like a coach who keeps correcting an athlete while the athlete gets it wrong and goes quiet once the athlete gets it right with room to spare. The problem is that the coach only looks at the comparison: the coach doesn’t check whether the athlete can still do everything else. Lesson 13b shows what that leads to.</p>
+
+<div class="recap"><strong>To sum up again.</strong> Comparing is easier than writing, so after SFT the model learns from preference pairs. RLHF trains a judge and then the model, with PPO. DPO skips the judge: an answer’s reward is β times how much the model changed the ln of its probability relative to the frozen reference, and the penalty is −ln σ(chosen reward − rejected reward). With a margin of 0, the penalty is ln 2; as the margin grows, the push fades.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>At the start of DPO, the model is identical to the reference. What is the penalty for each pair?</p>
+<ol type="A"><li>Zero, because nothing has changed yet</li><li>Infinite, because the margin is zero</li><li>ln 2, because σ(0) = 0.5</li></ol>
+<details><summary>Check</summary><p>C. Both rewards are 0, the margin is 0, and −ln 0.5 = ln 2 ≈ 0.69.</p></details></li>
+<li><p>The chosen answer went up 4 and the rejected one didn’t change, with β = 0.5. What is the margin?</p>
+<ol type="A"><li>2, because 0.5 × 4 − 0</li><li>4, the change in the chosen answer</li><li>0.5, which is β itself</li></ol>
+<details><summary>Check</summary><p>A. The chosen reward is 0.5 × 4 = 2, the rejected reward is 0, and the margin is 2.</p></details></li>
+<li><p>What does DPO drop, compared with classic RLHF?</p>
+<ol type="A"><li>The preference pairs</li><li>The separate reward model</li><li>The reference model</li></ol>
+<details><summary>Check</summary><p>B. DPO still needs the pairs and the reference; what it drops is the separately trained judge and the PPO loop.</p></details></li>
+</ol>
+
+<p>The code for both lessons of this chapter is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/19">PR #19</a>; the review guide is at the end of lesson 13b.</p>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=Q7rl8ovBWwQ">Stanford CS234 (2024) · Lecture 9: guest lecture on DPO</a>, with Rafael Rafailov, Archit Sharma and Eric Mitchell, the method’s authors: pairs and the sigmoid from 0:55, the RLHF route from 9:04 and DPO from 20:45.</li>
+<li><a href="https://www.youtube.com/watch?v=Dfu7vC9jo4w">Stanford CS336 (2025) · Lecture 15: Alignment, SFT/RLHF</a>: collecting pairs from 43:22 and the DPO formula from 1:05:27.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/2305.18290">Rafailov et al. · Direct Preference Optimization: Your Language Model is Secretly a Reward Model</a>: the DPO paper.</p></details>
+<p><a href="0012b-lora.html">Previous: 12b</a> · <a href="0013b-dpo-na-pratica.html">Next: 13b · DPO in practice</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>
