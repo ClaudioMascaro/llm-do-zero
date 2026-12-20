@@ -10,7 +10,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0002c | [O zero e a ficha extra](lessons/0002c-o-zero-e-a-ficha-extra.html) | Provocar um zero, aplicar a suavização de Laplace e comparar unigrama e bigrama na mesma prova. |
 | 0003a | [Gerar é prever de novo](lessons/0003-amostragem.html) | Gerar em laço com seed e comparar escolha gulosa com sorteio; medir variedade sem confundir com qualidade. |
 | 0003b | [Logit, softmax e temperatura](lessons/0003b-logit-softmax-temperatura.html) | Transformar pontuações em chances e ver a temperatura mudar a confiança sem mudar a ordem. |
-| 0004 | [Gradiente](lessons/0004-gradiente.html) | Derivar e checar por diferença finita o gradiente de um parâmetro num preditor simples. |
+| 0004a | [Um botão e uma ladeira](lessons/0004-gradiente.html) | Ver a multa como ladeira, medir a inclinação com um passinho e dar um passo de aprendizado. |
+| 0004b | [A regra p − y](lessons/0004b-a-regra-p-menos-y.html) | Conferir o atalho p − y contra a diferença finita e testar o sinal do passo. |
 | 0005 | [Bigramas neurais](lessons/0005-bigramas-neurais.html) | Treinar uma tabela de logits em PyTorch e comparar com o baseline de contagem, mantendo dados e vocabulário. |
 | 0006 | [Tokenização](lessons/0006-tokenizacao-bpe.html) | Implementar os primeiros merges de BPE em bytes e testar round-trip, inclusive para acentos; não comparar perplexidade por token entre tokenizers distintos. |
 | 0007 | [Lotes e janelas](lessons/0007-lotes-e-janelas.html) | Construir pares deslocados em um token e testar shapes e fronteiras do split; usar IDs de bytes UTF-8 no comparativo principal. |

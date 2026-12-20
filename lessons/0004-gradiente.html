@@ -1,21 +1,53 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>0004 · Qual lado da ladeira desce?</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 0004 · 12 min</p>
-<h1>Qual lado da ladeira desce?</h1><p>Até aqui as probabilidades vieram de contagens ou de uma tabela pronta. Agora há um botão ajustável: um único peso. Como saber para que lado girá-lo sem tentar valores ao acaso?</p>
-<h2>De um peso a uma previsão</h2><p>Nosso próximo token é sim (y=1) ou não (y=0). Fixamos o logit de não em zero e chamamos de w o logit de sim. Sua probabilidade é p=1/(1+exp(−w)); w=0 dá meio a meio. A perda L é o mesmo custo da lição 2: se o alvo for sim, −ln(p); se for não, −ln(1−p). Assim, o mesmo peso tem custos diferentes conforme o alvo.</p>
-<h2>De onde vem a inclinação</h2><p>Para o alvo sim, a derivada de −ln(p) em relação a p é −1/p. Como p muda com w à taxa p(1−p), a regra da cadeia multiplica as duas taxas: a inclinação de L é p−1. Para o alvo não, a conta dá p. Uma única expressão resume os dois casos: g = p−y. Em w=0 e y=1, g=−0,5; aumentar um pouco w deve baixar a perda.</p>
-<h2>Uma segunda régua, independente</h2><p>Meça L um pouquinho à esquerda e à direita: [L(w+h)−L(w−h)]/(2h). Isso aproxima a inclinação sem usar p−y. O teste usa h=0,00001: um h largo demais mede a curva, um h minúsculo perde precisão ao subtrair valores quase iguais. Para aprender, faça w novo = w antigo − taxa × g. O gradiente mede a inclinação; a taxa escolhe o tamanho do passo.</p>
-<p>Leitura primária: <a href="https://github.com/karpathy/micrograd">Karpathy · micrograd, motor de diferenciação escalar</a>.</p>
-<h2>Experimento do tutor</h2><p>Sem olhar a saída: para y=1, w=0 e taxa 0,4, em qual direção w vai mudar? Compare a previsão com o gradiente analítico, a diferença finita e a perda após um passo. Este é um exemplo só, não uma afirmação de melhora na validação.</p>
-<h2>Quiz</h2><p>Responda antes de conferir. Justifique a primeira previsão em uma frase.</p><ol><li><p>Se p(sim)=0,8 e o alvo é não, qual a direção de um passo pequeno para reduzir a perda? Explique o sinal antes da escolha.</p><ol type="A"><li>Subir w: o modelo deveria ficar confiante.</li><li>Manter w: 0,8 já é próximo de 1.</li><li>Descer w: g=p−y é positivo.</li></ol><details><summary>Conferir depois de responder</summary><p>Descer w: g=p−y é positivo. Com y=0, g=+0,8; subtraí-lo reduz w e a probabilidade do token errado. A direção depende do alvo, não só da confiança.</p></details></li><li><p>Um colega mede L(w−0,01)=0,64 e L(w+0,01)=0,60. Qual inclinação central ele deve reportar?</p><ol type="A"><li>−2</li><li>−4</li><li>+2</li></ol><details><summary>Conferir depois de responder</summary><p>−2 A variação é −0,04 ao longo de 0,02: −2. Dividir só por h dobra o módulo; inverter os extremos troca o sinal.</p></details></li><li><p>O gradiente é −0,4 em w=2. Com taxa 0,25, qual é o novo w?</p><ol type="A"><li>1,9</li><li>2,1</li><li>2,4</li></ol><details><summary>Conferir depois de responder</summary><p>2,1 2 − 0,25×(−0,4) = 2,1. Não some a inclinação diretamente nem ignore a taxa.</p></details></li></ol>
-<h2>Revisão do PR</h2><p>Compare derivada e numerica em gradient.py: a segunda precisa consultar perda, não copiar a primeira. Em test_sinal_do_passo, cite a asserção que detectaria uma troca de ‘−’ por ‘+’ na atualização. Que erro passaria se o teste olhasse apenas o valor absoluto do gradiente?</p><p>Você não precisa escrever ou rodar código. Peça uma pista ao tutor se uma hipótese ainda não estiver clara.</p>
+<title>4a · Um botão e uma ladeira</title><link rel="stylesheet" href="../assets/lesson.css">
+<main><p class="eyebrow">LLM do zero · capítulo 4 · pílula 1 de 2 · 6 min</p>
+<h1>Um botão e uma ladeira</h1>
+<p>Até aqui as chances vieram de contagens ou de uma tabela pronta. Agora o modelo tem um botão que se ajusta sozinho. A pergunta da pílula: para que lado girar o botão?</p>
+
+<h2>Um modelo com um botão só</h2>
+<p>O próximo token só pode ser <strong>sim</strong> ou <strong>não</strong>. O modelo tem um único número ajustável, o <strong>peso</strong> <code>w</code>. Ele é o logit de sim; o logit de não fica fixo em 0, porque na softmax só a diferença conta (capítulo 3b).</p>
+<p>Com logits <code>w</code> e 0, a softmax dá e^w ÷ (e^w + e^0) = e^w ÷ (e^w + 1). Dividindo em cima e embaixo por e^w, fica 1 / (1 + e^−w). Essa fórmula curta se chama <strong>sigmoide</strong>: ela pega qualquer número e devolve uma chance entre 0 e 1.</p>
+<table><thead><tr><th>w</th><th>−2</th><th>−1</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody>
+<tr><td>chance de sim</td><td>0,12</td><td>0,27</td><td>0,50</td><td>0,73</td><td>0,88</td></tr>
+</tbody></table>
+
+<h2>A ladeira da multa</h2>
+<p>Suponha que a resposta certa é <strong>sim</strong>. A multa é a do capítulo 2b: −ln(chance de sim). Para cada posição do botão, uma multa:</p>
+<table><thead><tr><th>w</th><th>−2</th><th>−1</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody>
+<tr><td>multa (alvo sim)</td><td>2,13</td><td>1,31</td><td>0,69</td><td>0,31</td><td>0,13</td></tr>
+</tbody></table>
+<p>Desenhe esses pontos e você tem uma ladeira que desce para a direita. Treinar é andar ladeira abaixo, até a multa ficar pequena.</p>
+
+<h2>Medir a inclinação com um passinho</h2>
+<p>Para saber de que lado a ladeira desce, damos um passinho para cada lado e comparamos. Em <code>w = 0</code>, com passinhos de 0,01:</p>
+<pre>multa em w = +0,01:  0,6882
+multa em w = −0,01:  0,6982
+(0,6882 − 0,6982) ÷ 0,02 = −0,01 ÷ 0,02 = −0,5</pre>
+<p>Esse número é a <strong>inclinação</strong>, ou <strong>gradiente</strong>. Negativo quer dizer: se w sobe, a multa cai. Positivo quer dizer o contrário: se w sobe, a multa sobe. O nome técnico dessa medição é <strong>diferença finita</strong>.</p>
+
+<h2>O passo de aprendizado</h2>
+<p>Andamos sempre contra a inclinação, num passo do tamanho que escolhermos:</p>
+<pre>w novo = w antigo − taxa × gradiente</pre>
+<p>A <strong>taxa</strong> (taxa de aprendizado) diz o tamanho do passo. Com taxa 0,4 em <code>w = 0</code>: 0 − 0,4 × (−0,5) = 0,2. A multa cai de 0,693 para 0,598. Andamos na direção certa.</p>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Em algum ponto, a inclinação da multa é +0,8. Para reduzir a multa, o botão deve…</p>
+<ol type="A"><li>subir</li><li>ficar parado</li><li>descer</li></ol>
+<details><summary>Conferir</summary><p>C. Inclinação positiva: se w sobe, a multa sobe; então w desce.</p></details></li>
+<li><p>Um colega mede a multa 0,64 em <code>w − 0,01</code> e 0,60 em <code>w + 0,01</code>. Qual é a inclinação?</p>
+<ol type="A"><li>−2</li><li>−4</li><li>+2</li></ol>
+<details><summary>Conferir</summary><p>A. A multa variou −0,04 numa distância de 0,02: −0,04 ÷ 0,02 = −2.</p></details></li>
+<li><p>O gradiente é −0,4 em <code>w = 0,4</code>, com taxa 0,25. Qual é o novo w?</p>
+<ol type="A"><li>0,3</li><li>0,5</li><li>0,8</li></ol>
+<details><summary>Conferir</summary><p>B. 0,4 − 0,25 × (−0,4) = 0,4 + 0,1 = 0,5.</p></details></li>
+</ol>
+
 <h2>Para assistir</h2>
 <ul>
 <li><a href="https://www.youtube.com/watch?v=IHZwWFHWa-w&amp;t=181s">3Blue1Brown · Gradient descent, how neural networks learn (cap. 2)</a>, a partir de 3:01: a função de custo e o passo que desce a ladeira.</li>
-<li><a href="https://www.youtube.com/watch?v=tIeHLnjs5U8&amp;t=38s">3Blue1Brown · Backpropagation calculus (cap. 4)</a>, a partir de 0:38: a regra da cadeia aplicada a um único peso.</li>
-<li><a href="https://www.youtube.com/watch?v=VMj-3S1tku0&amp;t=488s">Karpathy · building micrograd</a>, de 8:08 a 51:10: derivada por diferença finita e regra da cadeia à mão (usa tanh, não sigmoide).</li>
+<li><a href="https://www.youtube.com/watch?v=VMj-3S1tku0&amp;t=488s">Karpathy · building micrograd</a>, a partir de 8:08: medir a derivada com um passinho, como aqui.</li>
 </ul>
-<p>O código deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/4">PR #4</a>.</p>
-<p><a href="0003b-logit-softmax-temperatura.html">Capítulo anterior</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+<p><a href="0003b-logit-softmax-temperatura.html">Anterior: 3b</a> · <a href="0004b-a-regra-p-menos-y.html">Próximo: 4b · A regra p − y</a> · <a href="../reference/glossario.html">Glossário</a></p>
 </main></html>

@@ -23,5 +23,11 @@
 <dt><strong>Logit</strong> · cap. 3b</dt><dd>Pontuação que o modelo dá a um token antes de virar chance. Pode ser qualquer número.</dd>
 <dt><strong>Softmax</strong> · cap. 3b</dt><dd>Receita que transforma logits em chances: e elevado a cada logit, dividido pela soma. Só a diferença entre logits importa.</dd>
 <dt><strong>Temperatura</strong> · cap. 3b</dt><dd>Número que divide os logits antes da softmax. Menor que 1 deixa o favorito mais forte; maior que 1 aproxima as chances.</dd>
+<dt><strong>Peso</strong> · cap. 4a</dt><dd>Número ajustável do modelo. Treinar é encontrar bons valores para os pesos.</dd>
+<dt><strong>Sigmoide</strong> · cap. 4a</dt><dd>1 / (1 + e^−w): a softmax de dois logits quando um deles é 0. Devolve uma chance entre 0 e 1.</dd>
+<dt><strong>Gradiente (inclinação)</strong> · cap. 4a</dt><dd>Quanto e para que lado a multa muda quando um peso muda um pouquinho. Negativo: aumentar o peso baixa a multa.</dd>
+<dt><strong>Diferença finita</strong> · cap. 4a</dt><dd>Medir o gradiente dando um passinho para cada lado e comparando as multas.</dd>
+<dt><strong>Taxa de aprendizado</strong> · cap. 4a</dt><dd>Tamanho do passo: w novo = w antigo − taxa × gradiente.</dd>
+<dt><strong>p − y</strong> · cap. 4b</dt><dd>Gradiente exato da multa em relação ao logit: chance dada menos a resposta certa (1 ou 0).</dd>
 </dl>
-<p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../lessons/0002-validacao-e-perplexidade.html">Capítulo 2</a> · <a href="../lessons/0003-amostragem.html">Capítulo 3</a> · <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Fonte: Jurafsky &amp; Martin, cap. 3</a></p></main></html>
+<p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../lessons/0002-validacao-e-perplexidade.html">Capítulo 2</a> · <a href="../lessons/0003-amostragem.html">Capítulo 3</a> · <a href="../lessons/0004-gradiente.html">Capítulo 4</a> · <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Fonte: Jurafsky &amp; Martin, cap. 3</a></p></main></html>
