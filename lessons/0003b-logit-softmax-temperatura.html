@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3b · Logit, softmax e temperatura</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0003b-logit-softmax-temperatura.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 3 · pílula 2 de 2 · 10 min</p>
+<h1>Logit, softmax e temperatura</h1>
+
+<p class="story">Imagine um programa de calouros com dois cantores e um júri. Cada jurado dá uma nota, e as notas podem ser qualquer coisa: 7, 9,5, até −2 se a apresentação foi um desastre. No fim, o apresentador precisa anunciar “quem tem mais chance de ganhar”, em porcentagem. Ele precisa de uma receita para transformar notas soltas em porcentagens que somem 100%. Os modelos de linguagem vivem exatamente esse problema.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O modelo dá uma <strong>nota</strong> (logit) a cada token; a <strong>softmax</strong> transforma as notas em chances que somam 1; a <strong>temperatura</strong> deixa essas chances mais ou menos decididas.</p>
+
+<h2>Logit: uma nota qualquer</h2>
+<p>Um <dfn>logit</dfn> é a nota que o modelo dá a cada token possível. Pode ser qualquer número: negativo, zero, grande. Quanto maior, mais o modelo gosta daquele token. Repetindo, porque é importante: um logit sozinho <strong>não é</strong> uma chance. É como a nota do jurado: só vira porcentagem depois da receita.</p>
+<p>Contei uma pequena mentira na pílula 3a: a tabela 0,75/0,25 não estava guardada como chances. O código guarda <strong>notas</strong>, e as chances saem delas na hora. Daqui em diante, todo modelo trabalha assim.</p>
+
+<h2>Softmax: a receita das chances</h2>
+<p>A <dfn>softmax</dfn> transforma uma lista de logits em chances que somam 1, em dois passos:</p>
+<pre>1. Troque cada logit x por e^x (sempre positivo).
+2. Divida cada resultado pela soma de todos.</pre>
+<p>Por que não dividir cada nota pela soma, como no capítulo 1? Tente com as notas 2 e 0: dá 2/2 = 100% e 0/2 = 0%, ou seja, o azarão fica sem chance nenhuma. Agora tente −1 e 1: a soma é 0, e dividir por zero quebra a conta. O e^ resolve os dois problemas: tudo fica positivo e ninguém zera.</p>
+<p>O <em>e</em> é um número fixo, como o π: vale cerca de <strong>2,72</strong>. Elevar e a um número dá sempre algo positivo: e⁻¹ ≈ 0,37 · e⁰ = 1 · e¹ ≈ 2,72 · e² ≈ 7,4. Nota negativa vira número pequeno, nota zero vira 1 e nota grande vira número grande. O <em>ln</em> faz o caminho de volta: ln 7,4 ≈ 2.</p>
+<p>O passo 1 serve para tirar os negativos: e^x é sempre maior que zero, e cresce quando x cresce. O passo 2 é a mesma divisão do capítulo 1: cada parte dividida pelo total.</p>
+
+<h2>Um exemplo com números redondos</h2>
+<p>Dois cantores, logits 2 e 0. Como e² ≈ 7,4 e e⁰ = 1:</p>
+<pre>logits:      2       0
+e^logit:     7,4     1        soma 8,4
+chance:      88%     12%</pre>
+<p>Agora o exemplo do PR do capítulo 3. Depois de <code>a</code>, os logits são ln 3 para <code>a</code> e 0 para <code>b</code>. Lembrete: ln 3 (cerca de 1,10) é o número cujo e^ dá 3. O ln e o e^ se desfazem, então e^(ln 3) = 3, e e^0 = 1.</p>
+<pre>logits:        ln 3      0
+e^logit:       3         1        soma 4
+chance:        3/4       1/4</pre>
+<p>Foi assim que a tabela da pílula 3a ganhou 0,75 e 0,25. A linha de <code>b</code> usa logits ln 4 e ln 6: e^ dá 4 e 6, a soma é 10, e as chances ficam 0,40 e 0,60.</p>
+
+<h2>O que importa é a distância entre as notas</h2>
+<p class="story">Se todos os jurados resolverem somar 5 pontos à nota de todos os cantores, quem tem mais chance de ganhar não muda. O que decide é a diferença entre os cantores.</p>
+<p>Na softmax é igual. Somar o mesmo número a todos os logits não muda as chances: cada e^x é multiplicado pelo mesmo fator, e a divisão pela soma cancela esse fator. Logits [1, 2] e [5, 6] dão as mesmas chances, porque nos dois casos a diferença é 1. Dizendo de novo: o que conta é a distância entre os logits, não o tamanho deles.</p>
+
+<h2>Temperatura: o botão de ousadia</h2>
+<p class="story">Imagine um botão no painel do apresentador. Girando para um lado, ele exagera as diferenças: o favorito vira quase certeza. Girando para o outro, ele aproxima todo mundo: até o azarão ganha uma boa chance.</p>
+<p>Esse botão é a <dfn>temperatura</dfn> T: antes da softmax, dividimos todos os logits por T. Com os logits do PR (ln 3 e 0):</p>
+<table><thead><tr><th>T</th><th>chance de a</th><th>chance de b</th><th>efeito</th></tr></thead><tbody>
+<tr><td>2</td><td>63%</td><td>37%</td><td>mais ousado: chances mais parecidas</td></tr>
+<tr><td>1</td><td>75%</td><td>25%</td><td>as chances do modelo</td></tr>
+<tr><td>0,5</td><td>90%</td><td>10%</td><td>mais conservador: o favorito cresce</td></tr>
+</tbody></table>
+<p>A conta: com T = 0,5, ln 3 vira 2 × ln 3, e e^(2 × ln 3) = 3 × 3 = 9; a chance de <code>a</code> fica 9/(9+1) = 90%. Com T = 2, ln 3 vira metade, e e^(ln 3 / 2) = √3 ≈ 1,73; a chance fica 1,73/2,73 ≈ 63%.</p>
+<p>Volte aos cantores com notas 2 e 0, que davam 88%. Com T = 0,5, as notas viram 4 e 0, e o favorito sobe para 98%. Com T = 2, viram 1 e 0, e ele cai para 73%. É o mesmo botão.</p>
+<p>A ordem nunca muda: o favorito continua favorito. Com T muito perto de zero, o sorteio da pílula 3a vira o guloso; com T muito grande, vira um sorteio entre opções quase iguais. Dizendo de outro jeito: temperatura baixa, modelo cauteloso e repetitivo; temperatura alta, modelo criativo e às vezes sem sentido.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Logit é a nota bruta que o modelo dá a cada token. A softmax transforma notas em chances: e^ em cada nota, dividido pela soma. Só a distância entre as notas importa: somar o mesmo número a todas não muda nada. A temperatura divide as notas antes da softmax: abaixo de 1 o favorito fica mais forte, acima de 1 as chances se aproximam, e a ordem nunca muda.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Logits [2, 2]. Quais são as chances?</p>
+<ol type="A"><li>50% e 50%</li><li>100% e 0%</li><li>Depende da seed</li></ol>
+<details><summary>Conferir</summary><p>A. Logits iguais dão chances iguais.</p></details></li>
+<li><p>Logits [1, 2] viram [5, 6]. O que acontece com as chances?</p>
+<ol type="A"><li>O segundo fica bem mais provável</li><li>Nada</li><li>Os dois ficam mais prováveis</li></ol>
+<details><summary>Conferir</summary><p>B. A diferença continua 1, e é a diferença que conta.</p></details></li>
+<li><p>T sobe de 1 para 2. O que acontece com a chance do favorito <code>a</code>?</p>
+<ol type="A"><li>Sobe, de 75% para 90%</li><li>Fica igual, em 75%</li><li>Cai, de 75% para 63%</li></ol>
+<details><summary>Conferir</summary><p>C. Temperatura maior aproxima as chances: o favorito perde força, mas continua favorito.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 3</h2>
+<p>No <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/3">PR #3</a>, a função <code>probabilidades</code> em <code>exercises/0003/decoding.py</code> é a softmax com temperatura. O teste <code>test_esfriar_sem_trocar_ordem</code> confere os 75% e os 90% desta página. A linha <code>maior = max(logits)</code> acha o maior logit, e a linha seguinte o subtrai de cada um antes da exponencial. Pela regra da distância, isso não muda as chances, e evita números grandes demais: o teste confere logits (10000, 10000), e e^10000 estouraria sem essa subtração. Faça à mão: (10000, 10000) menos 10000 dá (0, 0); como e⁰ = 1 para os dois, as chances são 1/2 e 1/2. O teste <code>test_temperatura_invalida</code> confere que T = 0 dá erro (<code>ValueError</code>), porque dividir por zero não tem sentido.</p>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=wjZofJX0v4M&amp;t=1342s">3Blue1Brown · Transformers, the tech behind LLMs (Deep Learning, cap. 5)</a>, a partir de 22:22: softmax com temperatura.</li>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=4726s">Karpathy · building makemore</a>, a partir de 1:18:46: a softmax em código.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/1904.09751">Holtzman et al. · The Curious Case of Neural Text Degeneration</a>: por que o guloso repete e como sortear melhor.</p></details>
+<p><a href="0003-amostragem.html">Anterior: 3a</a> · <a href="0004-gradiente.html">Próximo: 4a · Um botão e uma ladeira</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

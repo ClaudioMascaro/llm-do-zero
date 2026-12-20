@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3a · Generating is predicting again</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0003-amostragem.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 3 · part 1 of 2 · 9 min</p>
+<h1>Generating is predicting again</h1>
+
+<p class="story">Have you ever played the story circle game? Someone starts: “Once upon a time…” The next person adds a word, the one after adds another, and the story grows without anyone having planned the ending. Each person only has to answer: “What comes next?” A language model writes exactly like this, except it plays alone: it adds a token, looks at what it has, and adds another.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Generating text means <strong>predicting the next token, appending it to the end, and repeating</strong>; what the model wrote becomes the clue for its next prediction.</p>
+
+<h2>The generation loop</h2>
+<pre>1. Look at the last letter of the text.
+2. Take that letter’s row of probabilities.
+3. Pick a letter.
+4. Append it to the text and go back to step 1.</pre>
+<p>Compare this with the exam in lesson 2a. There, after each question, we revealed the <strong>real</strong> letter and it became the next clue. Here there is no real letter: the next clue is the letter the <strong>model itself</strong> picked. Saying it again: on the exam, the text comes from outside; in generation, the text comes from the model.</p>
+
+<h2>This chapter’s table</h2>
+<p>We use a ready-made table, with no training, and only two letters:</p>
+<table><thead><tr><th>After…</th><th>probability of a</th><th>probability of b</th></tr></thead><tbody>
+<tr><td>a</td><td>0.75</td><td>0.25</td></tr>
+<tr><td>b</td><td>0.40</td><td>0.60</td></tr>
+</tbody></table>
+<p>In words: after <code>a</code>, the model prefers to repeat <code>a</code> (3 times out of 4). After <code>b</code>, it prefers to repeat <code>b</code> (3 times out of 5).</p>
+
+<h2>First way to pick: greedy</h2>
+<p class="story">Imagine a story-circle player who always says the most obvious word. “Once upon a time there was a… princess.” “The princess lived in a… castle.” Always predictable. Sometimes they fall into a loop and never get out.</p>
+<p><dfn>Greedy decoding</dfn> does exactly this: it always picks the letter with the highest probability. Starting from <code>a</code>, the highest probability is <code>a</code> (0.75). It appends <code>a</code>. The last letter is still <code>a</code>, so it picks <code>a</code> again. And again. The text becomes <code>aaaaaaaaa</code> forever. Greedy will never give <code>b</code> a chance, even though <code>b</code> has 25%.</p>
+
+<h2>Second way to pick: sampling</h2>
+<p class="story">Now imagine another player, who has a little bag of marbles for each previous word. After <code>a</code>, the bag holds 3 <code>a</code> marbles and 1 <code>b</code> marble. They draw one without looking. Most of the time it’s <code>a</code>, but every now and then it’s <code>b</code>, and the story changes direction.</p>
+<p><dfn>Sampling</dfn> (in the code, <code>modo="amostra"</code>, “sample” mode) does this: it draws the letter at random, following the probabilities. After <code>a</code>, it draws <code>a</code> 75% of the time and <code>b</code> 25%. If it draws <code>b</code>, the next clue is <code>b</code>, and the next draw uses <code>b</code>’s row: 40% <code>a</code>, 60% <code>b</code>.</p>
+<p>The computer has no bag. It draws a number between 0 and 1. After <code>a</code>: if it is below 0.75, it picks <code>a</code>; if it is 0.75 or above, it picks <code>b</code>. Drew 0.31? Pick <code>a</code>. Drew 0.92? Pick <code>b</code>. Each letter’s range is as wide as its probability.</p>
+<p>To repeat the difference: greedy always takes the favorite; sampling follows the probabilities, so the favorite comes up more often, but not always.</p>
+
+<h2>A step-by-step walk</h2>
+<p>One possible sampled generation, starting from <code>a</code>:</p>
+<table><thead><tr><th>Step</th><th>Last letter</th><th>Probabilities</th><th>Draw</th><th>Text</th></tr></thead><tbody>
+<tr><td>1</td><td>a</td><td>a 75% · b 25%</td><td>b</td><td>ab</td></tr>
+<tr><td>2</td><td>b</td><td>a 40% · b 60%</td><td>b</td><td>abb</td></tr>
+<tr><td>3</td><td>b</td><td>a 40% · b 60%</td><td>b</td><td>abbb</td></tr>
+<tr><td>4</td><td>b</td><td>a 40% · b 60%</td><td>a</td><td>abbba</td></tr>
+</tbody></table>
+<p>Notice how each row looks up the letter that the previous step just picked. That is the whole loop.</p>
+
+<h2>The seed: replaying the same draws</h2>
+<p>The computer’s draws come from a random number generator. The <dfn>seed</dfn> is that generator’s starting point: with the same seed, you get the same draws, in the same order. It is the same idea as the <code>random.seed()</code> you use to make a test repeatable; the code creates the generator with <code>Random(seed)</code>.</p>
+<p class="story">Think of it as a recording of the bag: with the seed, you can rewind and draw exactly the same marbles. The seed doesn’t change what is inside the bag (the table), only the order in which the marbles come out.</p>
+
+<h2>The PR’s experiment</h2>
+<p>The PR generates 8 letters starting from <code>a</code>, with 32 different seeds, in both modes:</p>
+<table><thead><tr><th>Mode</th><th>Seed 0</th><th>Distinct texts out of 32</th></tr></thead><tbody>
+<tr><td>Greedy</td><td>aaaaaaaaa</td><td>1</td></tr>
+<tr><td>Sampling</td><td>abbbaaaba</td><td>24</td></tr>
+</tbody></table>
+<p>Each text has 9 letters: the starting <code>a</code> plus the 8 generated ones. Greedy never varies: it doesn’t even use the seed. Sampling produces 24 distinct texts, not 32, because different seeds sometimes draw the same text by chance. With 8 letters, each a or b, there are 2⁸ = 256 possible texts; the 32 seeds landed on 24 of them.</p>
+
+<div class="recap"><strong>To sum up again.</strong> Generating is playing the story circle game alone: predict the next token, append it, and repeat, using your own choice as the clue. There are two ways to pick. Greedy always takes the favorite and can get stuck repeating <code>aaaa</code>. Sampling draws at random following the probabilities, and varies. The seed makes sampling repeatable without changing the probabilities.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>In another table, the greedy choice after x is y, and after y is z. Starting from x, what text comes out after two steps?</p>
+<ol type="A"><li>xyy</li><li>xzz</li><li>xyz</li></ol>
+<details><summary>Check</summary><p>C. The first step appends y; the second looks at y and appends z.</p></details></li>
+<li><p>Using this chapter’s table, you sample the letter after <code>a</code> 100 times. Roughly how many times does <code>b</code> come up?</p>
+<ol type="A"><li>Never</li><li>About 25</li><li>About 75</li></ol>
+<details><summary>Check</summary><p>B. The probability of b after a is 0.25. Greedy would never pick b, but sampling picks it now and then.</p></details></li>
+<li><p>You run sampling twice with the same seed, the same start and the same number of steps. What happens?</p>
+<ol type="A"><li>The same text comes out</li><li>A different text comes out</li><li>The table changes</li></ol>
+<details><summary>Check</summary><p>A. Same seed, same draws, same text.</p></details></li>
+</ol>
+
+<details><summary>Reviewer’s view (optional)</summary>
+<p>24 distinct texts versus 1 measures variety, not quality. A PR claiming “sampling generates better text” based only on this number should get a change request: to talk about quality, you need another criterion, such as getting a task right.</p>
+</details>
+
+<h2>Review the chapter 3 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/3">PR #3</a>. You don’t need to write or run code.</p>
+<ol>
+<li>In <code>exercises/0003/decoding.py</code>, in the <code>gerar</code> function (“generate”), find the line <code>linha = logits[texto[-1]]</code>: it is step 1 of the loop, looking at the last letter. <code>texto[-1]</code> is the last letter of the text. In the code, the table is called <code>logits</code>, because it stores scores that become probabilities; lesson 3b shows how. For now, read it as “take the last letter’s row”.</li>
+<li>In the test <code>test_contexto_atualizado</code> (“context updated”), the table says to switch letters at every step, and the expected result is <code>ababa</code>. If the code always looked at the first letter instead of the last, what text would come out?</li>
+</ol>
+<details><summary>Answer</summary><p><code>abbbb</code>: always looking at the starting <code>a</code>, the code appends <code>b</code> at every step, and the test would fail.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=wjZofJX0v4M">3Blue1Brown · Transformers, the tech behind LLMs (Deep Learning, ch. 5)</a>, from the start: predict, sample, repeat.</li>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=1442s">Karpathy · building makemore</a>, from 24:02: sampling the next character from the bigram table.</li>
+</ul>
+<p><a href="0002c-o-zero-e-a-ficha-extra.html">Previous: 2c</a> · <a href="0003b-logit-softmax-temperatura.html">Next: 3b · Logits, softmax and temperature</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

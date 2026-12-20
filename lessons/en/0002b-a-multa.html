@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2b · The penalty</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0002b-a-multa.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 2 · part 2 of 3 · 9 min</p>
+<h1>The penalty</h1>
+
+<p class="story">Think of the weather forecaster on TV. On Monday she says “90% chance of sun,” and it is sunny: nobody complains. On Tuesday she says “90% chance of sun” again, and a storm hits: everyone remembers. On Wednesday she says “50% sun, 50% rain,” and it rains: you can forgive her, she warned you she wasn’t sure. What we hold her to is not just being right. It is <strong>how much confidence she gave to what actually happened</strong>.</p>
+
+<h2>The idea in one sentence</h2>
+<p>For each exam question, we give the model a <strong>penalty</strong> that depends on the probability it gave to the real letter: high probability, small penalty; low probability, big penalty; zero probability, infinite penalty.</p>
+
+<h2>The penalty table</h2>
+<table><thead><tr><th>Probability given to the real letter</th><th>Penalty</th><th>How the forecaster feels</th></tr></thead><tbody>
+<tr><td>1 (certain, and right)</td><td>0</td><td>relaxed</td></tr>
+<tr><td>9/10</td><td>0.11</td><td>all good</td></tr>
+<tr><td>2/3</td><td>0.41</td><td>nearly right</td></tr>
+<tr><td>1/2</td><td>0.69</td><td>“I told you I wasn’t sure”</td></tr>
+<tr><td>1/3</td><td>1.10</td><td>a bit awkward</td></tr>
+<tr><td>1/10</td><td>2.30</td><td>embarrassed</td></tr>
+<tr><td>1/100</td><td>4.61</td><td>very embarrassed</td></tr>
+<tr><td>0 (“impossible”, and it happened)</td><td>infinite</td><td>loses her job</td></tr>
+</tbody></table>
+<p>Read the table from top to bottom and notice: the less probability the model gave to the right letter, the bigger the penalty. And the penalty grows fast when the probability gets very small.</p>
+<p class="story">In penalty terms: on Monday the forecaster gave 90% to the sun that came, penalty 0.11. On Wednesday she gave 50% to the rain that fell, penalty 0.69. On Tuesday she gave only 10% to the rain that fell, penalty 2.30. Tuesday is the day everyone remembers, and it is also the biggest penalty.</p>
+<p>The formula behind the table is <code>penalty = −ln(probability)</code>, using the natural logarithm. You don’t need to calculate it: the table is enough. Why a logarithm? Look at <code>abaca</code>: the probability of the whole word is 2/3 × 1 × 1/3 × 1 = 2/9. With long texts, that product becomes a tiny number that is hard to compare. The penalty turns multiplication into addition: 0.41 + 0 + 1.10 + 0 ≈ 1.5, which is exactly −ln(2/9). Same information, easier arithmetic.</p>
+
+<h2>The grade is the average penalty</h2>
+<p>Back to the exam from lesson 2a. In <code>abaca</code>, the probabilities noted were 2/3, 1, 1/3 and 1. Using the table, the penalties are:</p>
+<table><thead><tr><th>Question</th><th>Probability</th><th>Penalty</th></tr></thead><tbody>
+<tr><td>a → b</td><td>2/3</td><td>0.41</td></tr>
+<tr><td>b → a</td><td>1</td><td>0</td></tr>
+<tr><td>a → c</td><td>1/3</td><td>1.10</td></tr>
+<tr><td>c → a</td><td>1</td><td>0</td></tr>
+</tbody></table>
+<p>Adding them up gives about 1.5; dividing by the 4 questions, the grade is <strong>0.38</strong>.</p>
+<p>This average penalty has a technical name: <dfn>NLL</dfn> (<em>negative log-likelihood</em>). In code it is usually called the <dfn>loss</dfn>. The unit is the <dfn>nat</dfn> (from the natural logarithm); think of it as the penalty’s “points”. To repeat: NLL, loss and average penalty are the same thing, and <strong>lower is better</strong>.</p>
+
+<h2>Each question gets one vote</h2>
+<p class="story">Imagine a class with two exams: one with four questions and another with a single question. If you average the two final grades, the one-question exam weighs as much as the four-question one. That doesn’t seem fair: every question should count the same.</p>
+<p>In our exam, <code>abaca</code> has 4 questions and <code>az</code> has 1. The average combines the 5 questions, not the 2 texts. With made-up numbers to keep the arithmetic easy:</p>
+<pre>Penalties: 1, 1, 1, 1 (abaca) and 3 (az)
+Right:     (1 + 1 + 1 + 1 + 3) ÷ 5 = 1.4
+Wrong:     (average of abaca + average of az) ÷ 2 = (1 + 3) ÷ 2 = 2.0</pre>
+<p>The wrong calculation gives the single <code>az</code> question the weight of all four <code>abaca</code> questions together. Saying it again: <strong>one question, one vote</strong>.</p>
+
+<h2>Perplexity: the same grade, read another way</h2>
+<p>Sometimes the grade shows up as <dfn>perplexity</dfn>. It answers one question: how many equally likely options is the model torn between?</p>
+<p>In the table, 0.69 is the penalty for probability 1/2. That’s why an NLL of 0.69 gives a perplexity of 2: like flipping a coin between two letters. An NLL of 1.10 (probability 1/3) gives a perplexity of 3: like rolling a three-sided die. The formula is <code>exp(NLL)</code>, and again, lower is better.</p>
+<p><code>exp</code> is the operation that undoes ln. A shortcut: if every question got the same probability, the perplexity is just 1 ÷ probability. Probability 1/2 gives 2 options; probability 1/3 gives 3. On our exam, <code>abaca</code> scored an NLL of 0.38, which gives a perplexity of 1.46: the model was almost decided, between 1 and 2 options.</p>
+
+<h2>And that zero?</h2>
+<p>Over the whole exam, the <code>az</code> question got probability 0, and the penalty for probability 0 is infinite. A single infinite penalty makes the average infinite, no matter how good the others were. It is like the forecaster saying “rain is impossible” right before a flood. Pill 2c shows how to avoid this.</p>
+
+<div class="recap"><strong>To sum up again.</strong> Each exam question gets a penalty: −ln(probability the model gave to the real letter). High probability, small penalty; zero probability, infinite penalty. The model’s grade is the average penalty, one question, one vote. That grade is called NLL or loss, and lower is better. Perplexity is the same grade read as “how many options the model is torn between.”</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>One model gave probability 1/2 to the real letter. Another gave 1/10. Which gets the smaller penalty?</p>
+<ol type="A"><li>The 1/10 one</li><li>The 1/2 one</li><li>They tie</li></ol>
+<details><summary>Check</summary><p>B. 0.69 versus 2.30: more probability on the right letter, less penalty.</p></details></li>
+<li><p>One text has 9 questions with an average penalty of 1. Another has 1 question with a penalty of 3. What is the grade for all ten together?</p>
+<ol type="A"><li>2.0</li><li>3.0</li><li>1.2</li></ol>
+<details><summary>Check</summary><p>C. (9 × 1 + 3) ÷ 10 = 1.2. Each question gets one vote.</p></details></li>
+<li><p>Over the whole exam, the <code>az</code> question got probability 0. What is the grade?</p>
+<ol type="A"><li>Infinite</li><li>0.38, the same as abaca</li><li>Zero</li></ol>
+<details><summary>Check</summary><p>A. A single infinite penalty makes the average infinite. Pill 2c shows how to avoid this.</p></details></li>
+</ol>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=3014s">Karpathy · The spelled-out intro to language modeling: building makemore</a>, from 50:14: the NLL computed on a bigram model, as here.</li>
+<li>Going further: <a href="https://www.youtube.com/watch?v=x-R5l2HsXqM">Stanford CS336 (2025) · Lecture 12: Evaluation</a>, roughly minutes 8 to 23: perplexity and its limits (approximate timestamps).</li>
+</ul>
+<p><a href="0002a-treino-e-prova.html">Previous: 2a · Training and the exam</a> · <a href="0002c-o-zero-e-a-ficha-extra.html">Next: 2c · The zero and the extra chip</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

@@ -1,24 +1,43 @@
 # Trilha de aprendizado
 
-Esta é a sequência inicial, não um compromisso de publicar lições antes de validar o passo anterior. Cada linha termina em algo demonstrável no PR.
+Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance no seu ritmo. Cada linha termina em algo demonstrável na revisão.
 
 | Lição | Conceito | Experimento e evidência na revisão |
 |---|---|---|
 | 0001 | [Próximo token](lessons/0001-proximo-token.html) | Contar e normalizar bigramas; explicar por que dois prefixos com o mesmo último caractere produzem a mesma previsão. |
-| 0002 | Validação | Separar exemplos antes de ajustar o modelo; comparar unigramas e bigramas no mesmo conjunto via log-loss e perplexidade; provocar um zero e justificar a suavização. |
-| 0003 | Amostragem | Gerar em loop com seed e comparar escolha gulosa com amostragem; medir diversidade sem confundir com qualidade. |
-| 0004 | Gradiente | Derivar e checar por diferença finita o gradiente de um parâmetro num preditor simples. |
-| 0005 | Bigramas neurais | Treinar uma tabela de logits em PyTorch e comparar com o baseline de contagem, mantendo dados e vocabulário. |
-| 0006 | Tokenização | Implementar os primeiros merges de BPE em bytes e testar round-trip, inclusive para acentos; não comparar perplexidade por token entre tokenizers distintos. |
-| 0007 | Lotes e janelas | Construir pares deslocados em um token e testar shapes e fronteiras do split; usar tokenizer de caracteres no comparativo principal. |
-| 0008 | Atenção causal | Implementar uma cabeça de atenção e testar que mudar tokens futuros não muda a saída do prefixo. |
-| 0009 | Bloco Transformer | Compor embeddings posicionais, atenção, MLP, residual e normalização; provar que um lote minúsculo pode ser memorizado. |
-| 0010 | Mini-GPT reproduzível | Treinar pipeline CPU em corpus pequeno; comparar baseline e Transformer no mesmo split/tokenizer e registrar loss, amostras, seed, parâmetros e limitações. |
-
-| 0011 | [Projeto final: PT-BR + Python](lessons/0011-portugues-e-codigo.html) | Comparar prosa, código e mistura com o mesmo orçamento de treino; medir acertos em tarefas reservadas. |
+| 0002a | [Treino e prova](lessons/0002a-treino-e-prova.html) | Separar os textos antes de contar; transformar uma palavra da prova em várias perguntas. |
+| 0002b | [A multa (NLL)](lessons/0002b-a-multa.html) | Transformar chances em multas e tirar a média por resposta; ler a perplexidade. |
+| 0002c | [O zero e a ficha extra](lessons/0002c-o-zero-e-a-ficha-extra.html) | Provocar um zero, aplicar a suavização de Laplace e comparar unigrama e bigrama na mesma prova. |
+| 0003a | [Gerar é prever de novo](lessons/0003-amostragem.html) | Gerar em laço com seed e comparar escolha gulosa com sorteio; medir variedade sem confundir com qualidade. |
+| 0003b | [Logit, softmax e temperatura](lessons/0003b-logit-softmax-temperatura.html) | Transformar pontuações em chances e ver a temperatura mudar a confiança sem mudar a ordem. |
+| 0004a | [Um botão e uma ladeira](lessons/0004-gradiente.html) | Ver a multa como ladeira, medir a inclinação com um passinho e dar um passo de aprendizado. |
+| 0004b | [A regra p − y](lessons/0004b-a-regra-p-menos-y.html) | Conferir o atalho p − y contra a diferença finita e testar o sinal do passo. |
+| 0005a | [Uma tabela de notas](lessons/0005-bigramas-neurais.html) | Guardar logits em vez de chances e prever pegando uma linha da tabela. |
+| 0005b | [A tabela aprende](lessons/0005b-a-tabela-aprende.html) | Treinar a tabela por gradiente em lote e comparar com a contagem nos mesmos alvos; ver o mesmo treino com autograd do PyTorch. |
+| 0006a | [Letras viram números](lessons/0006-tokenizacao-bpe.html) | Ver o texto como bytes UTF-8: 256 IDs básicos escrevem qualquer texto, sem caixa de desconhecido. |
+| 0006b | [Juntar o par mais frequente](lessons/0006b-juntar-pares.html) | Implementar as fusões de BPE em bytes e testar o round-trip, inclusive para acentos; não comparar multa por token entre tokenizadores diferentes. |
+| 0007 | [Lotes e janelas](lessons/0007-lotes-e-janelas.html) | Construir pares deslocados em um token e testar shapes e fronteiras do split; usar IDs de bytes UTF-8 no comparativo principal. |
+| 0008 | [Atenção causal](lessons/0008-atencao-causal.html) | Implementar atenção multi-head causal e testar que mudar tokens futuros não muda a saída do prefixo. |
+| 0009 | [Bloco Transformer](lessons/0009-bloco-transformer.html) | Compor embeddings posicionais, atenção, MLP, residual e normalização; provar que um lote minúsculo pode ser memorizado. |
+| 0010 | [Mini-GPT reproduzível](lessons/0010-mini-gpt-reproduzivel.html) | Treinar pipeline CPU em corpus pequeno; comparar baseline e Transformer no mesmo split/tokenizer e registrar loss, amostras, seed, parâmetros e limitações. |
+| 0011 | [Projeto final: PT-BR + Python](lessons/0011-portugues-e-codigo.html) | Comparar prosa, código e mistura com o mesmo orçamento de treino; medir perda e estrutura em validação; reservar acerto funcional para uma rodada isolada. |
 
 **Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
 
 **Regra experimental:** mude uma variável de cada vez. O aprendiz faz a previsão antes de ler os resultados. O tutor guarda comando, seed quando houver, métrica e interpretação no PR. Reserve os dados de teste final para depois de ajustar as escolhas em validação.
 
 **Depois da lição 0010:** [piloto de treino em GPU remota e orçamento](reference/treino-remoto.md).
+
+## Próximos capítulos (aprovados, em preparação)
+
+Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo 2. Depois entram capítulos novos com métodos atuais, em quatro grupos: como os pesos andam (otimizadores), o que o modelo tenta prever (objetivos como JEPA), ajuste depois do pré-treino (LoRA, DPO, GRPO) e ajuste do contexto sem mexer nos pesos (GEPA).
+
+| Lição | Conceito | Grupo |
+|---|---|---|
+| 0005c | Otimizadores: SGD, momentum, AdamW, warmup e cosseno | otimizadores |
+| 0010b | Muon e a comparação justa de otimizadores | otimizadores |
+| 0012 | SFT e LoRA | pós-treino |
+| 0013 | Preferências: RLHF (conceito) e DPO | pós-treino |
+| 0014 | GRPO com recompensa verificável | pós-treino |
+| 0015 | Otimizar o contexto sem mexer nos pesos: GEPA e DSPy | contexto |
+| 0016 | Outros objetivos de treino: multi-token prediction e LLM-JEPA | objetivos |

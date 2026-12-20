@@ -1,25 +1,101 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>0001 · O próximo token</title><link rel="stylesheet" href="../assets/lesson.css">
+<title>1 · O próximo token</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0001-proximo-token.html" hreflang="en">EN</a>
 <main>
-<p class="eyebrow">LLM do zero · lição 0001 · 12 min de leitura</p>
+<p class="eyebrow">LLM do zero · capítulo 1 · 10 min</p>
 <h1>O próximo token</h1>
-<p>O primeiro modelo não vai conversar. Vai responder algo que conseguimos conferir à mão: <strong>qual caractere é mais provável a seguir?</strong></p>
-<h2>Uma previsão que cabe no papel</h2>
-<p>Neste laboratório, cada caractere é um token. Com as linhas <code>aba</code>, <code>aca</code> e <code>aba</code>, observe apenas o que vem depois de <code>a</code>. Dentro de cada linha, <code>a → b</code> aparece duas vezes e <code>a → c</code> aparece uma vez. Não há token de fim nesta lição, então o <code>a</code> final de cada linha não gera transição.</p>
-<table><thead><tr><th>Próximo token</th><th>Contagem após a</th><th>Probabilidade</th></tr></thead><tbody><tr><td>b</td><td>2</td><td>2/3</td></tr><tr><td>c</td><td>1</td><td>1/3</td></tr></tbody></table>
-<p>Bigramas aproximam o contexto inteiro pelo último token. A normalização usa o total de transições que <em>saem daquele token</em>, não o total do corpus. Estamos estimando uma distribuição por contagem, sem rede neural. Veja a <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf#page=2">seção 3.1 de Jurafsky e Martin</a>.</p>
+
+<p class="story">Imagine que você está mandando mensagem para uma amiga. Você digita “bom di” e o celular já sugere “dia”. Como o celular sabe? Ele não leu a sua mente. Ele só viu muita gente escrevendo “bom dia” antes. Tudo o que um modelo de linguagem faz, do corretor do celular a um chatbot gigante, começa com esse mesmo jogo: <strong>adivinhar o que vem a seguir</strong>.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Um modelo de linguagem responde uma única pergunta, de novo e de novo: <strong>dado o que já foi escrito, qual é a próxima peça?</strong></p>
+<p>Cada “peça” se chama <dfn>token</dfn>. Num chatbot de verdade, um token costuma ser um pedaço de palavra. Neste capítulo, para caber no papel, um token é <strong>uma letra</strong>.</p>
+
+<h2>O nosso primeiro modelo: uma criança que só lembra da última letra</h2>
+<p class="story">Pense numa criança aprendendo a ler. Ela ainda não entende palavras inteiras. Mas reparou numa coisa: depois de certas letras, costumam vir certas outras. Depois de “q”, quase sempre vem “u”. Depois de “n”, muitas vezes vem uma vogal. Ela não lembra da frase toda, só da <strong>última letra</strong>, e chuta a próxima com base no que já viu.</p>
+<p>Esse é exatamente o nosso primeiro modelo. Ele se chama <dfn>bigrama</dfn>, porque olha para pares de letras vizinhas (“bi” = dois). Repetindo a ideia: o bigrama esquece tudo, menos a última letra, e usa só ela para adivinhar a próxima.</p>
+
+<h2>Contando, com um exemplo bem pequeno</h2>
+<p>Nosso “livro” de treino tem só três linhas:</p>
+<pre>aba
+aca
+aba</pre>
+<p>Vamos fazer o que a criança faz: anotar, para cada letra, o que veio logo depois. Olhando só para depois do <code>a</code>:</p>
+<ul>
+<li>Na primeira linha, <code>aba</code>, depois do primeiro <code>a</code> veio <code>b</code>.</li>
+<li>Na segunda, <code>aca</code>, depois do primeiro <code>a</code> veio <code>c</code>.</li>
+<li>Na terceira, <code>aba</code>, de novo veio <code>b</code>.</li>
+</ul>
+<p>O <code>a</code> do fim de cada linha não conta: depois dele, a linha acabou. E a linha seguinte começa do zero: a última letra de uma linha e a primeira da próxima <strong>nunca</strong> formam par. Pense em cada linha como um bilhete separado. Juntando as três linhas, depois de <code>a</code> vieram três letras: <code>b</code>, <code>c</code>, <code>b</code>.</p>
+
+<h2>De contagem para chance</h2>
+<p>Agora é só dividir. De 3 vezes que algo veio depois de <code>a</code>:</p>
+<table><thead><tr><th>Próxima letra</th><th>Quantas vezes</th><th>Chance</th></tr></thead><tbody>
+<tr><td>b</td><td>2</td><td>2 de 3 = 2/3</td></tr>
+<tr><td>c</td><td>1</td><td>1 de 3 = 1/3</td></tr>
+</tbody></table>
+<p>Isso se escreve <code>P(b | a) = 2/3</code>, e se lê em voz alta: <em>“a chance de vir b, sabendo que a última letra foi a”</em>. A barra vertical quer dizer “sabendo que”. O nome técnico é <dfn>probabilidade condicional</dfn>.</p>
+<p>Esse conjunto de chances, uma para cada letra possível, se chama <dfn>distribuição</dfn>. Uma distribuição sempre soma 1: aqui, 2/3 + 1/3 = 3/3 = 1. Em palavras de bolinha: a distribuição é a caixa inteira, não uma bolinha só.</p>
+<p>Repare no denominador, o número de baixo: é <strong>3</strong>, o total de vezes que alguma letra veio <em>depois de a</em>. Não é o total de letras do livro. Só contam as continuações daquela letra.</p>
+
+<h2>Outra forma de ver: uma caixa de bolinhas</h2>
+<p class="story">Imagine uma caixa com o rótulo “depois de a”. Cada vez que você vê <code>a</code> seguido de alguma letra, joga uma bolinha com essa letra na caixa. No fim, a caixa tem duas bolinhas <code>b</code> e uma <code>c</code>. Se você tirar uma bolinha de olhos fechados, a chance de sair <code>b</code> é 2 em 3.</p>
+<p>O modelo inteiro é só um conjunto de caixas, uma por letra: “depois de a”, “depois de b”, “depois de c”. Para prever, você abre a caixa da última letra e olha as bolinhas.</p>
+
+<h2>Todas as caixas do nosso livro</h2>
+<p>Fazendo o mesmo para as outras letras de <code>aba · aca · aba</code>:</p>
+<table><thead><tr><th>Caixa</th><th>Bolinhas</th><th>Chances</th></tr></thead><tbody>
+<tr><td>depois de a</td><td>b, c, b</td><td>b: 2/3 · c: 1/3</td></tr>
+<tr><td>depois de b</td><td>a, a</td><td>a: 2/2 = 1</td></tr>
+<tr><td>depois de c</td><td>a</td><td>a: 1/1 = 1</td></tr>
+</tbody></table>
+<p>Agora vamos usar o modelo. Para o texto <code>ab</code>, a última letra é <code>b</code>: abrimos a caixa “depois de b”, e ela só tem bolinhas <code>a</code>. A previsão é <code>a</code>, com chance 1. Para o texto <code>aca</code>, a última letra é <code>a</code>: <code>b</code> com 2/3 e <code>c</code> com 1/3. De novo, a mesma ideia: olhar a última letra, abrir a caixa, ler as chances.</p>
+
+<h2>Mais um exemplo, com uma palavra de verdade</h2>
+<p>Suponha que o treino tivesse só a palavra <code>banana</code>. Os pares vizinhos são: b→a, a→n, n→a, a→n, n→a. Depois de <code>a</code> veio <code>n</code> duas vezes, e nada mais. Então, para esse modelo, depois de <code>a</code> a chance de <code>n</code> é 2/2 = 1: certeza. Depois de <code>n</code>, veio <code>a</code> duas vezes: também certeza.</p>
+<p>Isso mostra o lado fraco do bigrama: com pouco texto, ele fica confiante demais. Se depois aparecer a palavra <code>bala</code>, o modelo diria que <code>l</code> depois de <code>a</code> tem chance zero, ou seja, impossível. Mas não é. O capítulo 2a mostra como testar o modelo com textos novos, e o 2c conserta o zero.</p>
+
+<h2>A grande limitação: só a última letra importa</h2>
+<p>Peça ao modelo uma previsão para <code>casa</code> e outra para <code>janela</code>. As duas palavras são diferentes, mas terminam em <code>a</code>. O bigrama abre a mesma caixa, “depois de a”, e dá exatamente a mesma resposta para as duas. Ele não sabe que uma era “casa” e a outra “janela”.</p>
+<p>Lembra do celular do começo? Com “bom di”, o bigrama só enxergaria o <code>i</code>. Ele daria a mesma sugestão para “bom di”, “aqui” e “táxi”, porque as três terminam em <code>i</code>. O celular sugere “dia” porque olha mais para trás. Um chatbot moderno resolve isso olhando muitos tokens para trás. Vamos chegar lá aos poucos; o capítulo 8 é onde o modelo aprende a olhar para trás de verdade.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Um modelo de linguagem adivinha o próximo token. O bigrama faz isso olhando só o último token: conta, no treino, o que veio depois de cada letra, e divide pelo total daquela letra. P(b | a) = 2/3 quer dizer “de cada 3 vezes que veio algo depois de a, 2 foram b”. Duas palavras que terminam na mesma letra recebem a mesma previsão. Como a criança que só lembra da última letra, ou como alguém que abre uma única caixa de bolinhas: última letra → caixa → chances que somam 1.</div>
+
 <h2>Quiz: responda antes de olhar o PR</h2>
 <ol>
-<li>Para <code>casa</code> e <code>janela</code>, o modelo retorna: <strong>A.</strong> duas distribuições diferentes; <strong>B.</strong> a mesma distribuição; <strong>C.</strong> duas distribuições vazias. Justifique em uma frase.</li>
-<li>No corpus da tabela, qual número é o denominador de <code>P(b | a)</code>: <strong>A.</strong> 3; <strong>B.</strong> 6; <strong>C.</strong> 9? Quais ocorrências entram nessa conta?</li>
-<li>Se o corpus fosse <code>ab</code> e <code>ca</code>, a transição <code>b → c</code> seria <strong>A.</strong> contada uma vez; <strong>B.</strong> contada duas vezes; <strong>C.</strong> não seria contada. Explique a regra.</li>
-<li>O que devolvemos para um token sem transições observadas? Por que esse retorno não é uma distribuição válida?</li>
+<li><p>Para <code>casa</code> e <code>janela</code>, o modelo devolve:</p>
+<ol type="A"><li>duas distribuições diferentes</li><li>a mesma distribuição</li><li>duas distribuições vazias</li></ol>
+<details><summary>Conferir</summary><p>B. As duas terminam em <code>a</code>, então o modelo abre a mesma caixa.</p></details></li>
+<li><p>No livro <code>aba · aca · aba</code>, qual é o número de baixo (o denominador) de P(b | a)?</p>
+<ol type="A"><li>6</li><li>9</li><li>3</li></ol>
+<details><summary>Conferir</summary><p>C. São 3 vezes em que alguma letra veio depois de <code>a</code>: b, c, b.</p></details></li>
+<li><p>O livro tem as linhas <code>ab</code> e <code>ca</code>. O par b→c é contado…</p>
+<ol type="A"><li>nenhuma vez</li><li>uma vez</li><li>duas vezes</li></ol>
+<details><summary>Conferir</summary><p>A. O <code>b</code> está no fim de uma linha e o <code>c</code> no começo de outra. Pares não atravessam linhas.</p></details></li>
+<li><p>No livro <code>aba · aca · aba</code>, quanto vale P(a | c)?</p>
+<ol type="A"><li>1/3</li><li>1</li><li>1/2</li></ol>
+<details><summary>Conferir</summary><p>B. Depois de <code>c</code> só veio <code>a</code>, uma vez: 1/1 = 1.</p></details></li>
+<li><p>No treino, a letra <code>z</code> nunca apareceu com alguma letra depois dela. O que o modelo responde para o texto <code>az</code>?</p>
+<ol type="A"><li>Nada: a caixa de z está vazia</li><li>Chance 1 para a letra a</li><li>Chances iguais para todas</li></ol>
+<details><summary>Conferir</summary><p>A. O código devolve <code>{}</code>, um dicionário vazio. Não é uma distribuição de chances, porque não soma 1: é a falta de uma estimativa. O capítulo 2c mostra um conserto.</p></details></li>
 </ol>
-<details><summary>Conferir as respostas depois de responder</summary><ol><li>B: os dois prefixos terminam em <code>a</code>.</li><li>A: são três transições saindo de <code>a</code>, duas para <code>b</code> e uma para <code>c</code>.</li><li>C: as transições não atravessam linhas.</li><li><code>{}</code>: é ausência de estimativa, não uma distribuição que soma 1.</li></ol></details>
-<h2>Revise o PR da lição</h2>
-<ol><li>No diff de <code>exercises/0001/bigram.py</code>, localize onde se respeitam as fronteiras de linha.</li><li>Encontre onde o último token do prefixo entra na previsão e explique por que o denominador ignora transições de outros tokens.</li><li>Veja quais testes sustentam essas duas regras. Se uma delas estiver mal demonstrada, descreva um contraexemplo em palavras.</li></ol>
-<aside><strong>Travou?</strong> Peça uma pista sobre o ponto exato. Você pode responder ao quiz e entregar a revisão em texto, sem escrever ou rodar código.</aside>
-<p><a href="../reference/glossario.html">Referência de bolso</a> · <a href="../ROADMAP.md">Voltar à trilha</a></p>
+
+<h2>Revise o PR do capítulo 1</h2>
+<p>O código está em <code>exercises/0001/bigram.py</code> (já na main, pelo PR #1). Você não precisa escrever nem rodar código. Três nomes para começar: <code>prefix</code> é o texto já escrito, por exemplo “casa”; <code>pairwise</code> é uma função pronta do Python que devolve os vizinhos (em “aba”, dá (a, b) e (b, a)); <code>outgoing</code> é a caixa, só com os pares que começam na última letra.</p>
+<ol>
+<li>Em <code>count_bigrams</code>, o laço <code>for line in lines</code> conta os pares de cada linha separadamente. É isso que impede o par b→c do quiz 3. <code>pairwise(line)</code> devolve os pares de letras vizinhas de uma linha.</li>
+<li>Em <code>next_distribution</code>, <code>last_token = prefix[-1]</code> pega a última letra: a caixa que o modelo abre. <code>total</code> soma só as continuações dessa letra.</li>
+<li>O teste <code>test_distribution_uses_last_token_and_its_total</code> põe um par “distrator” b→c com 40 bolinhas. Por que ele não pode mudar a resposta para <code>casa</code>?</li>
+<li>O teste <code>test_spaces_are_tokens</code> mostra que o espaço também é uma letra para o modelo: em “a b”, os pares são (a, espaço) e (espaço, b).</li>
+</ol>
+<details><summary>Resposta</summary><p>Porque <code>casa</code> termina em <code>a</code>, e a caixa “depois de a” não tem nada a ver com a caixa “depois de b”. Se o código dividisse pelo total do livro, o 40 entraria na conta e o teste falharia.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=384s">Karpathy · The spelled-out intro to language modeling: building makemore</a>, de 6:24 a 50:14: contar pares de caracteres, montar a tabela e transformar contagem em chance, como neste capítulo.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf#page=2">Jurafsky e Martin · N-gram Language Models, seção 3.1</a></p></details>
+<p><a href="../ROADMAP.md">Trilha</a> · <a href="0002a-treino-e-prova.html">Próximo: 2a · Treino e prova</a> · <a href="../reference/glossario.html">Glossário</a></p>
 </main>
 </html>

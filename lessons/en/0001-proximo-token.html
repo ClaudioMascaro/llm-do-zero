@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · The next token</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0001-proximo-token.html" hreflang="pt-BR">PT</a>
+<main>
+<p class="eyebrow">LLM from scratch · chapter 1 · 10 min</p>
+<h1>The next token</h1>
+
+<p class="story">Imagine you are texting a friend. You type “good mor” and your phone already suggests “morning”. How does it know? It didn’t read your mind. It has just seen lots of people write “good morning” before. Everything a language model does, from your phone’s keyboard to a giant chatbot, starts with this same game: <strong>guessing what comes next</strong>.</p>
+
+<h2>The idea in one sentence</h2>
+<p>A language model answers a single question, over and over: <strong>given what has been written so far, what is the next piece?</strong></p>
+<p>Each “piece” is called a <dfn>token</dfn>. In a real chatbot, a token is usually a piece of a word (a <em>subword</em>). In this chapter, so that everything fits on paper, a token is <strong>one letter</strong>.</p>
+
+<h2>Our first model: a child who only remembers the last letter</h2>
+<p class="story">Think of a child learning to read. They don’t understand whole words yet. But they have noticed something: certain letters tend to be followed by certain others. After “q” almost always comes “u”. After “n” often comes a vowel. They don’t remember the whole sentence, only the <strong>last letter</strong>, and they guess the next one based on what they have seen.</p>
+<p>That is exactly our first model. It is called a <dfn>bigram model</dfn>, because it looks at pairs of neighboring letters (“bi” = two). To say it again: the bigram model forgets everything except the last letter, and uses only that letter to guess the next one.</p>
+
+<h2>Counting, with a very small example</h2>
+<p>Our training “book” has only three lines:</p>
+<pre>aba
+aca
+aba</pre>
+<p>Let’s do what the child does: write down, for each letter, what came right after it. Looking only at what follows <code>a</code>:</p>
+<ul>
+<li>In the first line, <code>aba</code>, the first <code>a</code> is followed by <code>b</code>.</li>
+<li>In the second, <code>aca</code>, the first <code>a</code> is followed by <code>c</code>.</li>
+<li>In the third, <code>aba</code>, it is followed by <code>b</code> again.</li>
+</ul>
+<p>The <code>a</code> at the end of each line doesn’t count: after it, the line is over. And the next line starts from scratch: the last letter of one line and the first letter of the next <strong>never</strong> form a pair. Think of each line as a separate note. Putting the three lines together, three letters came after <code>a</code>: <code>b</code>, <code>c</code>, <code>b</code>.</p>
+
+<h2>From counts to chances</h2>
+<p>Now we just divide. Out of the 3 times something came after <code>a</code>:</p>
+<table><thead><tr><th>Next letter</th><th>How many times</th><th>Probability</th></tr></thead><tbody>
+<tr><td>b</td><td>2</td><td>2 out of 3 = 2/3</td></tr>
+<tr><td>c</td><td>1</td><td>1 out of 3 = 1/3</td></tr>
+</tbody></table>
+<p>We write this as <code>P(b | a) = 2/3</code>, and read it aloud as: <em>“the probability of b, given that the last letter was a”</em>. The vertical bar means “given that”. The technical name is <dfn>conditional probability</dfn>.</p>
+<p>This set of chances, one for each possible letter, is called a <dfn>distribution</dfn>. A distribution always adds up to 1: here, 2/3 + 1/3 = 3/3 = 1. In marble terms: the distribution is the whole box, not a single marble.</p>
+<p>Look at the denominator, the bottom number: it is <strong>3</strong>, the number of times some letter came <em>after a</em>. It is not the number of letters in the whole book. Only the continuations of that one letter count.</p>
+
+<h2>Another way to see it: a box of marbles</h2>
+<p class="story">Imagine a box labeled “after a”. Every time you see <code>a</code> followed by some letter, you drop a marble with that letter into the box. At the end, the box holds two <code>b</code> marbles and one <code>c</code>. If you draw a marble without looking, the chance of getting <code>b</code> is 2 in 3.</p>
+<p>The whole model is just a set of boxes, one per letter: “after a”, “after b”, “after c”. To predict, you open the box of the last letter and look at the marbles.</p>
+
+<h2>All the boxes in our book</h2>
+<p>Doing the same for the other letters of <code>aba · aca · aba</code>:</p>
+<table><thead><tr><th>Box</th><th>Marbles</th><th>Probabilities</th></tr></thead><tbody>
+<tr><td>after a</td><td>b, c, b</td><td>b: 2/3 · c: 1/3</td></tr>
+<tr><td>after b</td><td>a, a</td><td>a: 2/2 = 1</td></tr>
+<tr><td>after c</td><td>a</td><td>a: 1/1 = 1</td></tr>
+</tbody></table>
+<p>Now let’s use the model. For the text <code>ab</code>, the last letter is <code>b</code>: we open the “after b” box, and it only holds <code>a</code> marbles. The prediction is <code>a</code>, with probability 1. For the text <code>aca</code>, the last letter is <code>a</code>: <code>b</code> with 2/3 and <code>c</code> with 1/3. Once more, the same idea: look at the last letter, open its box, read the chances.</p>
+
+<h2>One more example, with a real word</h2>
+<p>Suppose the training text were only the word <code>banana</code>. The neighboring pairs are: b→a, a→n, n→a, a→n, n→a. After <code>a</code>, <code>n</code> came twice, and nothing else. So for this model, after <code>a</code> the probability of <code>n</code> is 2/2 = 1: certainty. After <code>n</code>, <code>a</code> came twice: certainty again.</p>
+<p>This shows the bigram model’s weak side: with little text, it becomes overconfident. If the word <code>bala</code> (Portuguese for “candy”) showed up later, the model would say that <code>l</code> after <code>a</code> has probability zero, that is, impossible. But it isn’t. Chapter 2a shows how to test the model on new text, and 2c fixes the zero.</p>
+
+<h2>The big limitation: only the last letter matters</h2>
+<p>Ask the model for a prediction after <code>casa</code> and another after <code>janela</code> (Portuguese for “house” and “window”). The two words are different, but both end in <code>a</code>. The bigram model opens the same box, “after a”, and gives exactly the same answer for both. It doesn’t know that one was “casa” and the other “janela”.</p>
+<p>Remember the phone from the beginning? With “good mor”, the bigram model would only see the <code>r</code>. It would make the same suggestion for “good mor”, “four” and “star”, because all three end in <code>r</code>. The phone suggests “morning” because it looks further back. A modern chatbot solves this by looking many tokens back. We will get there step by step; chapter 8 is where the model really learns to look back.</p>
+
+<div class="recap"><strong>To sum up again.</strong> A language model guesses the next token. The bigram model does it by looking only at the last token: in the training text it counts what came after each letter, and divides by that letter’s total. P(b | a) = 2/3 means “out of every 3 times something came after a, 2 were b”. Two words that end in the same letter get the same prediction. Like the child who only remembers the last letter, or like someone who opens a single box of marbles: last letter → box → chances that add up to 1.</div>
+
+<h2>Quiz: answer before you open the PR</h2>
+<ol>
+<li><p>For <code>casa</code> and <code>janela</code>, the model returns:</p>
+<ol type="A"><li>two different distributions</li><li>the same distribution</li><li>two empty distributions</li></ol>
+<details><summary>Check</summary><p>B. Both end in <code>a</code>, so the model opens the same box.</p></details></li>
+<li><p>In the book <code>aba · aca · aba</code>, what is the bottom number (the denominator) of P(b | a)?</p>
+<ol type="A"><li>6</li><li>9</li><li>3</li></ol>
+<details><summary>Check</summary><p>C. There are 3 times some letter came after <code>a</code>: b, c, b.</p></details></li>
+<li><p>The book has the lines <code>ab</code> and <code>ca</code>. The pair b→c is counted…</p>
+<ol type="A"><li>zero times</li><li>once</li><li>twice</li></ol>
+<details><summary>Check</summary><p>A. The <code>b</code> is at the end of one line and the <code>c</code> at the start of another. Pairs don’t cross lines.</p></details></li>
+<li><p>In the book <code>aba · aca · aba</code>, what is P(a | c)?</p>
+<ol type="A"><li>1/3</li><li>1</li><li>1/2</li></ol>
+<details><summary>Check</summary><p>B. After <code>c</code> only <code>a</code> came, once: 1/1 = 1.</p></details></li>
+<li><p>In training, the letter <code>z</code> never had any letter after it. What does the model answer for the text <code>az</code>?</p>
+<ol type="A"><li>Nothing: the z box is empty</li><li>Probability 1 for the letter a</li><li>Equal probabilities for all</li></ol>
+<details><summary>Check</summary><p>A. The code returns <code>{}</code>, an empty dictionary. That is not a probability distribution, because it doesn’t add up to 1: it is the absence of an estimate. Chapter 2c shows a fix.</p></details></li>
+</ol>
+
+<h2>Review the chapter 1 PR</h2>
+<p>The code is in <code>exercises/0001/bigram.py</code> (already merged into main in PR #1). You don’t need to write or run code. Three names to start with: <code>prefix</code> is the text written so far, for example “casa”; <code>pairwise</code> is a built-in Python function that returns neighbors (for “aba” it gives (a, b) and (b, a)); <code>outgoing</code> is the box, holding only the pairs that start with the last letter.</p>
+<ol>
+<li>In <code>count_bigrams</code>, the loop <code>for line in lines</code> counts the pairs of each line separately. That is what keeps the b→c pair from quiz question 3 from being counted.</li>
+<li>In <code>next_distribution</code>, <code>last_token = prefix[-1]</code> takes the last letter: the box the model opens. <code>total</code> adds up only that letter’s continuations.</li>
+<li>The test <code>test_distribution_uses_last_token_and_its_total</code> adds a “distractor” pair b→c with 40 marbles (a count of 40). Why can’t it change the answer for <code>casa</code>?</li>
+<li>The test <code>test_spaces_are_tokens</code> shows that a space is also a letter to the model: in “a b”, the pairs are (a, space) and (space, b).</li>
+</ol>
+<details><summary>Answer</summary><p>Because <code>casa</code> ends in <code>a</code>, and the “after a” box has nothing to do with the “after b” box. If the code divided by the total of the whole book, the 40 would end up in the denominator and the test would fail.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=384s">Karpathy · The spelled-out intro to language modeling: building makemore</a>, 6:24 to 50:14: counting character pairs, building the table and turning counts into probabilities, as in this chapter.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf#page=2">Jurafsky and Martin · N-gram Language Models, section 3.1</a></p></details>
+<p><a href="../../ROADMAP.md">Roadmap</a> · <a href="0002a-treino-e-prova.html">Next: 2a · Training and the exam</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main>
+</html>
