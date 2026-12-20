@@ -37,6 +37,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0013b | [DPO na prática](lessons/0013b-dpo-na-pratica.html) | DPO puro acerta a comparação e perde a resposta; o sinal de parar cai; DPO + SFT; cuidados nas receitas reais. |
 | 0014a | [Tentar, conferir, reforçar: o GRPO](lessons/0014-grpo.html) | Recompensa verificável; sortear um grupo; vantagem pela média do grupo (conta à mão); grupo todo igual não ensina; GRPO × PPO. |
 | 0014b | [GRPO na prática](lessons/0014b-grpo-na-pratica.html) | Afia o que às vezes acerta (0,19 → 0,91), não cria o que nunca acerta; grupos sem sinal; tamanho do grupo; o que o DeepSeek-R1 e os estudos seguintes mostraram. |
+| 0015a | [Mudar o contexto, não os pesos: prompts e GEPA](lessons/0015-contexto.html) | Contexto e prompt; DSPy; o laço do GEPA com um exemplo ilustrativo; a frente de Pareto com uma tabela; GEPA × GRPO. |
+| 0015b | [Contexto no mini-GPT](lessons/0015b-contexto-na-pratica.html) | A frase certa antes da pergunta derruba o SFT (6 → 0); prompt suave mal se mexe (3,99 → 3,65) contra LoRA de posto 1 (2,02); o contexto é um poder que vem com a escala. |
 
 **Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
 
@@ -50,5 +52,4 @@ Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo
 
 | Lição | Conceito | Grupo |
 |---|---|---|
-| 0015 | Otimizar o contexto sem mexer nos pesos: GEPA e DSPy | contexto |
 | 0016 | Outros objetivos de treino: multi-token prediction e LLM-JEPA | objetivos |

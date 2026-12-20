@@ -95,5 +95,12 @@
 <dt><strong>Advantage</strong> · <em lang="pt-BR">Vantagem</em> · ch. 14a</dt><dd>(reward − group average) ÷ group standard deviation; an all-equal group gives zero advantage and teaches nothing.</dd>
 <dt><strong>Critic</strong> · <em lang="pt-BR">Crítico</em> · ch. 14a</dt><dd>In PPO, a second model that tries to guess the score each question usually gets; GRPO replaces it with the group average.</dd>
 <dt><strong>Clipping</strong> · <em lang="pt-BR">Recorte</em> · ch. 14a</dt><dd>A limit on how much an answer&#x27;s probability can change in one step, when the same answers are reused across several updates.</dd>
+<dt><strong>Context</strong> · <em lang="pt-BR">Contexto</em> · ch. 15a</dt><dd>The text the model reads before it answers: instructions, examples, documents and the question.</dd>
+<dt><strong>Prompt</strong> · <em lang="pt-BR">Prompt</em> · ch. 15a</dt><dd>The text you write for the model before the question; changing it changes no weights.</dd>
+<dt><strong>DSPy</strong> · <em lang="pt-BR">DSPy</em> · ch. 15a</dt><dd>Writing the system as modules, with a metric computed by a program, and letting an optimizer pick instructions and examples.</dd>
+<dt><strong>GEPA (Genetic-Pareto)</strong> · <em lang="pt-BR">GEPA</em> · ch. 15a</dt><dd>A prompt optimizer that runs the system, reads the mistakes, writes a new prompt in words and keeps a Pareto front.</dd>
+<dt><strong>Reflective mutation</strong> · <em lang="pt-BR">Mutação reflexiva</em> · ch. 15a</dt><dd>In GEPA, a model reads the conversations and the grader&#x27;s feedback and writes what went wrong and a new prompt.</dd>
+<dt><strong>Pareto front</strong> · <em lang="pt-BR">Frente de Pareto</em> · ch. 15a</dt><dd>All the candidates that are the best on at least one task and that no other candidate beats on everything.</dd>
+<dt><strong>Soft prompt (prompt tuning)</strong> · <em lang="pt-BR">Prompt suave</em> · ch. 15b</dt><dd>k vectors trained by gradient and placed before the bytes, with the model&#x27;s weights frozen.</dd>
 </dl>
 <p><a href="../../lessons/en/0001-proximo-token.html">Chapter 1</a> · <a href="../../ROADMAP.md">Roadmap</a></p></main></html>

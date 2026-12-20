@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>15a · Mudar o contexto, não os pesos: prompts e GEPA</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0015-contexto.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 15 · pílula 1 de 2 · 13 min</p>
+<h1>Mudar o contexto, não os pesos: prompts e GEPA</h1>
+
+<p class="story">Uma empresa contrata uma atendente muito boa. Ninguém vai mudar o jeito que ela pensa. Mas, antes de cada turno, a gerente entrega um bilhete com instruções. No fim do turno, a gerente lê as conversas que deram errado, entende o porquê e reescreve o bilhete. Semana após semana, o atendimento melhora, e a atendente é a mesma. Só o bilhete mudou.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Num modelo grande, dá para melhorar as respostas sem mexer em nenhum peso, mudando só o que vai no <dfn>contexto</dfn> (o texto que o modelo lê antes de responder); e dá para melhorar esse texto automaticamente, lendo os erros e reescrevendo.</p>
+
+<h2>Dois lugares para mexer</h2>
+<p>Do capítulo 12 ao 14, todo ajuste mudou <strong>pesos</strong>: o SFT, a LoRA, o DPO e o GRPO. É como mudar o jeito que a atendente pensa. Existe outro lugar: o <strong>contexto</strong>, o bilhete. Ele pode ter:</p>
+<ul>
+<li><strong>Instruções:</strong> “responda com uma frase completa”.</li>
+<li><strong>Exemplos:</strong> duas ou três perguntas já respondidas do jeito certo.</li>
+<li><strong>Documentos:</strong> o trecho do manual onde está a resposta.</li>
+</ul>
+<p>O texto que você escreve para o modelo antes da pergunta se chama <dfn>prompt</dfn>. Mexer no prompt é barato (nada é treinado), dá para ler (é texto), dá para desfazer (é só apagar) e funciona até com modelos cujos pesos você não pode tocar, como os que você usa por uma API.</p>
+
+<h2>Escrever o prompt à mão não escala</h2>
+<p>Quem já escreveu prompts sabe: você testa, um exemplo falha, você ajusta uma frase, outro exemplo quebra. O <dfn>DSPy</dfn> propôs tratar isso como programação: você escreve o sistema em módulos (“leia a pergunta, busque o trecho, responda”), define uma nota que um programa calcula, e um otimizador escolhe sozinho as instruções e os exemplos que dão nota mais alta. É o que fizemos com os pesos nos capítulos anteriores, agora com o texto.</p>
+<p>Por exemplo: o módulo “responda” começa com a instrução “Responda à pergunta.”; a nota é a fração de respostas iguais às esperadas; o otimizador testa outras instruções e outros exemplos e fica com o que dá nota maior, sem você reescrever nada à mão.</p>
+
+<h2>O GEPA: ler os erros e reescrever</h2>
+<p>O <dfn>GEPA</dfn> (<em>Genetic-Pareto</em>) é um desses otimizadores, e a ideia dele é a da gerente da história. Em cada volta:</p>
+<ol>
+<li><strong>Rodar</strong> (a atendente trabalha um turno)<strong>:</strong> o sistema responde a alguns exemplos com o prompt atual, e guardamos o que ele escreveu e o retorno da conferência. O retorno pode ser mais que um número: a mensagem de erro de um teste, o motivo de uma nota baixa.</li>
+<li><strong>Refletir</strong> (a gerente lê as conversas ruins e escreve o porquê)<strong>:</strong> um modelo de linguagem lê essas conversas e escreve, em palavras, o que deu errado e um prompt novo. Essa é a <dfn>mutação reflexiva</dfn>.</li>
+<li><strong>Conferir</strong> (o bilhete novo vale um turno de teste)<strong>:</strong> o prompt novo roda nos mesmos exemplos. Se a nota melhorou, ele entra na lista de candidatos.</li>
+<li><strong>Escolher</strong> (a gerente guarda os bilhetes que foram os melhores com algum tipo de cliente)<strong>:</strong> a próxima volta parte de um candidato da <dfn>frente de Pareto</dfn> (a seção seguinte explica).</li>
+</ol>
+
+<h2>Uma volta, de exemplo</h2>
+<p>Este exemplo é ilustrativo: ele mostra a forma de uma volta do GEPA, não um resultado que rodamos. Use a regra da casa do capítulo 13: a resposta deve ser a frase inteira.</p>
+<ul>
+<li><strong>Prompt atual:</strong> “Responda à pergunta.”</li>
+<li><strong>O que o modelo escreveu:</strong> para “Quem leva a cesta?”, “Lia.”.</li>
+<li><strong>O retorno da conferência:</strong> “nota 0; o esperado era ‘Lia leva a cesta.’”.</li>
+<li><strong>A reflexão:</strong> “As respostas têm o nome certo, mas são curtas. O avaliador quer a frase inteira, repetindo o verbo e o objeto da pergunta.”</li>
+<li><strong>Prompt novo:</strong> “Responda com uma frase completa que repete o verbo e o objeto da pergunta.”</li>
+</ul>
+<p>Compare com o capítulo 13. Lá, para ensinar a mesma regra, mexemos em 43 mil pesos com pares de preferência, e o DPO puro até quebrou o modelo. Aqui, num modelo que sabe ler instruções, uma frase nova no contexto provavelmente bastaria (a pílula 15b mostra que isso depende de quem lê), e qualquer pessoa consegue ler o que mudou.</p>
+<p>Dizendo de novo: o GRPO recebe só um número por tentativa (0 ou 1). O GEPA recebe o porquê, em palavras, e quem reescreve o prompt usa esse porquê.</p>
+
+<h2>A frente de Pareto, com uma tabela</h2>
+<p>Três prompts foram testados em quatro tarefas (1 = acertou, 0 = errou):</p>
+<table><thead><tr><th>Prompt</th><th>Tarefa 1</th><th>Tarefa 2</th><th>Tarefa 3</th><th>Tarefa 4</th><th>Média</th></tr></thead><tbody>
+<tr><td>A</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0,50</td></tr>
+<tr><td>B</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0,75</td></tr>
+<tr><td>C</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0,25</td></tr>
+</tbody></table>
+<p>Quem guarda só o de maior média fica com B e joga C fora. Mas C é o único que acerta a tarefa 4: alguma coisa nele funciona ali.</p>
+<p>A <strong>frente de Pareto</strong> guarda todo candidato que é o melhor em pelo menos uma tarefa e que nenhum outro supera em tudo. A sai, porque B acerta tudo o que A acerta e mais. B fica. C fica. Na próxima volta, o GEPA pode partir de C, ou juntar a lição de C com a de B. É o jeito de não perder uma boa ideia só porque ela ainda é boa em uma coisa só.</p>
+<p>Pense num técnico montando o elenco. Ele não fica só com o jogador de melhor média: guarda também o único que defende pênalti, mesmo que ele erre todo o resto. A sai porque B faz tudo o que A faz e mais; C fica porque é o único “goleiro”.</p>
+
+<h2>O que o artigo mostrou</h2>
+<p>Em seis tarefas, com modelos de linguagem grandes, o GEPA superou o GRPO em 6% na média, e em até 20%, usando até 35 vezes menos respostas sorteadas. Faz sentido com o que você viu na pílula 14b: lá, mais da metade dos grupos não ensinava nada, porque “errou” não diz onde errou. Uma reflexão em palavras sobre poucos exemplos carrega muito mais informação do que milhares de zeros e uns.</p>
+<p>Mas há uma condição escondida: alguém precisa saber <strong>ler</strong> o prompt. O GEPA funciona porque o modelo que responde entende instruções, e o modelo que reflete sabe escrever uma boa. A pílula 15b testa essa condição no nosso mini-GPT.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Dá para melhorar um modelo grande mudando só o contexto: instruções, exemplos e documentos, sem tocar em nenhum peso. O DSPy trata isso como programação, com uma nota e um otimizador. O GEPA é um otimizador que roda o sistema, lê os erros, escreve em palavras um prompt novo, confere se ele melhora, e guarda uma frente de Pareto: todo prompt que é o melhor em alguma tarefa. Ele aprende com o porquê, não só com 0 ou 1, e por isso precisa de muito menos tentativas que o GRPO, desde que os modelos saibam ler e escrever instruções.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Na tabela, por que o prompt C fica na frente de Pareto, com a pior média?</p>
+<ol type="A"><li>Porque ele foi o último a ser testado</li><li>Porque é o único que acerta a tarefa 4</li><li>Porque a média dele está acima de zero</li></ol>
+<details><summary>Conferir</summary><p>B. Nenhum outro prompt o supera na tarefa 4. Jogá-lo fora perderia a única pista de como resolver essa tarefa.</p></details></li>
+<li><p>O que o GEPA recebe a cada tentativa que o GRPO não recebe?</p>
+<ol type="A"><li>O porquê do erro, em palavras</li><li>Uma nota com mais casas decimais</li><li>A chance de cada byte da resposta</li></ol>
+<details><summary>Conferir</summary><p>A. O retorno pode ser uma mensagem de erro ou um motivo, e a reflexão usa esse texto para escrever o prompt novo.</p></details></li>
+<li><p>Depois de uma volta do GEPA, o que mudou no modelo que responde?</p>
+<ol type="A"><li>Os pesos das camadas de atenção</li><li>Uma pequena correção B·A, como na LoRA</li><li>Nada: só o prompt que ele lê mudou</li></ol>
+<details><summary>Conferir</summary><p>C. Os pesos ficam iguais. Apagar o prompt novo volta tudo a como era.</p></details></li>
+</ol>
+
+<p>O código das duas pílulas deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/23">PR #23</a>; o roteiro de revisão fica no fim da pílula 15b.</p>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=OA-Mc60Rboo">AI Engineer · Lakshya A. Agrawal: Beating RL With Reflection: GEPA and Optimize Anything</a>: o primeiro autor do GEPA mostra o modelo lendo as conversas e reescrevendo o prompt, e a comparação com o GRPO.</li>
+<li><a href="https://www.youtube.com/watch?v=qdmxApz3EJI">AI Engineer · Omar Khattab: On Engineering AI Systems that Endure The Bitter Lesson</a>: o criador do DSPy explica por que escrever o sistema em módulos e deixar um otimizador ajustar prompts e pesos.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/2507.19457">Agrawal et al. · GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning</a>: reflexão em linguagem natural e a frente de Pareto; supera o GRPO usando até 35 vezes menos respostas sorteadas.</p></details>
+<p><a href="0014b-grpo-na-pratica.html">Anterior: 14b</a> · <a href="0015b-contexto-na-pratica.html">Próximo: 15b · Contexto no mini-GPT</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>15a · Changing the context, not the weights: prompts and GEPA</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0015-contexto.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 15 · part 1 of 2 · 13 min</p>
+<h1>Changing the context, not the weights: prompts and GEPA</h1>
+
+<p class="story">A company hires a very good customer service agent. Nobody is going to change the way she thinks. But before each shift, the manager hands her a note with instructions. At the end of the shift, the manager reads the conversations that went wrong, works out why, and rewrites the note. Week after week, the service gets better, and the agent is the same person. Only the note changed.</p>
+
+<h2>The idea in one sentence</h2>
+<p>In a large model, you can improve the answers without touching a single weight, by changing only what goes into the <dfn>context</dfn> (the text the model reads before it answers); and you can improve that text automatically, by reading the mistakes and rewriting it.</p>
+
+<h2>Two places to make changes</h2>
+<p>From chapter 12 to chapter 14, every adjustment changed <strong>weights</strong>: SFT, LoRA, DPO and GRPO. That’s like changing the way the agent thinks. There’s another place: the <strong>context</strong>, the note. It can hold:</p>
+<ul>
+<li><strong>Instructions:</strong> “answer with a full sentence.”</li>
+<li><strong>Examples:</strong> two or three questions already answered the right way.</li>
+<li><strong>Documents:</strong> the passage from the manual that contains the answer.</li>
+</ul>
+<p>The text you write for the model before the question is called a <dfn>prompt</dfn>. Changing the prompt is cheap (nothing gets trained), readable (it’s text), reversible (just delete it), and it works even with models whose weights you can’t touch, such as the ones you use through an API.</p>
+
+<h2>Writing prompts by hand doesn’t scale</h2>
+<p>Anyone who has written prompts knows how it goes: you test, one example fails, you tweak a sentence, another example breaks. <dfn>DSPy</dfn> proposed treating this as programming: you write the system as modules (“read the question, look up the passage, answer”), define a metric that a program computes, and an optimizer picks, on its own, the instructions and examples that score highest. It’s what we did with weights in the earlier chapters, now with text.</p>
+<p>For example: the “answer” module starts with the instruction “Answer the question.”; the metric is the fraction of answers that match the expected ones; the optimizer tries other instructions and other examples and keeps whichever scores highest, without you rewriting anything by hand.</p>
+
+<h2>GEPA: reading the mistakes and rewriting</h2>
+<p><dfn>GEPA</dfn> (<em>Genetic-Pareto</em>) is one of these optimizers, and its idea is the manager’s from the story. In each round:</p>
+<ol>
+<li><strong>Run</strong> (the agent works a shift)<strong>:</strong> the system answers a few examples with the current prompt, and we keep what it wrote and the grader’s feedback. The feedback can be more than a number: a test’s error message, the reason for a low score.</li>
+<li><strong>Reflect</strong> (the manager reads the bad conversations and writes down why)<strong>:</strong> a language model reads these conversations and writes, in words, what went wrong and a new prompt. This is the <dfn>reflective mutation</dfn>.</li>
+<li><strong>Check</strong> (the new note gets a trial shift)<strong>:</strong> the new prompt runs on the same examples. If the score went up, it joins the list of candidates.</li>
+<li><strong>Choose</strong> (the manager keeps the notes that worked best with some kind of customer)<strong>:</strong> the next round starts from a candidate on the <dfn>Pareto front</dfn> (the next section explains it).</li>
+</ol>
+
+<h2>One round, as an example</h2>
+<p>This example is illustrative: it shows the shape of a GEPA round, not a result we ran. Take the house rule from chapter 13: the answer should be the full sentence.</p>
+<ul>
+<li><strong>Current prompt:</strong> “Answer the question.”</li>
+<li><strong>What the model wrote:</strong> for “Quem leva a cesta?” (“Who carries the basket?”), “Lia.”.</li>
+<li><strong>Grader’s feedback:</strong> “score 0; expected ‘Lia leva a cesta.’”.</li>
+<li><strong>The reflection:</strong> “The answers have the right name, but they’re short. The grader wants the full sentence, repeating the question’s verb and object.”</li>
+<li><strong>New prompt:</strong> “Answer with a full sentence that repeats the question’s verb and object.”</li>
+</ul>
+<p>Compare with chapter 13. There, to teach the same rule, we changed 43,000 weights with preference pairs, and DPO alone even broke the model. Here, in a model that knows how to read instructions, a new sentence in the context would probably be enough (lesson 15b shows that this depends on who is reading), and anyone can read what changed.</p>
+<p>Saying it again: GRPO gets just one number per try (0 or 1). GEPA gets the why, in words, and whoever rewrites the prompt uses that why.</p>
+
+<h2>The Pareto front, with a table</h2>
+<p>Three prompts were tested on four tasks (1 = right, 0 = wrong):</p>
+<table><thead><tr><th>Prompt</th><th>Task 1</th><th>Task 2</th><th>Task 3</th><th>Task 4</th><th>Average</th></tr></thead><tbody>
+<tr><td>A</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0.50</td></tr>
+<tr><td>B</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0.75</td></tr>
+<tr><td>C</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0.25</td></tr>
+</tbody></table>
+<p>If you keep only the one with the highest average, you keep B and throw C away. But C is the only one that gets task 4 right: something in it works there.</p>
+<p>The <strong>Pareto front</strong> keeps every candidate that is the best on at least one task and that no other candidate beats on everything. A is out, because B gets right everything A gets right, and more. B stays. C stays. In the next round, GEPA can start from C, or combine C’s lesson with B’s. It’s a way of not losing a good idea just because it’s only good at one thing so far.</p>
+<p>Think of a coach picking a squad. The coach doesn’t keep only the player with the best average: they also keep the one player who saves penalties, even if that player gets everything else wrong. A is out because B does everything A does and more; C stays because it’s the only “goalkeeper.”</p>
+
+<h2>What the paper showed</h2>
+<p>Across six tasks, with large language models, GEPA beat GRPO by 6% on average, and by up to 20%, using up to 35 times fewer sampled answers (<em>rollouts</em>). That fits what you saw in lesson 14b: there, more than half of the groups taught nothing, because “wrong” doesn’t say where it went wrong. A reflection in words on a few examples carries much more information than thousands of zeros and ones.</p>
+<p>But there’s a hidden condition: someone has to be able to <strong>read</strong> the prompt. GEPA works because the model that answers understands instructions, and the model that reflects knows how to write a good one. Lesson 15b tests that condition on our mini-GPT.</p>
+
+<div class="recap"><strong>To sum up again.</strong> You can improve a large model by changing only the context: instructions, examples and documents, without touching a single weight. DSPy treats this as programming, with a score and an optimizer. GEPA is an optimizer that runs the system, reads the mistakes, writes a new prompt in words, checks whether it improves, and keeps a Pareto front: every prompt that is the best on some task. It learns from the why, not just from 0 or 1, and that’s why it needs far fewer tries than GRPO, as long as the models can read and write instructions.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>In the table, why does prompt C stay on the Pareto front, with the worst average?</p>
+<ol type="A"><li>Because it was the last one tested</li><li>Because it’s the only one that gets task 4 right</li><li>Because its average is above zero</li></ol>
+<details><summary>Check</summary><p>B. No other prompt beats it on task 4. Throwing it away would lose the only clue about how to solve that task.</p></details></li>
+<li><p>What does GEPA get on each try that GRPO doesn’t?</p>
+<ol type="A"><li>The why of the mistake, in words</li><li>A score with more decimal places</li><li>The probability of each byte of the answer</li></ol>
+<details><summary>Check</summary><p>A. The feedback can be an error message or a reason, and the reflection uses that text to write the new prompt.</p></details></li>
+<li><p>After one GEPA round, what changed in the model that answers?</p>
+<ol type="A"><li>The weights of the attention layers</li><li>A small B·A correction, as in LoRA</li><li>Nothing: only the prompt it reads changed</li></ol>
+<details><summary>Check</summary><p>C. The weights stay the same. Deleting the new prompt puts everything back the way it was.</p></details></li>
+</ol>
+
+<p>The code for both lessons of this chapter is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/23">PR #23</a>; the review guide is at the end of lesson 15b.</p>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=OA-Mc60Rboo">AI Engineer · Lakshya A. Agrawal: Beating RL With Reflection: GEPA and Optimize Anything</a>: GEPA’s first author shows the model reading the conversations and rewriting the prompt, and the comparison with GRPO.</li>
+<li><a href="https://www.youtube.com/watch?v=qdmxApz3EJI">AI Engineer · Omar Khattab: On Engineering AI Systems that Endure The Bitter Lesson</a>: DSPy’s creator explains why to write the system as modules and let an optimizer tune prompts and weights.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/2507.19457">Agrawal et al. · GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning</a>: natural-language reflection and the Pareto front; beats GRPO with up to 35 times fewer rollouts.</p></details>
+<p><a href="0014b-grpo-na-pratica.html">Previous: 14b</a> · <a href="0015b-contexto-na-pratica.html">Next: 15b · Context in the mini-GPT</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>
