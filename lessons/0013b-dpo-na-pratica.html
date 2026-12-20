@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13b · DPO na prática: ganhar a comparação não é saber responder</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0013b-dpo-na-pratica.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 13 · pílula 2 de 2 · 13 min</p>
+<h1>DPO na prática: ganhar a comparação não é saber responder</h1>
+
+<p class="story">Um aluno entrega uma redação e o professor devolve com um bilhete: “a redação da sua colega é melhor que a sua”. Na semana seguinte, o aluno evita tudo o que escreveu antes. Mas ninguém mostrou a ele como escrever como a colega. A nova redação não se parece com a antiga, e também não se parece com a da colega: é um rabisco. O professor compara as duas e fica satisfeito: “está bem diferente da que eu rejeitei”.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O DPO só pede que a preferida suba <strong>mais</strong> do que a rejeitada; isso pode ficar perfeito, e o empurrão parar, antes de o modelo aprender a dizer a preferida, e a comparação melhora enquanto as respostas pioram.</p>
+
+<h2>O laboratório</h2>
+<p>O ponto de partida é o mini-GPT depois do SFT do capítulo 12: para “Quem leva a cesta?”, ele responde “Lia.”. Ele também é a referência congelada da pílula 13a. São seis pares de treino, todos do mesmo jeito (preferida “Lia leva a cesta.”, rejeitada “Lia.”), e dois pares reservados que o treino nunca vê, como “A avó guarda o livro.” contra “A avó.”.</p>
+<p>No começo, a multa por byte da preferida é 2,93, e a da rejeitada é 0,24. O modelo diz a resposta curta com muita certeza e acha a frase inteira estranha.</p>
+<p>Cada receita roda 100 passos de AdamW, com os seis pares em cada passo. Nada é sorteado, então repetir dá os mesmos números. Isso garante que a conta se repete, não que outro ponto de partida daria o mesmo resultado: é um laboratório de oito pares, para ver o mecanismo.</p>
+
+<h2>O resultado</h2>
+<table><thead><tr><th>Receita</th><th>Frases inteiras (de 6)</th><th>Pares a favor (treino / reservados)</th><th>Respostas que param (de 6)</th><th>Multa na prosa</th></tr></thead><tbody>
+<tr><td>ponto de partida</td><td>0</td><td>—</td><td>6</td><td>4,26</td></tr>
+<tr><td>SFT na preferida, taxa 0,001</td><td>5</td><td>6 / 2</td><td>6</td><td>4,33</td></tr>
+<tr><td>SFT na preferida, taxa 0,002</td><td>6</td><td>6 / 1</td><td>6</td><td>5,26</td></tr>
+<tr><td>DPO puro, β 0,1, taxa 0,003</td><td>0</td><td>6 / 2</td><td>3</td><td>3,45</td></tr>
+<tr><td>DPO puro, β 0,5, taxa 0,003</td><td>0</td><td>6 / 2</td><td>0</td><td>3,44</td></tr>
+<tr><td>DPO + SFT, β 0,1, taxa 0,002</td><td>6</td><td>6 / 1</td><td>6</td><td>4,99</td></tr>
+<tr><td>DPO + SFT, β 0,5, taxa 0,002</td><td>6</td><td>6 / 1</td><td>6</td><td>4,60</td></tr>
+</tbody></table>
+<p>“Pares a favor” conta os pares em que o modelo subiu a preferida mais do que a rejeitada, em relação à referência: é o placar que o DPO otimiza. “Respostas que param” conta as respostas que terminam com a quebra de linha antes do limite de 40 bytes.</p>
+
+<h2>O DPO puro ganhou a comparação e perdeu a resposta</h2>
+<p>Olhe a linha do DPO com β 0,1. O placar é perfeito: 6 de 6 pares a favor no treino e 2 de 2 nos reservados. Agora leia o que o modelo escreve para “Quem seca a porta?”:</p>
+<pre>ane pa a pa po a asenela.</pre>
+<p>Nem “Beto.”, nem “Beto seca a porta.”. É o rabisco do aluno da história. Com β 0,5 é pior: nenhuma resposta para.</p>
+<p>Os números mostram o que aconteceu. Some o ln da chance de cada resposta, como o DPO faz. Com β 0,1, a preferida subiu cerca de 33 em média por par, e a rejeitada desceu cerca de 29. A margem média chegou a 0,1 × (33 + 29) ≈ 6, e você viu na pílula 13a que, com margem 6, o empurrão vale só 0,0025. O treino parou de mexer aí.</p>
+<p>Só que subir 33 espalhados pelos cerca de 21 bytes da frase inteira ainda deixa a frase longe de ser o caminho mais provável: a multa por byte da preferida foi de 2,93 para 1,34. Descer 29 concentrados nos cerca de 7 bytes da resposta curta destrói a resposta curta: a multa por byte da rejeitada foi de 0,24 para 4,53. O placar ficou perfeito antes de a frase inteira virar a resposta.</p>
+<p>Dizendo de novo: o DPO aprende “isto é melhor do que aquilo”. Ele não aprende “diga isto”.</p>
+
+<h2>O sinal de parar foi junto</h2>
+<p>A rejeitada “Lia.” termina com ponto e quebra de linha. A quebra de linha é o jeito de o modelo dizer “acabei”. Ao derrubar a rejeitada, o DPO também derrubou a chance de pôr a quebra de linha depois de um ponto. Só que a preferida também termina com ponto e quebra de linha.</p>
+<p>O laboratório mede isso direto: depois da frase inteira “Lia leva a cesta.”, qual é a chance de vir a quebra de linha? No ponto de partida, 0,83. Depois do DPO puro, 0,49 com β 0,1 e 0,53 com β 0,5. O modelo esqueceu de parar. Por isso metade das respostas com β 0,1, e todas com β 0,5, correm até o limite de 40 bytes, como esta, para “Onde o gato entra?”:</p>
+<pre>an caneca a porta cana pa ca a pa  a ero</pre>
+<p>Preferida e rejeitada começam iguais (“Lia”) e terminam iguais (“.” e quebra de linha). Empurrar uma para baixo arrasta pedaços da outra. Um estudo de 2024 viu o mesmo em modelos grandes: o DPO pode até baixar a chance da preferida, sobretudo quando as duas respostas diferem em pouca coisa.</p>
+
+<h2>Uma multa a mais ensina a dizer</h2>
+<p class="story">O professor muda o bilhete: “a redação da sua colega é melhor; leia-a com atenção”. Agora o aluno sabe o que evitar e também o que imitar.</p>
+<p>No código, isso é somar à multa do DPO a multa do SFT na preferida: a multa por byte da frase inteira, como no capítulo 12. Na tabela, a linha DPO + SFT dá 6 de 6 frases inteiras, e todas param. O sinal de parar volta para 0,96.</p>
+<p>E o esquecimento? Na mesma taxa, 0,002, o SFT puro na preferida também deu 6 de 6, com prosa em 5,26. O DPO + SFT ficou em 4,60 com β 0,5 e em 4,99 com β 0,1. Entre as receitas que acertaram 6 de 6, o DPO + SFT esqueceu menos: o termo do DPO, ancorado na referência, ajudou a segurar o modelo perto de onde ele estava.</p>
+<p>Cuidado, porém: a pílula 10d pede que cada receita rode na sua melhor taxa. O SFT puro com taxa 0,001 esqueceu ainda menos (prosa 4,33), mas acertou 5 de 6. Com poucas taxas e um modelo só, a vantagem do DPO + SFT é uma pista, não uma prova.</p>
+<p>Uma curiosidade: o DPO puro tem a <strong>melhor</strong> prosa da tabela, 3,44 e 3,45, e as piores respostas. Como na pílula 11b, um número bom numa medida não prova que o resto vai bem.</p>
+
+<h2>Como se faz nos modelos grandes</h2>
+<p>Três cuidados aparecem nas receitas reais:</p>
+<ul>
+<li><strong>SFT antes:</strong> o modelo primeiro aprende a dizer respostas boas; só depois aprende a ordená-las.</li>
+<li><strong>Pares do próprio modelo:</strong> aqui, a frase preferida foi escrita à mão, e o modelo nunca a diria sozinho. Nos sistemas reais, as duas respostas costumam ser geradas pelo próprio modelo, e uma pessoa ou um juiz escolhe a melhor.</li>
+<li><strong>Uma âncora na preferida:</strong> várias receitas somam uma multa de SFT na preferida, como fizemos aqui.</li>
+</ul>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O DPO puro acertou a comparação em todos os pares, inclusive nos reservados, e mesmo assim as respostas viraram rabisco: a margem cresceu, o empurrão parou antes de a frase inteira virar a resposta, a resposta curta foi destruída, e o sinal de parar caiu de 0,83 para 0,49. Somar a multa do SFT na preferida resolveu: 6 de 6 frases inteiras, e com menos esquecimento do que o SFT sozinho na mesma taxa (prosa 4,60 contra 5,26). O DPO aprende “isto é melhor do que aquilo”; para aprender “diga isto”, alguém precisa mostrar a resposta.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Depois do DPO puro, 6 de 6 pares estão a favor, mas nenhuma resposta é a frase inteira. Como isso é possível?</p>
+<ol type="A"><li>O placar foi calculado errado no código</li><li>A margem cresceu e o empurrão parou antes</li><li>O modelo decorou as frases inteiras do treino</li></ol>
+<details><summary>Conferir</summary><p>B. A margem média chegou a uns 6, e σ(−6) ≈ 0,0025. O treino parou de empurrar quando a frase inteira ainda não era a mais provável.</p></details></li>
+<li><p>Por que as respostas do DPO puro param de terminar?</p>
+<ol type="A"><li>Porque o limite de 40 bytes ficou menor</li><li>Porque a referência foi atualizada durante o treino</li><li>Porque o final da rejeitada caiu junto</li></ol>
+<details><summary>Conferir</summary><p>C. A rejeitada termina com ponto e quebra de linha, como a preferida. Ao derrubá-la, a chance da quebra de linha depois da frase inteira caiu de 0,83 para 0,49.</p></details></li>
+<li><p>SFT puro e DPO + SFT, na mesma taxa, deram 6 de 6. Qual frase a tabela sustenta?</p>
+<ol type="A"><li>Com os mesmos acertos, o DPO + SFT esqueceu menos</li><li>O DPO + SFT aprendeu frases que o SFT não aprendeu</li><li>O SFT puro esqueceu menos, porque é mais simples</li></ol>
+<details><summary>Conferir</summary><p>A. Prosa 4,60 contra 5,26, com as mesmas 6 frases inteiras.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 13</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/19">PR #19</a>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>Em <code>llm_lab/dpo.py</code>, <code>logprob_resposta</code> soma o ln da chance só dos bytes da resposta, incluindo a quebra de linha final (é por isso que derrubar “Lia.” e sua quebra de linha também derruba o sinal de parar); <code>recompensa_implicita</code> é β × (ln chance agora − ln chance na referência); <code>perda_dpo</code> devolve −ln σ(margem) e a margem.</li>
+<li>Em <code>tests/test_dpo.py</code>, <code>test_conta_a_mao</code> é a conta da pílula 13a (−10 para −8, −4 para −6, β 0,5, margem 2). <code>test_gradiente_some_quando_a_margem_cresce</code> confere o freio.</li>
+<li>Em <code>experiments/0013-dpo/run.py</code>, a função <code>ajustar</code> tem as três receitas: <code>"dpo"</code>, <code>"dpo_mais_sft"</code> (DPO mais a multa por byte da preferida) e <code>"sft_preferida"</code>. A função <code>fim_de_linha</code> mede a chance da quebra de linha depois da frase inteira.</li>
+<li>Em <code>evidencia.json</code>, compare <code>chance_fim_de_linha</code> e <code>para_no_fim</code> entre as receitas. Escreva uma frase que esses números sustentam e uma que você recusaria.</li>
+</ol>
+<details><summary>Resposta</summary><p>Sustentada: “neste laboratório, o DPO puro baixou a chance de parar depois da frase inteira de 0,83 para menos de 0,55”. Recusada: “o DPO não funciona”: com a multa de SFT na preferida, ele deu 6 de 6 e esqueceu menos do que o SFT sozinho, e o laboratório tem só oito pares.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=Q7rl8ovBWwQ">Stanford CS234 (2024) · Lecture 9: aula convidada sobre DPO</a>: DPO contra PPO e o modelo que “engana” a recompensa, a partir de 42:39.</li>
+<li><a href="https://www.youtube.com/watch?v=BqZC7mDSbIg">Berkeley CS 285 · Eric Mitchell: Reinforcement Learning from Human Feedback</a>: aula de um dos autores do DPO sobre os algoritmos de RLHF.</li>
+</ul>
+<details><summary>Leitura original</summary>
+<p><a href="https://arxiv.org/abs/2402.13228">Pal et al. · Smaug: Fixing Failure Modes of Preference Optimisation with DPO-Positive</a>: mostra que o DPO pode baixar a chance da preferida, sobretudo quando as duas respostas diferem pouco.</p>
+<p><a href="https://arxiv.org/abs/2404.19733">Pang et al. · Iterative Reasoning Preference Optimization</a>: soma ao DPO uma multa de SFT e mostra que ela faz diferença.</p>
+</details>
+<p><a href="0013-preferencias.html">Anterior: 13a</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

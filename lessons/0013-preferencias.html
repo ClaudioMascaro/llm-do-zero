@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13a · Aprender com comparações: preferências e DPO</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0013-preferencias.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 13 · pílula 1 de 2 · 12 min</p>
+<h1>Aprender com comparações: preferências e DPO</h1>
+
+<p class="story">Peça a alguém que escreva a resposta perfeita para um cliente irritado. É difícil: a pessoa trava, reescreve, nunca fica satisfeita. Agora mostre duas respostas prontas e pergunte qual é melhor. Em segundos ela aponta uma. Comparar é muito mais fácil do que escrever. Os modelos de linguagem usam isso: depois do SFT, eles aprendem com comparações.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Em vez de mostrar a resposta certa, mostramos um <dfn>par de preferência</dfn>: uma resposta <strong>preferida</strong> e uma <strong>rejeitada</strong> para a mesma pergunta, e o modelo aprende a dar mais chance à preferida do que à rejeitada.</p>
+
+<h2>De onde partimos</h2>
+<p>No capítulo 12, o SFT ensinou o mini-GPT a responder, com exemplos de pergunta e resposta escritos à mão. Para “Quem leva a cesta?”, ele responde “Lia.”. Agora a casa decidiu que prefere a frase inteira: “Lia leva a cesta.”. Neste capítulo, ninguém ensina a frase como resposta certa. Mostramos só o par:</p>
+<ul>
+<li><strong>Preferida:</strong> “Lia leva a cesta.”</li>
+<li><strong>Rejeitada:</strong> “Lia.”</li>
+</ul>
+
+<h2>O caminho clássico: RLHF</h2>
+<p>O primeiro jeito de aprender com comparações se chama <dfn>RLHF</dfn> (<em>reinforcement learning from human feedback</em>, aprendizado por reforço com retorno humano). Ele tem três etapas:</p>
+<ol>
+<li><strong>Coletar pares:</strong> o modelo escreve duas respostas, e uma pessoa marca a melhor.</li>
+<li><strong>Treinar um juiz:</strong> um segundo modelo, o <dfn>modelo de recompensa</dfn>, aprende a dar uma nota para cada resposta, de modo que a preferida tenda a ganhar nota maior.</li>
+<li><strong>Treinar com o juiz:</strong> o modelo escreve respostas, o juiz dá notas, e um algoritmo de aprendizado por reforço (o PPO) empurra o modelo para notas altas, com uma multa por se afastar demais do modelo do SFT. Aprendizado por reforço é aprender por tentativa e nota: o modelo tenta, recebe uma nota e reforça o que deu nota alta. O PPO é um jeito cuidadoso de fazer esse ajuste; aqui basta o nome.</li>
+</ol>
+<p>Funciona, e foi assim que os primeiros assistentes foram treinados. Mas são dois modelos para treinar, um laço de gerar e corrigir, e muitos ajustes finos. Este curso fica só no conceito; o capítulo 14 volta ao aprendizado por reforço com uma recompensa que dá para conferir.</p>
+
+<h2>Da nota para a chance</h2>
+<p>Como uma nota vira “qual é melhor”? Pela <dfn>sigmoide</dfn> da pílula 4a, que aqui escrevemos σ: σ(x) = 1 / (1 + e^−x), e ela devolve uma chance entre 0 e 1. Se a preferida tem nota 3 e a rejeitada tem nota 1, a chance de uma pessoa preferir a primeira é σ(3 − 1) = σ(2) ≈ 0,88. Notas iguais dão σ(0) = 0,5: tanto faz. Só a diferença importa, como nos logits.</p>
+
+<h2>O atalho: DPO</h2>
+<p>O <dfn>DPO</dfn> (<em>Direct Preference Optimization</em>, otimização direta de preferências) pula o juiz. A ideia do artigo cabe numa frase: a nota de uma resposta pode ser medida pelo quanto o próprio modelo mudou a chance dela, em relação ao modelo do SFT. Essa nota se chama <dfn>recompensa implícita</dfn> (implícita porque ninguém treina um juiz para dá-la: ela sai do próprio modelo):</p>
+<p><strong>recompensa = β × (ln chance agora − ln chance na referência)</strong></p>
+<p>A <dfn>referência</dfn> é uma cópia congelada do modelo do SFT. O número β diz quanto vale cada passo para longe dela. Exemplo: a preferida subiu 2. Com β 0,1, a recompensa é 0,2; com β 0,5, é 1. Quanto maior o β, mais depressa a margem cresce e o freio do fim desta pílula aparece.</p>
+<p>E o que é “ln chance” de uma resposta inteira? Lembre da pílula 2b: a multa de um byte é −ln(chance), e as multas dos bytes se somam. Então o ln da chance de uma resposta é a soma dos ln de cada byte, ou seja, a multa total com o sinal trocado. Se a resposta inteira tem multa total 10, o ln da chance dela é −10.</p>
+<p>Dizendo de novo: o DPO não pergunta “quão provável é a preferida?”. Ele pergunta “quanto você subiu a preferida, comparado ao que o modelo do SFT já fazia?”. E a mesma pergunta para a rejeitada.</p>
+<p>A <dfn>margem</dfn> é a recompensa da preferida menos a da rejeitada, e a multa é −ln σ(margem): a multa de uma prova de duas opções, em que a resposta certa é “a preferida”.</p>
+
+<h2>Uma conta à mão</h2>
+<p>Use β = 0,5. Os números são somas de ln(chance) de todos os bytes de cada resposta.</p>
+<ul>
+<li><strong>No começo:</strong> o modelo ainda é igual à referência. As duas recompensas valem 0, a margem vale 0, e a multa é −ln σ(0) = −ln 0,5 = ln 2 ≈ 0,69.</li>
+<li><strong>Depois de alguns passos:</strong> a preferida foi de −10 para −8 (subiu 2) e a rejeitada foi de −4 para −6 (desceu 2).</li>
+<li><strong>Recompensas:</strong> preferida 0,5 × 2 = 1; rejeitada 0,5 × (−2) = −1.</li>
+<li><strong>Margem e multa:</strong> 1 − (−1) = 2, então σ(2) ≈ 0,88 e a multa é −ln 0,88 ≈ 0,13.</li>
+</ul>
+<p>Repare num detalhe: a rejeitada tem soma −6 e a preferida tem −8. Em chance absoluta, o modelo ainda acha a rejeitada mais provável. Mesmo assim a margem é positiva, porque o DPO mede mudanças, não chances absolutas. A frase longa quase sempre tem soma mais negativa (são mais bytes para acertar), e comparar a mudança tira esse peso do tamanho.</p>
+
+<h2>Quando a margem cresce, o empurrão para</h2>
+<p>O tamanho do empurrão em cada passo é proporcional a σ(−margem). Com margem 0, vale 0,5. Com margem 2, vale 0,12. Com margem 6, vale 0,0025. Quando o par já está bem ordenado, o DPO quase para de mexer nele. Esse é o freio: o modelo não precisa fugir da referência para sempre.</p>
+<p class="story">É como um treinador que corrige o atleta enquanto ele erra e se cala quando ele acerta com folga. O problema é que o treinador só olha a comparação: ele não confere se o atleta ainda sabe fazer o resto. A pílula 13b mostra o que isso causa.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Comparar é mais fácil do que escrever, então depois do SFT o modelo aprende com pares de preferência. O RLHF treina um juiz e depois o modelo, com PPO. O DPO pula o juiz: a recompensa de uma resposta é β vezes o quanto o modelo mudou o ln da chance dela em relação à referência congelada, e a multa é −ln σ(recompensa da preferida − recompensa da rejeitada). Com margem 0, a multa é ln 2; quando a margem cresce, o empurrão some.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>No começo do DPO, o modelo é igual à referência. Quanto vale a multa de cada par?</p>
+<ol type="A"><li>Zero, porque nada mudou ainda</li><li>Infinito, porque a margem é zero</li><li>ln 2, porque σ(0) = 0,5</li></ol>
+<details><summary>Conferir</summary><p>C. As duas recompensas valem 0, a margem vale 0, e −ln 0,5 = ln 2 ≈ 0,69.</p></details></li>
+<li><p>A preferida subiu 4 e a rejeitada não mudou, com β = 0,5. Quanto vale a margem?</p>
+<ol type="A"><li>2, porque 0,5 × 4 − 0</li><li>4, a mudança da preferida</li><li>0,5, o próprio β</li></ol>
+<details><summary>Conferir</summary><p>A. A recompensa da preferida é 0,5 × 4 = 2, a da rejeitada é 0, e a margem é 2.</p></details></li>
+<li><p>O que o DPO dispensa, comparado ao RLHF clássico?</p>
+<ol type="A"><li>Os pares de preferência</li><li>O modelo de recompensa separado</li><li>O modelo de referência</li></ol>
+<details><summary>Conferir</summary><p>B. O DPO ainda precisa dos pares e da referência; o que ele dispensa é o juiz treinado à parte e o laço do PPO.</p></details></li>
+</ol>
+
+<p>O código das duas pílulas deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/19">PR #19</a>; o roteiro de revisão fica no fim da pílula 13b.</p>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=Q7rl8ovBWwQ">Stanford CS234 (2024) · Lecture 9: aula convidada sobre DPO</a>, com Rafael Rafailov, Archit Sharma e Eric Mitchell, autores do método: pares e a sigmoide a partir de 0:55, o caminho do RLHF a partir de 9:04 e o DPO a partir de 20:45.</li>
+<li><a href="https://www.youtube.com/watch?v=Dfu7vC9jo4w">Stanford CS336 (2025) · Lecture 15: Alignment, SFT/RLHF</a>: coleta de pares a partir de 43:22 e a fórmula do DPO a partir de 1:05:27.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/2305.18290">Rafailov et al. · Direct Preference Optimization: Your Language Model is Secretly a Reward Model</a>: o artigo do DPO.</p></details>
+<p><a href="0012b-lora.html">Anterior: 12b</a> · <a href="0013b-dpo-na-pratica.html">Próximo: 13b · DPO na prática</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

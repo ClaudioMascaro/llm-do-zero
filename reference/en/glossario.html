@@ -82,5 +82,12 @@
 <dt><strong>LoRA (Low-Rank Adaptation)</strong> · <em lang="pt-BR">LoRA</em> · ch. 12b</dt><dd>Freezes each matrix W and trains only a small correction B·A added to it; B starts at zero.</dd>
 <dt><strong>Rank</strong> · <em lang="pt-BR">Posto</em> · ch. 12b</dt><dd>How many independent directions a matrix can move; in LoRA, the r that sets the size of A (r × input) and B (output × r).</dd>
 <dt><strong>Merging</strong> · <em lang="pt-BR">Fundir</em> · ch. 12b</dt><dd>Computing W + B·A once and storing it as an ordinary matrix, with no extra cost when using the model.</dd>
+<dt><strong>Preference pair</strong> · <em lang="pt-BR">Par de preferência</em> · ch. 13a</dt><dd>Two answers to the same question, one chosen and one rejected; the model learns from the comparison, not from a right answer.</dd>
+<dt><strong>RLHF (reinforcement learning from human feedback)</strong> · <em lang="pt-BR">RLHF</em> · ch. 13a</dt><dd>Training a reward model on pairs and then training the model toward high scores with reinforcement learning (PPO), without drifting too far from the SFT model.</dd>
+<dt><strong>Reward model</strong> · <em lang="pt-BR">Modelo de recompensa</em> · ch. 13a</dt><dd>A second model that gives each answer a score; the probability of preferring A over B is σ(score of A − score of B).</dd>
+<dt><strong>DPO (Direct Preference Optimization)</strong> · <em lang="pt-BR">DPO</em> · ch. 13a</dt><dd>Learning from pairs without a reward model: the loss is −ln σ(margin), using each answer&#x27;s implicit reward.</dd>
+<dt><strong>Implicit reward</strong> · <em lang="pt-BR">Recompensa implícita</em> · ch. 13a</dt><dd>β × (ln probability now − ln probability under the reference): how much the model changed an answer&#x27;s probability.</dd>
+<dt><strong>Reference model</strong> · <em lang="pt-BR">Modelo de referência</em> · ch. 13a</dt><dd>A frozen copy of the SFT model; DPO measures everything relative to it.</dd>
+<dt><strong>Margin</strong> · <em lang="pt-BR">Margem</em> · ch. 13a</dt><dd>The chosen answer&#x27;s reward minus the rejected one&#x27;s; as it grows, DPO&#x27;s push fades.</dd>
 </dl>
 <p><a href="../../lessons/en/0001-proximo-token.html">Chapter 1</a> · <a href="../../ROADMAP.md">Roadmap</a></p></main></html>
