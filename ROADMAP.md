@@ -16,11 +16,17 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0005b | [A tabela aprende](lessons/0005b-a-tabela-aprende.html) | Treinar a tabela por gradiente em lote e comparar com a contagem nos mesmos alvos; ver o mesmo treino com autograd do PyTorch. |
 | 0006a | [Letras viram números](lessons/0006-tokenizacao-bpe.html) | Ver o texto como bytes UTF-8: 256 IDs básicos escrevem qualquer texto, sem caixa de desconhecido. |
 | 0006b | [Juntar o par mais frequente](lessons/0006b-juntar-pares.html) | Implementar as fusões de BPE em bytes e testar o round-trip, inclusive para acentos; não comparar multa por token entre tokenizadores diferentes. |
-| 0007 | [Lotes e janelas](lessons/0007-lotes-e-janelas.html) | Construir pares deslocados em um token e testar shapes e fronteiras do split; usar IDs de bytes UTF-8 no comparativo principal. |
-| 0008 | [Atenção causal](lessons/0008-atencao-causal.html) | Implementar atenção multi-head causal e testar que mudar tokens futuros não muda a saída do prefixo. |
-| 0009 | [Bloco Transformer](lessons/0009-bloco-transformer.html) | Compor embeddings posicionais, atenção, MLP, residual e normalização; provar que um lote minúsculo pode ser memorizado. |
-| 0010 | [Mini-GPT reproduzível](lessons/0010-mini-gpt-reproduzivel.html) | Treinar pipeline CPU em corpus pequeno; comparar baseline e Transformer no mesmo split/tokenizer e registrar loss, amostras, seed, parâmetros e limitações. |
-| 0011 | [Projeto final: PT-BR + Python](lessons/0011-portugues-e-codigo.html) | Comparar prosa, código e mistura com o mesmo orçamento de treino; medir perda e estrutura em validação; reservar acerto funcional para uma rodada isolada. |
+| 0007a | [A resposta está uma casa à direita](lessons/0007-lotes-e-janelas.html) | Montar entrada e alvo como a mesma janela deslocada; contar janelas com T e passo; empilhar janelas em lote [B, T]. |
+| 0007b | [Não invente fronteiras](lessons/0007b-fronteiras.html) | Cortar cada texto sozinho, sem transição entre documentos; separar treino e prova por texto inteiro antes do BPE e das janelas. |
+| 0008a | [A média do que já passou](lessons/0008-atencao-causal.html) | Ver cada posição como vetor e a atenção como média do passado com máscara causal; testar com controle negativo. |
+| 0008b | [Quem presta atenção em quem](lessons/0008b-quem-olha-para-quem.html) | Consulta, chave e valor; notas por produto escalar, softmax sobre posições e −∞ no futuro. |
+| 0008c | [Várias cabeças](lessons/0008c-varias-cabecas.html) | Dividir por √d, repartir a largura entre cabeças, colar e projetar; revisar o PR da atenção causal. |
+| 0009a | [O bloco: conversar e depois pensar](lessons/0009-bloco-transformer.html) | Atenção e MLP com atalho residual e normalização antes de cada passo; zerar os ramos devolve a entrada. |
+| 0009b | [Do ID às notas](lessons/0009b-mini-gpt.html) | Embeddings de token e de posição até os logits [B, T, V]; cross-entropy a partir dos logits; decorar um lote não é generalizar. |
+| 0010a | [Uma corrida justa](lessons/0010-mini-gpt-reproduzivel.html) | Comparar mini-GPT e bigrama com os mesmos dados, a mesma prova separada antes e a mesma unidade (nats por byte), contando cada pergunta uma vez. |
+| 0010b | [O que o placar não diz](lessons/0010b-o-que-o-placar-nao-diz.html) | Multa menor não é texto bom (o guloso escreve “a a a”); checkpoint para prever não é retomar o treino. |
+| 0011a | [O modelo vira o que ele lê](lessons/0011-portugues-e-codigo.html) | Continuar o treino com só prosa ou só código, com o mesmo orçamento, e medir a multa na prosa e a forma do Python. |
+| 0011b | [Parecer Python não é acertar](lessons/0011b-parecer-nao-e-acertar.html) | Forma não é comportamento; pass@1 só com execução isolada; guardar o teste para o fim. Laboratório opcional com as misturas. |
 
 **Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
 
@@ -35,7 +41,7 @@ Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo
 | Lição | Conceito | Grupo |
 |---|---|---|
 | 0005c | Otimizadores: SGD, momentum, AdamW, warmup e cosseno | otimizadores |
-| 0010b | Muon e a comparação justa de otimizadores | otimizadores |
+| 0010c | Muon e a comparação justa de otimizadores | otimizadores |
 | 0012 | SFT e LoRA | pós-treino |
 | 0013 | Preferências: RLHF (conceito) e DPO | pós-treino |
 | 0014 | GRPO com recompensa verificável | pós-treino |

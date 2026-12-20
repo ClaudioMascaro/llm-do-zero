@@ -43,5 +43,29 @@
 <dt><strong>Byte e UTF-8</strong> · <em lang="en">Byte and UTF-8</em> · cap. 6a</dt><dd>Byte é um número de 0 a 255; UTF-8 é a regra que escreve qualquer texto como bytes (letra simples 1 byte, ç 2, ☕ 3).</dd>
 <dt><strong>BPE (byte pair encoding)</strong> · <em lang="en">BPE (byte pair encoding)</em> · cap. 6b</dt><dd>Algoritmo que dá um ID novo ao par de vizinhos mais frequente do treino, repetidas vezes.</dd>
 <dt><strong>Fusão</strong> · <em lang="en">Merge</em> · cap. 6b</dt><dd>Cada troca do BPE: um par vira um ID novo, como “an” = 256.</dd>
+<dt><strong>Janela e alvo</strong> · <em lang="en">Window and target</em> · cap. 7a</dt><dd>Janela é um trecho de T IDs que o modelo lê; o alvo é a mesma janela deslocada uma casa à direita, com as respostas.</dd>
+<dt><strong>Passo (stride)</strong> · <em lang="en">Stride</em> · cap. 7a</dt><dd>Quantas casas a janela anda de uma posição de início para a próxima.</dd>
+<dt><strong>Fronteira entre textos</strong> · <em lang="en">Document boundary</em> · cap. 7b</dt><dd>Ponto onde um texto acaba e outro começa; nenhuma janela atravessa, para não inventar transições.</dd>
+<dt><strong>Vetor e embedding</strong> · <em lang="en">Vector and embedding</em> · cap. 8a</dt><dd>Vetor é uma lista de números; embedding é o vetor de largura C que descreve um token, aprendido no treino.</dd>
+<dt><strong>Máscara causal</strong> · <em lang="en">Causal mask</em> · cap. 8a</dt><dd>Triângulo de zeros sobre o futuro na tabela de pesos de atenção: cada posição só vê as anteriores e a si mesma.</dd>
+<dt><strong>Controle negativo</strong> · <em lang="en">Negative control</em> · cap. 8a</dt><dd>Versão do teste em que o erro deveria aparecer, para provar que o teste consegue falhar.</dd>
+<dt><strong>Produto escalar</strong> · <em lang="en">Dot product</em> · cap. 8b</dt><dd>Multiplicar números de mesma posição de dois vetores e somar: mede quanto eles combinam.</dd>
+<dt><strong>Consulta, chave e valor</strong> · <em lang="en">Query, key and value</em> · cap. 8b</dt><dd>Os três vetores de cada posição: a pergunta (Q), a etiqueta (K) e o conteúdo (V).</dd>
+<dt><strong>Matriz</strong> · <em lang="en">Matrix</em> · cap. 8b</dt><dd>Tabela de números aprendida que transforma um vetor em outro por produtos escalares com suas colunas.</dd>
+<dt><strong>Cabeça de atenção</strong> · <em lang="en">Attention head</em> · cap. 8c</dt><dd>Uma atenção que usa só um pedaço da largura; várias cabeças olham para coisas diferentes ao mesmo tempo.</dd>
+<dt><strong>Projeção</strong> · <em lang="en">Output projection</em> · cap. 8c</dt><dd>Matriz que mistura as saídas das cabeças coladas lado a lado.</dd>
+<dt><strong>Bloco</strong> · <em lang="en">Block</em> · cap. 9a</dt><dd>Atenção seguida de MLP, cada uma somando sua correção ao vetor; o modelo empilha alguns blocos.</dd>
+<dt><strong>MLP e GELU</strong> · <em lang="en">MLP and GELU</em> · cap. 9a</dt><dd>Rede pequena que cada posição passa sozinha: abre para 4 × C, dobra com a curva GELU e fecha de volta para C.</dd>
+<dt><strong>Atalho residual</strong> · <em lang="en">Residual connection</em> · cap. 9a</dt><dd>Somar a correção de cada passo ao vetor em vez de substituí-lo: se o passo devolve zero, a entrada passa intacta.</dd>
+<dt><strong>Normalização de camada (pre-norm)</strong> · <em lang="en">Layer normalization (pre-norm)</em> · cap. 9a</dt><dd>Centrar os números de cada vetor em 0 e dividir pelo desvio padrão, antes de cada passo do bloco.</dd>
+<dt><strong>Embedding de posição</strong> · <em lang="en">Position embedding</em> · cap. 9b</dt><dd>Vetor aprendido para cada posição da janela, somado ao embedding do token para o modelo saber onde cada token está.</dd>
+<dt><strong>Cross-entropy</strong> · <em lang="en">Cross-entropy</em> · cap. 9b</dt><dd>A multa (−ln da chance da resposta certa) calculada direto dos logits, com a softmax por dentro.</dd>
+<dt><strong>Nat</strong> · <em lang="en">Nat</em> · cap. 10a</dt><dd>Unidade da multa medida com ln; “nats por byte” é a multa média por pergunta quando cada pergunta é um byte.</dd>
+<dt><strong>Checkpoint</strong> · <em lang="en">Checkpoint</em> · cap. 10b</dt><dd>Arquivo com os pesos aprendidos e uma etiqueta que descreve o modelo, para usá-lo depois.</dd>
+<dt><strong>Estado do otimizador</strong> · <em lang="en">Optimizer state</em> · cap. 10b</dt><dd>A memória que o otimizador guarda dos passos anteriores; sem ela, não dá para retomar o treino exatamente.</dd>
+<dt><strong>Esquecimento</strong> · <em lang="en">Forgetting</em> · cap. 11a</dt><dd>Quando continuar o treino com outro tipo de texto piora o que o modelo fazia antes (em grande escala, catastrophic forgetting).</dd>
+<dt><strong>Verificador de sintaxe</strong> · <em lang="en">Syntax checker</em> · cap. 11b</dt><dd>Programa que diz se um texto é código bem escrito, sem rodá-lo; confere a forma, não o comportamento.</dd>
+<dt><strong>pass@1</strong> · <em lang="en">pass@1</em> · cap. 11b</dt><dd>Fração de pedidos em que a primeira resposta passa em todos os casos de teste; só se mede rodando o código numa caixa isolada.</dd>
+<dt><strong>Caixa isolada (sandbox)</strong> · <em lang="en">Sandbox</em> · cap. 11b</dt><dd>Ambiente sem rede, senhas nem acesso aos arquivos da máquina, com limite de tempo, para rodar código desconhecido.</dd>
 </dl>
 <p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../ROADMAP.md">Trilha</a></p></main></html>

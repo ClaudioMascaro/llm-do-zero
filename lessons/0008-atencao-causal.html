@@ -1,22 +1,78 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>0008 · Como saber se a atenção espiou o futuro?</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 0008 · 22 min</p>
-<h1>Como saber se a atenção espiou o futuro?</h1><p>Se a palavra de amanhã mudar, a previsão feita hoje pode mudar? Vamos trocar só o final de uma sequência e levar essa pergunta para o teste.</p>
-<h2>Uma previsão sobre uma previsão</h2><p>Considere quatro posições: 0, 1, 2 e 3. Trocamos os valores das posições 2 e 3 sem mudar 0 e 1. Antes de ler, diga se a saída da posição 1 pode mudar num modelo que prevê o próximo token. E se removêssemos a máscara?</p>
-<h2>Consulta, chave e valor</h2><p>Cada posição projeta sua representação em três vetores. A consulta Q da posição atual compara-se com as chaves K das posições disponíveis; os produtos escalares, divididos pela raiz da dimensão da cabeça, viram pontuações. A softmax sobre as posições converte essas pontuações em pesos que somam 1. Esses pesos fazem uma média dos valores V. As cabeças repetem o cálculo em subespaços diferentes e seus resultados são recombinados.</p>
-<h2>Qual é o lado proibido?</h2><p>Linha = posição que pergunta. Coluna = posição consultada. Na linha 1 permitimos colunas 0 e 1; a posição atual é legal porque o alvo foi deslocado no capítulo anterior. Nas colunas 2 e 3, colocamos −∞ antes da softmax: seus pesos viram zero. A softmax aqui mistura posições, não escolhe o próximo token do vocabulário.</p>
-<h2>Controle negativo: faça a falha aparecer</h2><p>No teste, Q e K são zero: as posições permitidas têm peso igual. Valores do prefixo são [0,0]; o sufixo muda de [0,0] para [8,8] em cada canal. Com máscara, as saídas do prefixo continuam zero. Sem máscara, cada linha recebe a média (0+0+8+8)/4 = 4. Se o controle sem máscara também desse zero, o teste poderia estar insensível ao erro.</p>
-<p>Leitura primária: <a href="https://arxiv.org/abs/1706.03762">Vaswani et al.: Attention Is All You Need, §3.2 e §3.2.3</a>.</p>
-<h2>Experimento do tutor</h2><p>Veja o mesmo par de tensores entrar na mesma camada em modo de avaliação. A única mudança entre as duas medições é permitir, ou impedir, a leitura à direita. O teste também confere que a própria saída do sufixo mudou; não estamos comparando o mesmo tensor consigo mesmo.</p>
-<h2>Quiz</h2><p>Responda antes de conferir. Justifique a primeira previsão em uma frase.</p><ol><li><p>Mantivemos posições 0 e 1 e trocamos só 2 e 3. O que exige a causalidade?</p><ol type="A"><li>Só as saídas de 2 e 3 ficam idênticas</li><li>Todas as quatro saídas ficam idênticas</li><li>As saídas de 0 e 1 ficam idênticas</li></ol><details><summary>Conferir depois de responder</summary><p>As saídas de 0 e 1 ficam idênticas Posições posteriores podem usar conteúdo novo; o prefixo não pode vê-lo.</p></details></li><li><p>Na linha 1, quais posições podem contribuir?</p><ol type="A"><li>0 e 1</li><li>Só 0</li><li>1, 2 e 3</li></ol><details><summary>Conferir depois de responder</summary><p>0 e 1 A diagonal é permitida: usar a entrada atual para prever a seguinte não é ver o alvo.</p></details></li><li><p>Máscara ligada e desligada deram Δ=0. O PR provou que detecta vazamento?</p><ol type="A"><li>Sim; zero sempre basta</li><li>Não; falta um controle sensível</li><li>Sim; a loss não é usada</li></ol><details><summary>Conferir depois de responder</summary><p>Não; falta um controle sensível Se nenhum caminho responde ao sufixo, as duas versões podem passar mesmo com bug. Aqui escolhemos pesos e entradas para que o caso sem máscara dê 4.</p></details></li></ol>
-<h2>Revisão do PR</h2><p>Em llm_lab/attention.py encontre o eixo de softmax e a diagonal que ficou permitida. Em tests/test_causal_attention.py procure a asserção que falharia se a máscara fosse ignorada. Seu parecer deve distinguir o vazamento dentro de uma janela daquele entre partições do capítulo 07.</p><p>Você não precisa escrever ou rodar código. Peça uma pista ao tutor se uma hipótese ainda não estiver clara.</p>
+<title>8a · A média do que já passou</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0008-atencao-causal.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 8 · pílula 1 de 3 · 9 min</p>
+<h1>A média do que já passou</h1>
+
+<p class="story">Pense num jogo de “telefone sem fio” diferente. Cada pessoa da fila pode ouvir todo mundo que está <strong>antes</strong> dela, mas ninguém pode virar para trás e ouvir quem vem depois. A primeira pessoa só ouve a si mesma. A segunda ouve a primeira e a si mesma. A quarta ouve as quatro primeiras. No fim, cada uma resume o que ouviu. É isso que a atenção faz, e a regra de não ouvir quem vem depois é o que a torna <strong>causal</strong>.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Cada posição recebe uma lista de números e troca essa lista por uma <strong>média das listas das posições anteriores e da sua própria</strong>; as posições futuras ficam de fora.</p>
+
+<h2>Cada posição é uma lista de números</h2>
+<p>Até o capítulo 5, cada letra tinha uma linha na tabela W, e essa linha já eram as notas do próximo token. Agora é diferente: cada ID vira uma lista de C números que <strong>descreve</strong> o token. Essa lista se chama <dfn>embedding</dfn>, e o tamanho C é a <dfn>largura</dfn>. O modelo aprende esses números no treino, como aprendeu a tabela W.</p>
+<p>Uma lista de números com uma posição para cada coisa também se chama <dfn>vetor</dfn>. Então, daqui em diante: cada posição da janela chega como um vetor de largura C. O capítulo 9 monta a tabela de embeddings; aqui, basta saber que cada posição é um vetor.</p>
+
+<h2>Por que misturar posições?</h2>
+<p>No bigrama, para prever o que vem depois de “n”, o modelo só olhava o “n”. Mas depois de “ba n” e depois de “ca n” podem vir coisas diferentes. Para usar o passado, cada posição precisa juntar informação das anteriores. O jeito mais simples de juntar é tirar a média.</p>
+
+<h2>A média do passado, com números</h2>
+<p>Para ficar fácil, use largura 1: cada posição é um número só. A janela tem 4 posições com os valores 2, 4, 6 e 8.</p>
+<table><thead><tr><th>Posição</th><th>Pode ouvir</th><th>Média</th></tr></thead><tbody>
+<tr><td>0</td><td>2</td><td>2</td></tr>
+<tr><td>1</td><td>2, 4</td><td>3</td></tr>
+<tr><td>2</td><td>2, 4, 6</td><td>4</td></tr>
+<tr><td>3</td><td>2, 4, 6, 8</td><td>5</td></tr>
+</tbody></table>
+<p>Cada posição olha para trás e para si mesma, nunca para a frente. Dizendo de novo: a posição 1 mistura só 0 e 1.</p>
+
+<h2>A tabela de pesos</h2>
+<p>Outra forma de ver a mesma conta: uma tabela em que a linha é a posição que pergunta e a coluna é a posição consultada. Cada célula diz quanto aquela coluna pesa na média daquela linha.</p>
+<table><thead><tr><th></th><th>col 0</th><th>col 1</th><th>col 2</th><th>col 3</th></tr></thead><tbody>
+<tr><td>linha 0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>linha 1</td><td>1/2</td><td>1/2</td><td>0</td><td>0</td></tr>
+<tr><td>linha 2</td><td>1/3</td><td>1/3</td><td>1/3</td><td>0</td></tr>
+<tr><td>linha 3</td><td>1/4</td><td>1/4</td><td>1/4</td><td>1/4</td></tr>
+</tbody></table>
+<p>Repare no triângulo de zeros acima da diagonal: é o futuro, proibido. Esse triângulo se chama <dfn>máscara causal</dfn>. E cada linha soma 1, como as chances da pílula 3b.</p>
+<p>Cuidado com a palavra “peso”. Estes <dfn>pesos de atenção</dfn> não são aprendidos: são recalculados a cada frase. Os pesos aprendidos, como os da pílula 4a, ficam em outras tabelas, que você vai conhecer na 8b.</p>
+<p>A diagonal (linha 1, coluna 1) é permitida. Não é trapaça: no capítulo 7, a resposta da posição 1 está na posição 2. Ver a própria entrada não é ver a resposta.</p>
+
+<h2>Por que o futuro é proibido</h2>
+<p class="story">Imagine um aluno fazendo uma prova de completar frases com a folha de respostas embaixo da folha de perguntas, e o papel é fino. Se ele conseguir ler por transparência, vai tirar 10 no treino. Mas, no dia de escrever um texto de verdade, a próxima palavra ainda não existe. A nota alta não valeria nada.</p>
+<p>Com o modelo é igual. Na geração, o futuro ainda não foi escrito. Se no treino a posição 1 pudesse ver a posição 2, ela veria a própria resposta (capítulo 7), e o modelo aprenderia a copiar em vez de prever.</p>
+
+<h2>Como provar que ninguém espiou</h2>
+<p>Um teste simples: mude só o final e veja se o começo muda. Pegue 4 posições. Na versão “antes”, todas valem 0. Na versão “depois”, as posições 2 e 3 passam a valer 8, e as posições 0 e 1 continuam 0.</p>
+<table><thead><tr><th>Posição</th><th>Com máscara, antes</th><th>Com máscara, depois</th><th>Sem máscara, depois</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td>0</td><td>(0+0+8+8)/4 = 4</td></tr>
+<tr><td>1</td><td>0</td><td>0</td><td>4</td></tr>
+<tr><td>2</td><td>0</td><td>(0+0+8)/3 ≈ 2,67</td><td>4</td></tr>
+<tr><td>3</td><td>0</td><td>(0+0+8+8)/4 = 4</td><td>4</td></tr>
+</tbody></table>
+<p>Com máscara, as posições 0 e 1 continuam em 0: o futuro mudou e elas nem perceberam. Sem máscara, elas pulam para 4. A diferença máxima no começo é 0 com máscara e 4 sem máscara.</p>
+<p>A coluna “sem máscara” é importante. Ela é o <dfn>controle negativo</dfn>: a prova de que o teste <strong>consegue</strong> enxergar um vazamento. Se as duas versões dessem 0, o teste poderia estar cego. Lembra do 7b? Um teste que não consegue falhar não prova nada.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Cada posição é um vetor, o embedding. A atenção troca o vetor de cada posição pela média dos vetores das posições até ela, inclusive. A tabela de pesos tem um triângulo de zeros sobre o futuro, a máscara causal, e cada linha soma 1. Para provar que funciona, mude só o final e confira que o começo não muda, e mostre que sem a máscara ele mudaria.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Valores 10, 20, 30, 40 nas posições 0 a 3. Com a média do passado, quanto sai na posição 2?</p>
+<ol type="A"><li>25</li><li>20</li><li>30</li></ol>
+<details><summary>Conferir</summary><p>B. A posição 2 ouve 10, 20 e 30: (10 + 20 + 30) / 3 = 20.</p></details></li>
+<li><p>Trocamos só as posições 2 e 3. Com máscara causal, quais saídas têm de ficar idênticas?</p>
+<ol type="A"><li>As das posições 0 e 1</li><li>Todas as quatro</li><li>Só as das posições 2 e 3</li></ol>
+<details><summary>Conferir</summary><p>A. As posições 0 e 1 não ouvem 2 nem 3. As posições 2 e 3 ouvem a si mesmas, então podem mudar.</p></details></li>
+<li><p>Um PR mostra que, com e sem máscara, a diferença no começo deu 0. O que falta?</p>
+<ol type="A"><li>Nada, 0 é o resultado ideal</li><li>Trocar a seed</li><li>Um controle que mostre o vazamento</li></ol>
+<details><summary>Conferir</summary><p>C. Se sem máscara também dá 0, o teste não está enxergando o futuro, e passaria mesmo com a máscara quebrada.</p></details></li>
+</ol>
+
 <h2>Para assistir</h2>
 <ul>
-<li><a href="https://www.youtube.com/watch?v=eMlx5fFNoYc&amp;t=269s">3Blue1Brown · Attention in transformers, step-by-step (cap. 6)</a>, a partir de 4:29: Q, K e V em imagens; máscara em 11:08; várias cabeças em 19:19.</li>
-<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=2533s">Karpathy · Let's build GPT</a>, de 42:13 a 1:24:25: a atenção causal em código, até Q/K/V com máscara e multi-head.</li>
-<li><a href="https://www.youtube.com/watch?v=LWMzyfvuehA">Stanford CS224N (2023) · Lecture 8: Self-Attention and Transformers</a> (aprofundamento): a formulação matemática.</li>
+<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=2533s">Karpathy · Let's build GPT</a>, a partir de 42:13: a média do passado com a tabela triangular, o mesmo truque desta página.</li>
+<li><a href="https://www.youtube.com/watch?v=wjZofJX0v4M">3Blue1Brown · Transformers, the tech behind LLMs (cap. 5)</a>: o que são embeddings, em imagens.</li>
 </ul>
-<p>O código deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/8">PR #8</a>.</p>
-<p><a href="0007-lotes-e-janelas.html">Capítulo anterior</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+<p><a href="0007b-fronteiras.html">Anterior: 7b</a> · <a href="0008b-quem-olha-para-quem.html">Próximo: 8b · Quem presta atenção em quem</a> · <a href="../reference/glossario.html">Glossário</a></p>
 </main></html>

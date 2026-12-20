@@ -43,5 +43,29 @@
 <dt><strong>Byte and UTF-8</strong> · <em lang="pt-BR">Byte e UTF-8</em> · ch. 6a</dt><dd>A byte is a number from 0 to 255; UTF-8 is the rule that writes any text as bytes (plain letter 1 byte, ç 2, ☕ 3).</dd>
 <dt><strong>BPE (byte pair encoding)</strong> · <em lang="pt-BR">BPE (byte pair encoding)</em> · ch. 6b</dt><dd>An algorithm that repeatedly gives a new ID to the most frequent pair of neighboring tokens in the training data.</dd>
 <dt><strong>Merge</strong> · <em lang="pt-BR">Fusão</em> · ch. 6b</dt><dd>Each BPE replacement: a pair becomes a new ID, like “an” = 256.</dd>
+<dt><strong>Window and target</strong> · <em lang="pt-BR">Janela e alvo</em> · ch. 7a</dt><dd>A window is a stretch of T IDs the model reads; the target is the same window shifted one position to the right, holding the answers.</dd>
+<dt><strong>Stride</strong> · <em lang="pt-BR">Passo (stride)</em> · ch. 7a</dt><dd>How many positions the window moves from one start position to the next.</dd>
+<dt><strong>Document boundary</strong> · <em lang="pt-BR">Fronteira entre textos</em> · ch. 7b</dt><dd>The point where one text ends and another begins; no window crosses it, so no transitions are invented.</dd>
+<dt><strong>Vector and embedding</strong> · <em lang="pt-BR">Vetor e embedding</em> · ch. 8a</dt><dd>A vector is a list of numbers; an embedding is the width-C vector that describes a token, learned in training.</dd>
+<dt><strong>Causal mask</strong> · <em lang="pt-BR">Máscara causal</em> · ch. 8a</dt><dd>The triangle of zeros over the future in the attention-weight table: each position sees only earlier positions and itself.</dd>
+<dt><strong>Negative control</strong> · <em lang="pt-BR">Controle negativo</em> · ch. 8a</dt><dd>A version of the test where the bug should show up, proving the test can fail.</dd>
+<dt><strong>Dot product</strong> · <em lang="pt-BR">Produto escalar</em> · ch. 8b</dt><dd>Multiply the matching slots of two vectors and add them up: it measures how well they match.</dd>
+<dt><strong>Query, key and value</strong> · <em lang="pt-BR">Consulta, chave e valor</em> · ch. 8b</dt><dd>The three vectors of each position: the question (Q), the label (K) and the content (V).</dd>
+<dt><strong>Matrix</strong> · <em lang="pt-BR">Matriz</em> · ch. 8b</dt><dd>A learned table of numbers that turns one vector into another through dot products with its columns.</dd>
+<dt><strong>Attention head</strong> · <em lang="pt-BR">Cabeça de atenção</em> · ch. 8c</dt><dd>An attention that uses only a slice of the width; several heads look for different things at the same time.</dd>
+<dt><strong>Output projection</strong> · <em lang="pt-BR">Projeção</em> · ch. 8c</dt><dd>The matrix that mixes the head outputs after they are concatenated.</dd>
+<dt><strong>Block</strong> · <em lang="pt-BR">Bloco</em> · ch. 9a</dt><dd>Attention followed by an MLP, each adding its correction to the vector; the model stacks a few blocks.</dd>
+<dt><strong>MLP and GELU</strong> · <em lang="pt-BR">MLP e GELU</em> · ch. 9a</dt><dd>A small network each position goes through alone: it opens up to 4 × C, bends with the GELU curve and closes back to C.</dd>
+<dt><strong>Residual connection</strong> · <em lang="pt-BR">Atalho residual</em> · ch. 9a</dt><dd>Adding each step&#x27;s correction to the vector instead of replacing it: if the step returns zero, the input passes through untouched.</dd>
+<dt><strong>Layer normalization (pre-norm)</strong> · <em lang="pt-BR">Normalização de camada (pre-norm)</em> · ch. 9a</dt><dd>Centering each vector&#x27;s numbers on 0 and dividing by the standard deviation, before each step of the block.</dd>
+<dt><strong>Position embedding</strong> · <em lang="pt-BR">Embedding de posição</em> · ch. 9b</dt><dd>A learned vector for each position in the window, added to the token embedding so the model knows where each token is.</dd>
+<dt><strong>Cross-entropy</strong> · <em lang="pt-BR">Cross-entropy</em> · ch. 9b</dt><dd>The penalty (−ln of the right answer&#x27;s probability) computed straight from the logits, with softmax built in.</dd>
+<dt><strong>Nat</strong> · <em lang="pt-BR">Nat</em> · ch. 10a</dt><dd>The unit of a penalty measured with ln; “nats per byte” is the average penalty per question when each question is one byte.</dd>
+<dt><strong>Checkpoint</strong> · <em lang="pt-BR">Checkpoint</em> · ch. 10b</dt><dd>A file with the learned weights and a label describing the model, so it can be used later.</dd>
+<dt><strong>Optimizer state</strong> · <em lang="pt-BR">Estado do otimizador</em> · ch. 10b</dt><dd>The memory the optimizer keeps of previous steps; without it, training can&#x27;t be resumed exactly.</dd>
+<dt><strong>Forgetting</strong> · <em lang="pt-BR">Esquecimento</em> · ch. 11a</dt><dd>When continued training on another kind of text makes the model worse at what it did before (at scale, catastrophic forgetting).</dd>
+<dt><strong>Syntax checker</strong> · <em lang="pt-BR">Verificador de sintaxe</em> · ch. 11b</dt><dd>A program that says whether a text is well-formed code, without running it; it checks the shape, not the behavior.</dd>
+<dt><strong>pass@1</strong> · <em lang="pt-BR">pass@1</em> · ch. 11b</dt><dd>The fraction of requests where the first answer passes every test case; it can only be measured by running the code in a sandbox.</dd>
+<dt><strong>Sandbox</strong> · <em lang="pt-BR">Caixa isolada (sandbox)</em> · ch. 11b</dt><dd>An environment with no network, no passwords and no access to the machine&#x27;s files, with a time limit, for running unknown code.</dd>
 </dl>
 <p><a href="../../lessons/en/0001-proximo-token.html">Chapter 1</a> · <a href="../../ROADMAP.md">Roadmap</a></p></main></html>

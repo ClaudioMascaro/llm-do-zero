@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9b · Do ID às notas: o mini-GPT inteiro</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0009b-mini-gpt.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 9 · pílula 2 de 2 · 11 min</p>
+<h1>Do ID às notas: o mini-GPT inteiro</h1>
+
+<p class="story">Num teatro, cada ingresso tem duas informações: <strong>quem</strong> você é e <strong>em qual poltrona</strong> você senta. Só o nome não basta: duas pessoas com o mesmo nome em poltronas diferentes veem a peça de lugares diferentes. Com as letras de um texto é igual. O “a” da posição 1 e o “a” da posição 3 são a mesma letra, mas em lugares diferentes da frase.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O mini-GPT pega cada ID, soma o vetor de <strong>quem é</strong> com o vetor de <strong>onde está</strong>, passa tudo por alguns blocos do 9a e, no fim, transforma o vetor de cada posição em <strong>uma nota para cada token do vocabulário</strong>.</p>
+
+<h2>Por que a posição precisa de um vetor</h2>
+<p>Lembra da média da 8a? A média de 2 e 4 é 3. A média de 4 e 2 também é 3. A média não sabe a ordem. A atenção é uma média com pesos, e os pesos vêm só do conteúdo dos vetores. Numa camada, a posição 2 de “abc” e de “bac” olha para o mesmo trio {a, b, c} e calcula a mesma média: a ordem some. A máscara dá uma pista fraca (a posição 0 só vê a si mesma), e com várias camadas o modelo até consegue deduzir um pouco de ordem, mas de um jeito indireto e frágil.</p>
+<p>A saída é entregar a poltrona escrita no ingresso: uma segunda tabela de embeddings, uma linha para cada posição da janela (0, 1, 2…). O vetor de entrada de cada posição é a <strong>soma</strong> de duas linhas:</p>
+<pre>vetor = embedding do token (quem é) + embedding da posição (onde está)</pre>
+<p>As duas tabelas têm largura C e são aprendidas no treino. Agora o “a” da posição 1 e o “a” da posição 3 chegam como vetores diferentes. Dizendo de novo: o ingresso tem nome e poltrona.</p>
+<p>Por isso o modelo tem um tamanho máximo de janela, o <code>context_len</code>: a tabela de posições só tem linhas até ele. Uma janela maior não tem poltrona para sentar e dá erro.</p>
+
+<h2>O caminho inteiro</h2>
+<pre>IDs                       [B, T]
+  ↓ embedding do token + embedding da posição
+vetores                   [B, T, C]
+  ↓ bloco 1, bloco 2…      (pílula 9a)
+vetores                   [B, T, C]
+  ↓ normalização final
+  ↓ uma matriz de largura C para V
+notas (logits)            [B, T, V]</pre>
+<p>V é o tamanho do vocabulário. No fim, cada posição tem V notas, uma para cada token possível como próximo. São os <dfn>logits</dfn> da pílula 3b, agora calculados por um modelo bem maior que a tabela W do capítulo 5. Para lote 2, janela 4 e vocabulário 9, os logits têm formato [2, 4, 9].</p>
+
+<h2>A multa sai direto das notas</h2>
+<p>Para treinar, comparamos as notas de cada posição com a resposta certa, que está uma casa à direita (capítulo 7). A multa é a mesma da pílula 2b: −ln da chance dada à resposta certa. A função que faz isso a partir dos logits se chama <dfn>cross-entropy</dfn>, e ela já inclui a softmax por dentro.</p>
+<p>Com números: notas [2, 0, 0] e a resposta certa é o token 0. A softmax dá cerca de 79%, 11% e 11%. A multa é −ln 0,79 ≈ 0,24.</p>
+<p>Um erro comum: aplicar a softmax antes e entregar as chances para a cross-entropy, como se fossem notas. Ela aplicaria a softmax de novo. As chances [0,79; 0,11; 0,11], tratadas como notas, viram cerca de 50%, 25% e 25%, e a multa sobe para −ln 0,50 ≈ 0,70. O modelo seria treinado para a coisa errada. Dizendo de novo: a cross-entropy recebe notas, não chances.</p>
+<p>Na geração, para sortear o próximo ID, usamos só as notas da <strong>última</strong> posição, com a softmax e o sorteio da pílula 3a.</p>
+
+<h2>Um teste fácil de propósito</h2>
+<p class="story">Um aluno que decora as respostas de uma folha de exercícios acerta todas na mesma folha. Isso prova que ele consegue decorar, não que entendeu a matéria. É útil saber disso: um aluno que nem decorar consegue tem um problema mais básico.</p>
+<p>O PR faz exatamente esse teste. Vocabulário de 5 IDs, entrada [0, 1, 2, 3] e respostas [1, 2, 3, 4]. O mesmo lote é treinado 60 vezes (aqui com um bloco só, largura 16 e 2 cabeças). Se o modelo chutasse com chances iguais entre 5 opções, a multa seria ln 5 ≈ 1,61 (pílula 2b). O PR registra 1,8341 no começo, um pouco acima: os pesos sorteados no início não dão chances iguais, e, quando o sorteio favorece o token errado, a multa passa da do chute. No fim, 0,0005, com 4 acertos em 4.</p>
+<p>O que isso prova? Que as peças funcionam juntas: os IDs viram vetores, os gradientes chegam a todas as tabelas, a multa cai. O que <strong>não</strong> prova? Que o modelo aprendeu a prever texto novo. Os 4 alvos estavam no treino. Como na pílula 2a, isso só se mede numa prova com textos que o modelo nunca viu, e é o assunto do capítulo 10.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O mini-GPT soma o embedding do token (quem é) com o embedding da posição (onde está), passa por alguns blocos, normaliza e transforma cada vetor em V notas: logits [B, T, V]. A cross-entropy calcula a multa da pílula 2b direto das notas, com a softmax por dentro. Acertar 4 em 4 no próprio lote de treino prova que as peças funcionam, não que o modelo generaliza.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Lote 3, janela 5, vocabulário 7. Que formato têm os logits?</p>
+<ol type="A"><li>[3, 7, 5]</li><li>[3, 5, 7]</li><li>[5, 7]</li></ol>
+<details><summary>Conferir</summary><p>B. Para cada uma das 3 janelas e cada uma das 5 posições, 7 notas.</p></details></li>
+<li><p>Sem o embedding de posição, o que a primeira camada de atenção não distingue?</p>
+<ol type="A"><li>“abc” de “bac”, na posição 2</li><li>“a” de “b”</li><li>Treino de prova</li></ol>
+<details><summary>Conferir</summary><p>A. Na primeira camada, o “c” da posição 2 olha para o mesmo trio {a, b, c} nas duas ordens, e a média com pesos sai igual. O embedding do token já distingue “a” de “b”.</p></details></li>
+<li><p>Depois de 60 passos no mesmo lote, o modelo acerta 4 de 4. O que dá para escrever no parecer do PR?</p>
+<ol type="A"><li>O modelo aprendeu a prever texto</li><li>A máscara não é mais necessária</li><li>As peças conseguem decorar o lote</li></ol>
+<details><summary>Conferir</summary><p>C. É um teste de encanamento. Generalização pede textos que o modelo nunca viu.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 9</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/9">PR #9</a>, em <code>llm_lab/transformer.py</code> e <code>tests/test_tiny_gpt.py</code>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>A classe <code>Block</code> é a pílula 9a: <code>norm_a</code> e <code>norm_m</code> são as normalizações antes de cada passo, e a <code>mlp</code> é <code>Linear(width, 4*width)</code>, <code>GELU()</code>, <code>Linear(4*width, width)</code>: abre, dobra, fecha. Em <code>forward</code>, siga o x pelos dois sinais de <code>+</code>: é o atalho residual.</li>
+<li>Em <code>TinyGPT</code>, <code>self.token</code> e <code>self.pos</code> são as duas tabelas de embeddings (<code>nn.Embedding</code> é uma tabela em que cada ID pega uma linha). A linha <code>x = self.token(ids) + self.pos(...)</code> é o ingresso com nome e poltrona. <code>self.head</code> é a matriz que leva de C para V.</li>
+<li>O <code>ValueError</code> em <code>forward</code> é a regra do <code>context_len</code>: uma janela maior que a tabela de posições dá erro.</li>
+<li><code>test_residual_identity</code> zera os dois passos e confere que o bloco devolve a entrada. <code>test_full_model_causality</code> é o teste da 8a no modelo inteiro: troca os IDs das posições 2 e 3 (o 3 e o 4 viram 8 e 7) e confere que as notas das posições 0 e 1 não mudam.</li>
+<li><code>test_overfit_one_batch_not_generalization</code> é o teste de decorar. <code>F.cross_entropy</code> recebe os logits, não as chances. <code>AdamW</code> é um jeito mais esperto de dar o passo de gradiente, que um capítulo novo sobre otimizadores vai explicar. De onde vêm os 4 alvos, e o que falta para falar em generalização?</li>
+</ol>
+<details><summary>Resposta</summary><p>Os alvos vêm do próprio lote de treino, <code>y = [[1,2,3,4]]</code>. Falta medir a multa em textos que o modelo nunca viu, separados antes do treino (pílulas 2a e 7b).</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=4751s">Karpathy · Let's build GPT</a>, de 1:19:11 a 1:37:49: os blocos empilhados até o modelo completo.</li>
+<li><a href="https://www.youtube.com/watch?v=ptFiH_bHnJw">Stanford CS336 (2025) · Lecture 3: Architectures, Hyperparameters</a> (aprofundamento): pre-norm, RMSNorm e variantes.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford et al. · Language Models are Unsupervised Multitask Learners</a>, seção 2.3: o GPT-2, que inspira este modelo (o mini-GPT não é o GPT-2 treinado).</p></details>
+<p><a href="0009-bloco-transformer.html">Anterior: 9a</a> · <a href="0010-mini-gpt-reproduzivel.html">Próximo: 10a · Uma corrida justa</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

@@ -1,20 +1,74 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>0007 · O alvo está uma posição à direita</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 0007 · 16 min</p>
-<h1>O alvo está uma posição à direita</h1><p>Uma loss baixa pode ser só uma coluna copiada. Neste capítulo você confere os dados que o modelo recebe, antes de julgar o modelo.</p>
-<h2>Preveja o lote</h2><p>Em um documento [4,7,9,2], a primeira entrada de contexto 2 é [4,7]. Quais dois IDs devem ser previstos? O primeiro ID de entrada é informação disponível, não é o alvo da primeira posição.</p>
-<h2>Janela não é lote</h2><p>Uma janela guarda T entradas e T alvos, deslocados em um ID. Para T=2, três IDs reais bastam; a saída da posição zero prevê o segundo ID. Deslizar uma posição cria outra janela e repete parte do texto. Um lote empilha B janelas com o mesmo tamanho: entradas [B,T], alvos [B,T]. O pivô não é o formato, e sim o deslocamento.</p>
-<h2>Separe antes de cortar</h2><p>Reserve documentos independentes; só então ajuste o BPE no treino e transforme cada partição em janelas. Dividir janelas sobrepostas ao acaso pode colocar quase o mesmo trecho nos dois lados. Documentos duplicados ou versões do mesmo arquivo ainda exigem agrupamento por origem antes do split. Neste exemplo a ordem dos documentos é intencional e o último é reservado.</p>
-<h2>Uma fronteira que não existe</h2><p>Se um documento termina em 2 e o próximo começa em 90, o conjunto não deve inventar a transição 2→90. Aqui não empacotamos documentos nem usamos marcador de fronteira; a cauda sem T+1 IDs é descartada. Isso perde alguns alvos, mas mantém o contrato claro.</p>
-<p>Leitura primária: <a href="https://huggingface.co/learn/llm-course/en/chapter7/6">Hugging Face LLM Course: treinamento de um modelo causal do zero</a>.</p>
-<h2>Experimento do tutor</h2><p>Leia as duas janelas do documento [4,7,9,2] e explique por que um segundo documento [90,91] não fornece um exemplo com T=2. O teste reservado usa “§§§§” só na validação e verifica os IDs de entrada e de alvo em cada partição.</p>
-<h2>Quiz</h2><p>Responda antes de conferir. Justifique a primeira previsão em uma frase.</p><ol><li><p>Documento [3,8,5,2,6], T=3 e stride=1. Qual é o alvo da segunda janela?</p><ol type="A"><li>[8,5,2]</li><li>[5,2,6]</li><li>[3,8,5]</li></ol><details><summary>Conferir depois de responder</summary><p>[5,2,6] A segunda entrada é [8,5,2]; avançar o início do alvo uma posição dá [5,2,6].</p></details></li><li><p>Um documento tem 4 IDs. Com T=4 e sem empacotar, quantas janelas completas ele fornece?</p><ol type="A"><li>Nenhuma</li><li>Uma</li><li>Duas</li></ol><details><summary>Conferir depois de responder</summary><p>Nenhuma Precisamos de cinco IDs para quatro alvos reais. O documento seguinte não completa a cauda.</p></details></li><li><p>Por que sortear janelas sobrepostas entre treino e validação é um problema?</p><ol type="A"><li>O lote passa a ter formato errado</li><li>O BPE perde todos os acentos</li><li>Trechos quase iguais aparecem nos dois lados</li></ol><details><summary>Conferir depois de responder</summary><p>Trechos quase iguais aparecem nos dois lados A validação deixa de representar documentos novos. Divida por documento ou família antes de criar janelas.</p></details></li></ol>
-<h2>Revisão do PR</h2><p>Abra tests/test_shifted_windows.py. Um diff propõe concatenar dois documentos para aproveitar a cauda. Indique a primeira transição inventada pelos exemplos e qual teste deve rejeitá-la. No parecer, explique onde a separação é feita antes de ajustar o BPE.</p><p>Você não precisa escrever ou rodar código. Peça uma pista ao tutor se uma hipótese ainda não estiver clara.</p>
+<title>7a · A resposta está uma casa à direita</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0007-lotes-e-janelas.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 7 · pílula 1 de 2 · 9 min</p>
+<h1>A resposta está uma casa à direita</h1>
+
+<p class="story">Lembra das fichas de leitura da escola? A professora punha sobre a frase um cartão com uma janelinha recortada. Você lia o que aparecia na janela e tentava adivinhar a palavra seguinte, ainda escondida. Depois ela deslizava o cartão uma casa para a direita: a palavra que era segredo agora aparecia, e outra ficava escondida. Com uma frase só, ela fazia várias perguntas. É exatamente assim que preparamos o material de treino de um modelo de linguagem.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>De um texto em IDs, cortamos uma <strong>janela de entrada</strong> com T IDs; a <strong>janela de respostas</strong> é a mesma janela deslocada uma casa para a direita; cada posição da entrada vira uma pergunta, e a resposta dela está logo ao lado.</p>
+
+<h2>Um exemplo com letras</h2>
+<p>No capítulo 6, “banana” virou os bytes <code>98 97 110 97 110 97</code>. Para ler fácil, vamos escrever as letras, mas lembre: por baixo são números.</p>
+<p>Escolha uma janela de tamanho T = 3. A primeira janela de entrada pega as três primeiras letras; a janela de respostas pega as três seguintes, começando uma casa depois:</p>
+<pre>texto:     b a n a n a
+entrada:   b a n
+respostas:   a n a</pre>
+<p>Leia coluna por coluna. Cada coluna é uma pergunta:</p>
+<table><thead><tr><th>O modelo já viu</th><th>Deve prever</th></tr></thead><tbody>
+<tr><td>b</td><td>a</td></tr>
+<tr><td>b a</td><td>n</td></tr>
+<tr><td>b a n</td><td>a</td></tr>
+</tbody></table>
+<p>Três perguntas saem de uma janela só. Repare na primeira: o “b” é o que o modelo <strong>já tem</strong>, não o que ele precisa adivinhar. A resposta da posição 0 é a letra da posição 1. Dizendo de novo: a resposta está sempre uma casa à direita.</p>
+<p>Nas linhas de baixo, o modelo vê mais de uma letra. Até o capítulo 5 ele só olhava a última; a partir do capítulo 8 ele vai poder usar todas as letras até a atual, inclusive. A janela já deixa tudo pronto para isso.</p>
+
+<h2>Para T perguntas, T + 1 IDs</h2>
+<p>A janela de entrada usa os IDs das posições 0 a T−1; a de respostas usa os das posições 1 a T. Juntas, elas precisam de <strong>T + 1</strong> IDs. Com T = 3, são 4 letras: “b a n a”.</p>
+<p>Um texto com 4 IDs e T = 4 não rende nenhuma janela: falta a resposta da última pergunta.</p>
+
+<h2>Deslizar o cartão</h2>
+<p>Depois da primeira janela, deslizamos o cartão. O <dfn>passo</dfn> (<em>stride</em>, em inglês) diz quantas casas ele anda. Com passo 1, “banana” e T = 3 rendem 3 janelas:</p>
+<table><thead><tr><th>Janela</th><th>Entrada</th><th>Respostas</th></tr></thead><tbody>
+<tr><td>1</td><td>b a n</td><td>a n a</td></tr>
+<tr><td>2</td><td>a n a</td><td>n a n</td></tr>
+<tr><td>3</td><td>n a n</td><td>a n a</td></tr>
+</tbody></table>
+<p>Por que só 3? Para caber, a janela de respostas não pode passar do fim. Um texto com L IDs rende L − T janelas com passo 1: aqui, 6 − 3 = 3.</p>
+<p>Com um passo maior, conte as posições de início 0, passo, 2 × passo… que ficam antes de L − T. É o que o exemplo abaixo mostra.</p>
+<p>Com passo 2, o cartão pula duas casas. No texto <code>[1, 2, 3, 4, 5]</code> com T = 2, saem duas janelas: entrada [1, 2] com respostas [2, 3], e entrada [3, 4] com respostas [4, 5]. As posições de início são 0 e 2; a próxima seria 4, que já não fica antes de 5 − 2 = 3.</p>
+<p>Com passo 1, janelas vizinhas repetem quase todo o texto: a janela 1 e a janela 2 dividem “a n”. Isso é normal no treino. Na pílula 7b você vai ver por que isso vira problema na prova.</p>
+
+<h2>O lote: várias janelas de uma vez</h2>
+<p class="story">Voltando à sala de aula: em vez de um aluno com um cartão, imagine três alunos, cada um com sua janela, respondendo ao mesmo tempo. A professora corrige as três folhas juntas.</p>
+<p>No capítulo 5 você viu o <dfn>lote</dfn>: um grupo de exemplos tratados juntos num passo de treino. Aqui, o lote empilha B janelas do mesmo tamanho, uma por linha. Com as 3 janelas de “banana”, ficam duas tabelas de 3 × 3:</p>
+<pre>entradas:      respostas:
+b a n          a n a
+a n a          n a n
+n a n          a n a</pre>
+<p>São 9 perguntas num passo só. O formato é sempre [B, T]: B linhas, T colunas, nas duas tabelas. Mas o que importa não é o formato, é o deslocamento: se as respostas não estiverem uma casa à direita, o modelo aprende a copiar em vez de prever.</p>
+<p>O código deste capítulo só corta as janelas, uma por uma. Quem empilha as janelas em lotes é o treino do capítulo 10; aqui basta entender o formato.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Uma janela de entrada com T IDs e a janela de respostas, que é a mesma deslocada uma casa para a direita. Cada posição vira uma pergunta: “depois do que você viu até aqui, qual é o próximo?”. Isso exige T + 1 IDs. Deslizando o cartão com um passo, um texto rende várias janelas; empilhando B janelas, temos um lote [B, T]. A resposta está sempre uma casa à direita.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Texto [3, 8, 5, 2, 6], T = 3 e passo 1. Quais são as respostas da segunda janela?</p>
+<ol type="A"><li>[8, 5, 2]</li><li>[5, 2, 6]</li><li>[3, 8, 5]</li></ol>
+<details><summary>Conferir</summary><p>B. A segunda entrada começa uma casa depois: [8, 5, 2]. As respostas são essa janela deslocada mais uma casa: [5, 2, 6].</p></details></li>
+<li><p>Um texto tem 7 IDs. Com T = 4 e passo 1, quantas janelas ele rende?</p>
+<ol type="A"><li>Três</li><li>Quatro</li><li>Sete</li></ol>
+<details><summary>Conferir</summary><p>A. L − T = 7 − 4 = 3. Uma quarta janela precisaria de um 8º ID para a última resposta.</p></details></li>
+<li><p>Um PR monta as respostas iguais à entrada, sem deslocar. A multa no treino cai quase a zero. O que aconteceu?</p>
+<ol type="A"><li>O modelo ficou ótimo em prever</li><li>O lote ficou com formato errado</li><li>O modelo só aprendeu a copiar a entrada</li></ol>
+<details><summary>Conferir</summary><p>C. Se a resposta já está na entrada, basta copiar. O formato [B, T] continua certo; o erro é o deslocamento.</p></details></li>
+</ol>
+
 <h2>Para assistir</h2>
 <ul>
 <li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=867s">Karpathy · Let's build GPT: from scratch, in code, spelled out</a>, a partir de 14:27: entrada e alvo como a mesma janela deslocada, empilhadas em lotes.</li>
 </ul>
-<p>O código deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/7">PR #7</a>.</p>
-<p><a href="0006b-juntar-pares.html">Capítulo anterior</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+<p><a href="0006b-juntar-pares.html">Anterior: 6b</a> · <a href="0007b-fronteiras.html">Próximo: 7b · Não invente fronteiras</a> · <a href="../reference/glossario.html">Glossário</a></p>
 </main></html>

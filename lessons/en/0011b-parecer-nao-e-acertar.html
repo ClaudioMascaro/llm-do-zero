@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11b · Looking like Python isn’t being right</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0011b-parecer-nao-e-acertar.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 11 · part 2 of 2 · 11 min</p>
+<h1>Looking like Python isn’t being right</h1>
+
+<p class="story">An essay can have a title, three paragraphs, neat handwriting and no spelling mistakes, and still not answer the prompt. A teacher who only checks the form would give it a high grade. To know whether the answer is right, you have to read the content. Code is the same, and checking code’s content has one more catch: you have to run it, and running unknown code can be dangerous.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Having the <strong>shape</strong> of Python (the checker accepts it) isn’t having the right <strong>behavior</strong> (the function gives the right answer on the test cases); only running the function on held-out cases, in an isolated environment, can measure correctness, and this lab doesn’t run anything.</p>
+
+<h2>Four stamps for shape</h2>
+<p>Each of the model’s answers goes through a syntax checker, a program that reads the text and says whether it’s well-formed Python, without running it. The result is one of four stamps (there’s a fifth, “too long,” for answers over 256 bytes, which never shows up here):</p>
+<ul>
+<li><strong>invalid:</strong> not Python, like <code>pa a a a a</code>.</li>
+<li><strong>wrong format:</strong> it’s Python, but not a single function.</li>
+<li><strong>no return:</strong> it’s a function, but it doesn’t return anything directly.</li>
+<li><strong>shape with return:</strong> it’s a function with a <code>return</code>.</li>
+</ul>
+<p>Notice that the best stamp only says “it’s shaped like an answer.” Nothing more.</p>
+
+<h2>Right shape, wrong answer</h2>
+<p>Request: “O tamanho de x é maior que 1?” (“Is the length of x greater than 1?”). Imagine the answer <code>return True</code>. The checker stamps it “shape with return”: it’s perfect Python. But test it with x = [] (an empty list): the length is 0, the right answer would be False, and the function returns True. Wrong.</p>
+<p>Another one: “Repeat the string x 3 times.” Answer: <code>return x</code>. Perfect shape. With x = "a", the right answer would be "aaa", and the function returns "a". Wrong again.</p>
+<p>Saying it again: the checker grades the essay’s form, not whether it answers the prompt. To know whether the function gets it right, you have to call it with several values of x and compare against the expected answers.</p>
+
+<h2>Why the lab doesn’t run the code</h2>
+<p>Running code the model wrote is running a stranger’s code. It could delete files, freeze the machine or reach the network. That’s why this lab <strong>never</strong> executes the answers. Measuring correctness requires an isolated sandbox: no network, no passwords, no access to the machine’s files, and a time limit.</p>
+<p>The usual measure is called <dfn>pass@1</dfn>: the fraction of requests where the <strong>first</strong> answer passes every test case. Here it’s recorded as unknown, not as zero. “We didn’t measure it” and “we measured it and got zero” are different statements.</p>
+
+<h2>What the model wrote</h2>
+<p>There were 120 answers: 5 model states (the original, the two copies from 11a and two mixes that appear in the optional lab below) × 12 requests × 2 formats. The result:</p>
+<ul>
+<li><strong>114 invalid:</strong> the original repeats <code>pa a a a…</code>, the same kind of loop as in lesson 10b; the prose-only copy repeats <code>o o o</code>; the copies that read code repeat spaces and <code>f</code>.</li>
+<li><strong>6 with no return:</strong> all from the “code only” copy, and all in the docstring format (see the optional lab). The only one kept in the samples is just a stray <code>f</code>.</li>
+<li><strong>0 shaped like a function with return.</strong></li>
+</ul>
+<p>With 43,000 parameters and 12 steps, the model hasn’t even reached the right shape yet. That’s the honest result, and it’s useful: it shows where we’re starting from.</p>
+
+<h2>An exam saved for the end</h2>
+<p class="story">A teacher prepares three lists: practice exercises, a practice exam and the final exam. If she checks the final exam grades after every change to her teaching and keeps adjusting until the grade goes up, the final exam becomes just another practice exam, and it no longer says how the students would do on a new exam.</p>
+<p>The requests were split like this, by type of task, before any variation was made:</p>
+<ul>
+<li><strong>Training:</strong> add, multiply, subtract.</li>
+<li><strong>Validation (the practice exam):</strong> list length, repeat a string.</li>
+<li><strong>Test (the final exam):</strong> count, prefix, slice, membership, filter words. 30 requests, used only once, at the end.</li>
+</ul>
+<p>In lesson 2a, the validation set was the exam locked in a drawer. Here it plays the role of a practice exam: we look at it several times while choosing things like the request format. The test set is the final exam from 2a, opened only once. Every number and example in this lesson comes from validation. The final exam is still held out.</p>
+
+<div class="recap"><strong>To sum up again.</strong> The syntax checker gives shape stamps, and the best one, “shape with return,” can still hide a wrong function, like <code>return 2</code> for counting. Correctness can only be measured by running the function on held-out cases, in an isolated sandbox; here nothing is executed, and pass@1 stays unknown, not zero. Of the 120 answers, 114 are invalid and none has a return. The test tasks are saved for the end, so they stay a real exam.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>The answer to “Repeat the string x 2 times.” is <code>return x + x + x</code>. Why isn’t the checker enough?</p>
+<ol type="A"><li>It accepts the shape, but the math is wrong</li><li>It would need more seeds</li><li>A valid function already passes the tests</li></ol>
+<details><summary>Check</summary><p>A. The shape is right and the behavior is wrong: with x = "a", it gives "aaa" instead of "aa". That only shows up when you run cases.</p></details></li>
+<li><p>The report says “pass@1: unknown.” How should you read that?</p>
+<ol type="A"><li>The model got them all wrong</li><li>The model got them all right</li><li>Correctness wasn’t measured</li></ol>
+<details><summary>Check</summary><p>C. Nothing was executed. Unknown isn’t zero.</p></details></li>
+<li><p>You looked at the final exam after every change to the request format. How should you treat the best result?</p>
+<ol type="A"><li>As a final, independent grade</li><li>As a practice exam: a new exam is needed</li><li>As proof the model can code</li></ol>
+<details><summary>Check</summary><p>B. Your choices came to depend on the exam. You’d need to set aside other tasks before claiming anything final.</p></details></li>
+</ol>
+
+<details><summary>Advanced lab (optional): mixing prose and code</summary>
+<p>The PR trains two more copies, each with half prose and half code, the two mixes mentioned above: one reads code with the Portuguese request before it (the comment “# Some 2 ao número.”, Portuguese for “Add 2 to the number.”, followed by the function), and the other reads only the code. On prose, they scored 2.84 and 2.89. Both use exactly the same prose windows.</p>
+<p>Comparing these two doesn’t isolate the effect of “seeing the request next to the solution”: the first spends part of its half on the request text, so it sees fewer bytes of solution. A better control would use the same requests and the same solutions, but swap the pairs around so that no request sits with its right solution, keeping the number of questions the same. If the right pair helps, the version with correct pairs should beat the shuffled one.</p>
+<p>The requests in the Python exam come in two formats. In the “request” format, the request is in a comment before the function, like in the texts of the mix with requests (only that copy saw this format in training). In the “continuation” format, it comes inside the function, in a docstring (the text in triple quotes that describes the function). The 6 answers that passed the checker all appeared in the “continuation” format. With so little data, that’s a detail to note, not a conclusion.</p>
+</details>
+
+<h2>Review the chapter 11 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/11">PR #11</a>, in the folder <code>experiments/0011-ptbr-python/</code>. You don’t need to write or run code. In the code, the copies are called A (prose only), B (code only), C and D (the mixes from the advanced lab).</p>
+<ol>
+<li>In <code>corpus.py</code>, <code>OPS</code>, <code>VALIDATORS</code> and <code>HELD</code> are the task types for training, validation and test. In <code>manifest</code>, the <code>assert</code> lines with <code>isdisjoint</code> check that no type appears in two groups, and the <code>assert</code> with <code>task.request not in text</code> checks that no held-out request appears in training.</li>
+<li>In <code>run.py</code>, <code>ARM</code> says what each copy reads in each of the step’s 4 windows. The test <code>test_exposure_and_alignment</code> checks the 3,072 questions for each copy.</li>
+<li><code>static_check</code> gives the stamps (in Portuguese: <code>inválido</code>, <code>fora_do_formato</code>, <code>sem_return_direto</code>, <code>forma_com_return</code>, plus <code>longo</code> for “too long”). The comment on its last line says: “only a structural feature, NEVER a unit-test result.” <code>test_parser_separate_from_correctness</code> checks that <code>return 1/0</code>, which would crash when run, gets “shape with return.”</li>
+<li>In <code>evidencia-validacao.json</code>, <code>pass_at_1</code> is <code>null</code>. Using the numbers in <code>nll_prosa</code> and <code>estatica</code>, write one sentence they support and one you would reject.</li>
+</ol>
+<details><summary>Answer</summary><p>Supported: “in this run, training only on code raised the prose penalty from 2.96 to 3.22.” Rejected: “the model learned to program from requests in Portuguese”: no answer was shaped like a function with return, and nothing was executed.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMFqRtEuo6SGjY4XbRIVRd4">Stanford CS224N (2023), official playlist · Lecture 15: Code Generation</a>: why code is evaluated by running tests, and what pass@k is (around 32 to 38 min, approximate).</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/2107.03374">Chen et al. · Evaluating Large Language Models Trained on Code</a>: the paper that defined pass@k and evaluation by tests.</p></details>
+<p><a href="0011-portugues-e-codigo.html">Previous: 11a</a> · <a href="../../ROADMAP.md">Roadmap</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11b · Parecer Python não é acertar</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0011b-parecer-nao-e-acertar.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 11 · pílula 2 de 2 · 11 min</p>
+<h1>Parecer Python não é acertar</h1>
+
+<p class="story">Uma redação pode ter título, três parágrafos, letra caprichada e nenhum erro de ortografia, e ainda assim não responder ao tema. O professor que só confere a forma daria nota alta. Para saber se a resposta está certa, é preciso ler o conteúdo. Com código é igual, e conferir o conteúdo de um código tem um detalhe a mais: é preciso rodá-lo, e rodar código desconhecido pode ser perigoso.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Ter <strong>forma</strong> de Python (o verificador aceita) não é ter o <strong>comportamento</strong> certo (a função responde certo nos casos de teste); só rodando a função em casos reservados, num ambiente isolado, dá para medir acerto, e este laboratório não roda.</p>
+
+<h2>Quatro carimbos para a forma</h2>
+<p>Cada resposta do modelo passa por um verificador de sintaxe, um programa que lê o texto e diz se ele é Python bem escrito, sem rodá-lo. O resultado é um de quatro carimbos (há um quinto, “longo”, para respostas com mais de 256 bytes, que aqui nunca aparece):</p>
+<ul>
+<li><strong>inválido:</strong> não é Python, como <code>pa a a a a</code>.</li>
+<li><strong>fora do formato:</strong> é Python, mas não é uma função só.</li>
+<li><strong>sem return:</strong> é uma função, mas não devolve nada diretamente.</li>
+<li><strong>forma com return:</strong> é uma função com <code>return</code>.</li>
+</ul>
+<p>Repare que o melhor carimbo diz só “tem forma de resposta”. Nada mais.</p>
+
+<h2>Forma certa, resposta errada</h2>
+<p>Pedido: “O tamanho de x é maior que 1?”. Imagine a resposta <code>return True</code>. O verificador carimba “forma com return”: é Python perfeito. Mas teste com x = [] (lista vazia): o tamanho é 0, o certo seria False, e a função devolve True. Errada.</p>
+<p>Outro: “Repita a string x 3 vezes.” Resposta: <code>return x</code>. Forma perfeita. Com x = "a", o certo seria "aaa", e a função devolve "a". Errada de novo.</p>
+<p>Dizendo de novo: o verificador olha a redação, não o tema. Para saber se a função acerta, é preciso chamá-la com vários x e comparar com as respostas esperadas.</p>
+
+<h2>Por que o laboratório não roda o código</h2>
+<p>Rodar um código que o modelo escreveu é rodar código de um desconhecido. Ele poderia apagar arquivos, travar a máquina ou acessar a rede. Por isso, este laboratório <strong>nunca</strong> executa as respostas. Medir acerto exige uma caixa isolada: sem rede, sem senhas, sem acesso aos arquivos da máquina e com limite de tempo.</p>
+<p>A medida usual se chama <dfn>pass@1</dfn>: a fração de pedidos em que a <strong>primeira</strong> resposta passa em todos os casos de teste. Aqui ela fica registrada como desconhecida, não como zero. “Não medimos” e “medimos e deu zero” são frases diferentes.</p>
+
+<h2>O que o modelo escreveu</h2>
+<p>Foram 120 respostas: 5 estados do modelo (o original, as duas cópias da 11a e duas misturas que aparecem no laboratório opcional abaixo) × 12 pedidos × 2 formatos. O resultado:</p>
+<ul>
+<li><strong>114 inválidas:</strong> o original repete <code>pa a a a…</code>, o mesmo tipo de laço da pílula 10b; a cópia só prosa repete <code>o o o</code>; as cópias que leram código repetem espaços e <code>f</code>.</li>
+<li><strong>6 sem return:</strong> todas da cópia “só código”, e todas no formato com docstring (veja o laboratório opcional). A única guardada nas amostras é só um <code>f</code> solto.</li>
+<li><strong>0 com forma de função com return.</strong></li>
+</ul>
+<p>Com 43 mil parâmetros e 12 passos, o modelo ainda não chegou nem à forma. Esse é o resultado honesto, e ele é útil: mostra de onde partimos.</p>
+
+<h2>Uma prova guardada para o fim</h2>
+<p class="story">Uma professora prepara três listas: exercícios para treinar, um simulado e a prova final. Se ela olhar as notas da prova final a cada mudança na aula e ajustar a aula até a nota subir, a prova final vira mais um simulado, e deixa de dizer como os alunos iriam numa prova nova.</p>
+<p>Os pedidos foram separados assim, por tipo de tarefa, antes de qualquer variação:</p>
+<ul>
+<li><strong>Treino:</strong> somar, multiplicar, subtrair.</li>
+<li><strong>Validação (o simulado):</strong> tamanho da lista, repetir texto.</li>
+<li><strong>Teste (a prova final):</strong> contar, prefixo, fatiar, pertencer, filtrar palavras. 30 pedidos, usados uma vez só, no fim.</li>
+</ul>
+<p>Na pílula 2a, a validação era a prova trancada na gaveta. Aqui ela faz o papel de simulado: olhamos várias vezes enquanto escolhemos coisas como o formato do pedido. O teste é o vestibular da 2a, aberto uma vez só. Todos os números e exemplos desta pílula são da validação. A prova final continua guardada.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O verificador de sintaxe dá carimbos de forma, e o melhor deles, “forma com return”, ainda pode esconder uma função errada, como <code>return 2</code> para contar. Acerto só se mede rodando a função em casos reservados, numa caixa isolada; aqui nada é executado, e o pass@1 fica desconhecido, não zero. Das 120 respostas, 114 são inválidas e nenhuma tem return. As tarefas de teste ficam guardadas para o fim, para continuarem sendo uma prova.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>A resposta para “Repita a string x 2 vezes.” é <code>return x + x + x</code>. Por que o verificador não basta?</p>
+<ol type="A"><li>Ele aceita a forma, mas a conta está errada</li><li>Ele precisaria de mais sorteios</li><li>Função válida já passa nos testes</li></ol>
+<details><summary>Conferir</summary><p>A. A forma está certa e o comportamento, errado: com x = "a", sai "aaa" em vez de "aa". Só rodando casos isso aparece.</p></details></li>
+<li><p>O relatório diz “pass@1: desconhecido”. Como ler isso?</p>
+<ol type="A"><li>O modelo errou todas</li><li>O modelo acertou todas</li><li>O acerto não foi medido</li></ol>
+<details><summary>Conferir</summary><p>C. Nada foi executado. Desconhecido não é zero.</p></details></li>
+<li><p>Você olhou a prova final depois de cada mudança no formato do pedido. Como tratar o melhor resultado?</p>
+<ol type="A"><li>Como nota final, independente</li><li>Como simulado: falta uma prova nova</li><li>Como prova de que o modelo programa</li></ol>
+<details><summary>Conferir</summary><p>B. As escolhas passaram a depender da prova. Seria preciso guardar outras tarefas antes de afirmar algo final.</p></details></li>
+</ol>
+
+<details><summary>Laboratório avançado (opcional): a mistura de prosa e código</summary>
+<p>O PR treina mais duas cópias, cada uma com metade prosa e metade código, as duas misturas citadas acima: uma lê código com o pedido em português antes (“# Some 2 ao número.” e a função), a outra lê só o código. Na prosa, elas fizeram 2,84 e 2,89. As duas usam exatamente as mesmas janelas de prosa.</p>
+<p>Comparar essas duas não isola o efeito de “ver o pedido junto da solução”: a primeira gasta parte da sua metade com o texto do pedido, então vê menos bytes de solução. Um controle melhor usaria os mesmos pedidos e as mesmas soluções, mas trocaria os pares de lugar, para que nenhum pedido ficasse com a sua solução certa, mantendo o mesmo número de perguntas. Se o par certo ajuda, a versão com pares certos deveria ganhar da versão embaralhada.</p>
+<p>Os pedidos da prova de Python aparecem em dois formatos. No formato “pedido”, ele vem num comentário antes da função, como nos textos da mistura com pedido (só ela viu esse formato no treino). No formato “continuação”, vem dentro da função, numa docstring (o texto entre aspas triplas que descreve a função). As 6 respostas que passaram no verificador apareceram só no formato “continuação”. Com tão poucos dados, isso é um detalhe a observar, não uma conclusão.</p>
+</details>
+
+<h2>Revise o PR do capítulo 11</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/11">PR #11</a>, na pasta <code>experiments/0011-ptbr-python/</code>. Você não precisa escrever nem rodar código. No código, as cópias se chamam A (só prosa), B (só código), C e D (as misturas do laboratório avançado).</p>
+<ol>
+<li>Em <code>corpus.py</code>, <code>OPS</code>, <code>VALIDATORS</code> e <code>HELD</code> são os tipos de tarefa de treino, validação e teste. Em <code>manifest</code>, os <code>assert</code> com <code>isdisjoint</code> conferem que nenhum tipo aparece em dois grupos, e o <code>assert</code> com <code>task.request not in text</code> confere que nenhum pedido reservado aparece no treino.</li>
+<li>Em <code>run.py</code>, <code>ARM</code> diz o que cada cópia lê em cada uma das 4 janelas do passo. O teste <code>test_exposure_and_alignment</code> confere as 3.072 perguntas de cada cópia.</li>
+<li><code>static_check</code> dá os carimbos, com os nomes <code>inválido</code>, <code>fora_do_formato</code>, <code>sem_return_direto</code> e <code>forma_com_return</code> (e <code>longo</code>). O comentário na última linha diz, em inglês, “Only a structural feature, NEVER a unit-test result”: só forma, nunca resultado de teste. <code>test_parser_separate_from_correctness</code> confere que <code>return 1/0</code>, que daria erro ao rodar, recebe “forma com return”.</li>
+<li>Em <code>evidencia-validacao.json</code>, <code>pass_at_1</code> vale <code>null</code>. Com os números de <code>nll_prosa</code> e <code>estatica</code>, escreva uma frase que eles sustentam e uma que você recusaria.</li>
+</ol>
+<details><summary>Resposta</summary><p>Sustentada: “nesta rodada, treinar só com código subiu a multa na prosa de 2,96 para 3,22”. Recusada: “o modelo aprendeu a programar a partir de pedidos em português”: nenhuma resposta teve forma de função com return, e nada foi executado.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMFqRtEuo6SGjY4XbRIVRd4">Stanford CS224N (2023), playlist oficial · Lecture 15: Code Generation</a>: por que avaliar código rodando testes, e o que é pass@k (por volta de 32 a 38 min, trecho aproximado).</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/2107.03374">Chen et al. · Evaluating Large Language Models Trained on Code</a>: o artigo que definiu o pass@k e a avaliação por testes.</p></details>
+<p><a href="0011-portugues-e-codigo.html">Anterior: 11a</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

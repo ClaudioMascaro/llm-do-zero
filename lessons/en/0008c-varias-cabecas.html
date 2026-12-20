@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8c · Multiple heads</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0008c-varias-cabecas.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 8 · part 3 of 3 · 10 min</p>
+<h1>Multiple heads</h1>
+
+<p class="story">A study group is going to read the same text. Instead of each person reading everything looking for everything, they split the work: Ana looks for people’s names, Beto looks for dates, Carla looks for hard words. Each one reads the whole text, but with a different question in mind. At the end, they combine their notes on a single sheet and someone writes up a clean copy. Each reader is an attention <strong>head</strong>.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Instead of a single attention head, the width C is split into <strong>several heads</strong>; each head does its own query, key and value calculation, and at the end the outputs are placed side by side and mixed.</p>
+
+<h2>First: the reason for √d</h2>
+<p>In the calculation in 8b, the scores were divided by √d, and the reason was left for now. With long vectors, the dot product adds up many terms and the scores grow. Large scores make softmax “too decisive”: almost all the weight goes to a single position.</p>
+<p>Remember temperature in lesson 3b? Large scores act like a low temperature. Dividing by √d is using a fixed temperature of √d, which keeps the scores at a reasonable scale. (There, temperature used the letter T; here T is the window size, so we just call it √d.) In the 8b example, without dividing, the weights would be about 66%, 9% and 25%, more concentrated than 58%, 14% and 28%.</p>
+<p>And what is d? It’s the width of the vectors the head compares. With a single head, d is the width C. With several heads, as you’ll see below, d gets smaller.</p>
+
+<h2>Why more than one?</h2>
+<p>In lesson 8b, each position brought a single question. But to predict the next letter, several things can matter at once: the letter right before, the start of the word, whether the last letter was a vowel. A single question forces the model to choose. With several heads, each one can pay attention to something different.</p>
+<p>Saying it again: each head is a reader with its own question, reading the same positions.</p>
+
+<h2>Splitting the width</h2>
+<p>Heads don’t make the calculation bigger: they split the width. With width C = 4 and 2 heads, each head works with vectors of d = 4 / 2 = 2 numbers.</p>
+<pre>position’s vector:        [x1 x2 x3 x4]
+head 1 uses width 2:      Q, K and V with 2 numbers
+head 2 uses width 2:      Q, K and V with 2 numbers</pre>
+<p>Each head does exactly the same calculation as in lesson 8b: dot product, division by √d (now with d = C / heads = 2), mask with −∞, softmax and average of the values. That’s why the width has to be divisible by the number of heads: 4 with 2 heads works; 4 with 3 heads doesn’t.</p>
+
+<h2>Concatenating and mixing</h2>
+<p>Each head returns, for each position, a vector of 2 numbers. Placing the two side by side (concatenating them), we’re back to 4 numbers per position:</p>
+<pre>head 1: [a1 a2]     head 2: [b1 b2]
+concatenated: [a1 a2 b1 b2]</pre>
+<p>Finally, a learned matrix called the <dfn>output projection</dfn> mixes those 4 numbers, like writing up the group’s notes on a single clean sheet. The output has the same shape as the input: B windows, T positions, C numbers per position, or [B, T, C].</p>
+
+<div class="recap"><strong>To sum up again.</strong> Chapter 8’s causal attention has three parts. 8a: each position becomes the average of the positions up to it, with the future forbidden. 8b: the weights of that average come from matching the query against the keys, with softmax. 8c: the scores are divided by √d so softmax isn’t too decisive, and several heads do this in parallel, each with a slice of the width, and at the end the outputs are concatenated and mixed. In goes [B, T, C], out comes [B, T, C].</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Width 12 and 3 heads. How many numbers does each head’s query vector have?</p>
+<ol type="A"><li>4</li><li>12</li><li>36</li></ol>
+<details><summary>Check</summary><p>A. 12 / 3 = 4. The heads split the width.</p></details></li>
+<li><p>Why does width 4 with 3 heads give an error?</p>
+<ol type="A"><li>Because 3 heads is too few</li><li>Because 4 isn’t divisible by 3</li><li>Because the mask requires an even number</li></ol>
+<details><summary>Check</summary><p>B. Each head needs a whole slice of the width.</p></details></li>
+<li><p>A batch of shape [2, 5, 8] goes into attention. What shape comes out?</p>
+<ol type="A"><li>[2, 5, 4]</li><li>[2, 8, 5]</li><li>[2, 5, 8]</li></ol>
+<details><summary>Check</summary><p>C. The heads are joined back together and the projection keeps the width: the output has the same shape as the input.</p></details></li>
+</ol>
+
+<h2>Review the chapter 8 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/8">PR #8</a>, in <code>llm_lab/attention.py</code> and <code>tests/test_causal_attention.py</code>. As promised in lesson 5b, from here on the code uses PyTorch, the library that computes gradients automatically; <code>requirements/torch-cpu.txt</code> pins its version. You don’t need to write or run code. In the code, <code>width</code> is the width C and <code>heads</code> is the number of heads.</p>
+<ol>
+<li>In <code>__init__</code>, the error “width deve ser divisível” (“width must be divisible”) is the rule from quiz question 2. <code>self.qkv</code> is a single matrix that produces query, key and value at once (hence <code>3*width</code>); <code>self.proj</code> is the output projection.</li>
+<li><code>forward(x, causal=True)</code>: with <code>causal=False</code>, the mask is skipped. That exists only for the test’s negative control; the GPT always uses the mask.</li>
+<li>In <code>forward</code>, <code>chunk(3, dim=-1)</code> separates Q, K and V, and <code>reshape(b,t,self.heads,d)</code> cuts the width into heads. <code>@</code> multiplies tables: each cell of the result is the dot product of a row with a column. <code>transpose(-2,-1)</code> turns the table of keys on its side (rows become columns), so every query meets every key. So <code>q @ k.transpose(-2,-1)</code> computes all the scores at once, and <code>/ math.sqrt(d)</code> is the division by √d.</li>
+<li><code>torch.ones(t,t).triu(1)</code> marks the triangle above the diagonal, the future, and <code>masked_fill(future, float("-inf"))</code> puts −∞ there. The diagonal stays free. <code>softmax(dim=-1)</code> runs along the last axis of the score table: the columns, that is, the positions being consulted.</li>
+<li>The test is the “before and after” table from 8a. <code>qkv</code> has 12 rows: 0 to 3 give Q, 4 to 7 give K, 8 to 11 give V. The test zeroes everything, so Q and K are 0, every score is 0 and the weights come out equal: it becomes the simple average. Then it copies the <dfn>identity</dfn> (<code>torch.eye</code>, 1 on the diagonal and 0 elsewhere, which returns the vector unchanged) into <code>weight[8:]</code> and into the projection, so V and the output are the input itself. The test uses width 4: all 4 numbers at positions 2 and 3 become 8. <code>masked</code> is the difference at the beginning with the mask, and <code>open_</code> is the same difference with <code>causal=False</code>. The <code>assertGreater</code> checks that positions 2 and 3, which hear the 8, do change: the mask blocks the future, not everything.</li>
+<li>Which line is the negative control, and what value does it expect?</li>
+</ol>
+<details><summary>Answer</summary><p><code>self.assertEqual(open_, 4.)</code>: without the mask, the difference at the beginning must be (0 + 0 + 8 + 8) / 4 = 4. If it were 0, the test would be blind.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=eMlx5fFNoYc&amp;t=1159s">3Blue1Brown · Attention in transformers, step-by-step (ch. 6)</a>, from 19:19: multiple heads.</li>
+<li><a href="https://www.youtube.com/watch?v=LWMzyfvuehA">Stanford CS224N (2023) · Lecture 8: Self-Attention and Transformers</a> (going deeper): the full math.</li>
+</ul>
+<p><a href="0008b-quem-olha-para-quem.html">Previous: 8b</a> · <a href="0009-bloco-transformer.html">Next: 9a · The block</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>
