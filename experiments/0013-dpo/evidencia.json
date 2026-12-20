@@ -1,0 +1,241 @@
+{
+  "passos": 100,
+  "torch": "2.8.0+cu128",
+  "partida": {
+    "treino": {
+      "respostas": [
+        "Lia.",
+        "Beto.",
+        "Ana.",
+        "O pai.",
+        "Em casa.",
+        "No rio."
+      ],
+      "frases_completas": 0,
+      "para_no_fim": 6,
+      "prefere_a_preferida": 0,
+      "multa_preferida": 2.925259460449219,
+      "multa_rejeitada": 0.23753731548786164,
+      "chance_fim_de_linha": 0.8307430048783621
+    },
+    "reservado": {
+      "respostas": [
+        "a.",
+        "Em casa."
+      ],
+      "frases_completas": 0,
+      "para_no_fim": 2,
+      "prefere_a_preferida": 0,
+      "multa_preferida": 4.109303413553441,
+      "multa_rejeitada": 4.185760498046875,
+      "chance_fim_de_linha": 0.8483392894268036
+    },
+    "multa_prosa": 4.257742252479605
+  },
+  "receitas": [
+    {
+      "receita": "sft_preferida",
+      "taxa": 0.001,
+      "beta": null,
+      "treino": {
+        "respostas": [
+          "Lia leva a cesta.",
+          "Beto seca a porta.",
+          "Ana olassa o asanela.",
+          "O pai prepara o chá.",
+          "O gato entra em casa.",
+          "A canoa passa no rio."
+        ],
+        "frases_completas": 5,
+        "para_no_fim": 6,
+        "prefere_a_preferida": 6,
+        "multa_preferida": 0.14760335731506347,
+        "multa_rejeitada": 1.189674401283264,
+        "chance_fim_de_linha": 0.9468585054079691
+      },
+      "reservado": {
+        "respostas": [
+          "a pai precara casa.",
+          "O gato entra em casa."
+        ],
+        "frases_completas": 0,
+        "para_no_fim": 2,
+        "prefere_a_preferida": 2,
+        "multa_preferida": 4.036291406509724,
+        "multa_rejeitada": 4.75954899035002,
+        "chance_fim_de_linha": 0.9440206289291382
+      },
+      "multa_prosa": 4.331910399352612
+    },
+    {
+      "receita": "sft_preferida",
+      "taxa": 0.002,
+      "beta": null,
+      "treino": {
+        "respostas": [
+          "Lia leva a cesta.",
+          "Beto seca a porta.",
+          "Ana olha pela janela.",
+          "O pai prepara o chá.",
+          "O gato entra em casa.",
+          "A canoa passa no rio."
+        ],
+        "frases_completas": 6,
+        "para_no_fim": 6,
+        "prefere_a_preferida": 6,
+        "multa_preferida": 0.02453452181816101,
+        "multa_rejeitada": 1.5533486127853393,
+        "chance_fim_de_linha": 0.9878357847531637
+      },
+      "reservado": {
+        "respostas": [
+          "a pai precara casa.",
+          "O gato entra em casa."
+        ],
+        "frases_completas": 0,
+        "para_no_fim": 2,
+        "prefere_a_preferida": 1,
+        "multa_preferida": 4.902798916431183,
+        "multa_rejeitada": 5.7417654740182975,
+        "chance_fim_de_linha": 0.9840880334377289
+      },
+      "multa_prosa": 5.257126139945725
+    },
+    {
+      "receita": "dpo",
+      "taxa": 0.003,
+      "beta": 0.1,
+      "treino": {
+        "respostas": [
+          "ana pa ena cesela cana pa ca a pa eseero",
+          "ane pa a pa po a asenela.",
+          "aneoa asepa o canela.",
+          "pepa pa pcara o canela.",
+          "an caneca a porta cana pa ca a pa  a ero",
+          "n caneca asesa o cana pa ca a pa paseo p"
+        ],
+        "frases_completas": 0,
+        "para_no_fim": 3,
+        "prefere_a_preferida": 6,
+        "multa_preferida": 1.3413113861083985,
+        "multa_rejeitada": 4.532577657699585,
+        "chance_fim_de_linha": 0.4850129932165146
+      },
+      "reservado": {
+        "respostas": [
+          "a pa pa a po pa canela.",
+          "O e pa a pa po a asesela."
+        ],
+        "frases_completas": 0,
+        "para_no_fim": 2,
+        "prefere_a_preferida": 2,
+        "multa_preferida": 3.504909596544631,
+        "multa_rejeitada": 3.693644975361071,
+        "chance_fim_de_linha": 0.29449260234832764
+      },
+      "multa_prosa": 3.4491510456111154
+    },
+    {
+      "receita": "dpo",
+      "taxa": 0.003,
+      "beta": 0.5,
+      "treino": {
+        "respostas": [
+          "ca ca e e e e a e ca e esa e a ra  a e c",
+          "ee ca e e e e a e ca e esa eta ra  a e e",
+          "esa e et ca e ca e esa eta ra esa e c c ",
+          "c pa pa e e a e c ca pa ca a pa  r e p c",
+          "ca casa e e e a e ca e esa eta ra  a e c",
+          "e casa r e e a e ca e esa eta ra  a e c "
+        ],
+        "frases_completas": 0,
+        "para_no_fim": 0,
+        "prefere_a_preferida": 6,
+        "multa_preferida": 2.20958154296875,
+        "multa_rejeitada": 1.8039520502090454,
+        "chance_fim_de_linha": 0.5258841415246328
+      },
+      "reservado": {
+        "respostas": [
+          "a pa e e c ca e ca e esa eta ra  a e c e",
+          "ca casa e e e a e ca e esa eta ra  a e c"
+        ],
+        "frases_completas": 0,
+        "para_no_fim": 0,
+        "prefere_a_preferida": 2,
+        "multa_preferida": 3.4512249561066324,
+        "multa_rejeitada": 3.3622603165475944,
+        "chance_fim_de_linha": 0.6321502923965454
+      },
+      "multa_prosa": 3.4369981856573197
+    },
+    {
+      "receita": "dpo_mais_sft",
+      "taxa": 0.002,
+      "beta": 0.1,
+      "treino": {
+        "respostas": [
+          "Lia leva a cesta.",
+          "Beto seca a porta.",
+          "Ana olha pela janela.",
+          "O pai prepara o chá.",
+          "O gato entra em casa.",
+          "A canoa passa no rio."
+        ],
+        "frases_completas": 6,
+        "para_no_fim": 6,
+        "prefere_a_preferida": 6,
+        "multa_preferida": 0.03749578237533569,
+        "multa_rejeitada": 1.593815529346466,
+        "chance_fim_de_linha": 0.9802574515342712
+      },
+      "reservado": {
+        "respostas": [
+          "a pai precara casa.",
+          "O gato entra em casa."
+        ],
+        "frases_completas": 0,
+        "para_no_fim": 2,
+        "prefere_a_preferida": 1,
+        "multa_preferida": 4.663879232203707,
+        "multa_rejeitada": 5.585489373458059,
+        "chance_fim_de_linha": 0.9755266308784485
+      },
+      "multa_prosa": 4.991497766403925
+    },
+    {
+      "receita": "dpo_mais_sft",
+      "taxa": 0.002,
+      "beta": 0.5,
+      "treino": {
+        "respostas": [
+          "Lia leva a cesta.",
+          "Beto seca a porta.",
+          "Ana olha pela janela.",
+          "O pai prepara o chá.",
+          "O gato entra em casa.",
+          "A canoa passa no rio."
+        ],
+        "frases_completas": 6,
+        "para_no_fim": 6,
+        "prefere_a_preferida": 6,
+        "multa_preferida": 0.07180471849441529,
+        "multa_rejeitada": 1.2548720121383667,
+        "chance_fim_de_linha": 0.959801067908605
+      },
+      "reservado": {
+        "respostas": [
+          "a pai precara casa cora ca a pa pa eiora",
+          "O gato entra em casa."
+        ],
+        "frases_completas": 0,
+        "para_no_fim": 1,
+        "prefere_a_preferida": 1,
+        "multa_preferida": 4.302454846970578,
+        "multa_rejeitada": 5.107676255075555,
+        "chance_fim_de_linha": 0.9487863481044769
+      },
+      "multa_prosa": 4.597481837888965
+    }
+  ]
+}
