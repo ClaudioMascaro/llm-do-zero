@@ -43,5 +43,8 @@
 <dt><strong>Byte and UTF-8</strong> · <em lang="pt-BR">Byte e UTF-8</em> · ch. 6a</dt><dd>A byte is a number from 0 to 255; UTF-8 is the rule that writes any text as bytes (plain letter 1 byte, ç 2, ☕ 3).</dd>
 <dt><strong>BPE (byte pair encoding)</strong> · <em lang="pt-BR">BPE (byte pair encoding)</em> · ch. 6b</dt><dd>An algorithm that repeatedly gives a new ID to the most frequent pair of neighboring tokens in the training data.</dd>
 <dt><strong>Merge</strong> · <em lang="pt-BR">Fusão</em> · ch. 6b</dt><dd>Each BPE replacement: a pair becomes a new ID, like “an” = 256.</dd>
+<dt><strong>Window and target</strong> · <em lang="pt-BR">Janela e alvo</em> · ch. 7a</dt><dd>A window is a stretch of T IDs the model reads; the target is the same window shifted one position to the right, holding the answers.</dd>
+<dt><strong>Stride</strong> · <em lang="pt-BR">Passo (stride)</em> · ch. 7a</dt><dd>How many positions the window moves from one start position to the next.</dd>
+<dt><strong>Document boundary</strong> · <em lang="pt-BR">Fronteira entre textos</em> · ch. 7b</dt><dd>The point where one text ends and another begins; no window crosses it, so no transitions are invented.</dd>
 </dl>
 <p><a href="../../lessons/en/0001-proximo-token.html">Chapter 1</a> · <a href="../../ROADMAP.md">Roadmap</a></p></main></html>

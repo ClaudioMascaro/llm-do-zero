@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7b · Don’t invent boundaries</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0007b-fronteiras.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 7 · part 2 of 2 · 10 min</p>
+<h1>Don’t invent boundaries</h1>
+
+<p class="story">Imagine someone tore the covers off two books and glued one to the other. The first ends with “and they lived happily ever after.” The second begins with “Chapter 1: The murder.” A child reading straight through, without noticing the seam, would learn that “happily ever after” is followed by a murder. Nobody wrote that. The seam invented a connection that doesn’t exist.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Windows never cross from one text into another, and the split between training and exam is done <strong>with whole texts, before</strong> fitting BPE and cutting the windows.</p>
+
+<h2>First boundary: between two texts</h2>
+<p>Picture two texts already in IDs: <code>[4, 7, 9, 2]</code> and <code>[90, 91]</code>. With T = 2, the first yields two windows:</p>
+<pre>input [4, 7]  →  answers [7, 9]
+input [7, 9]  →  answers [9, 2]</pre>
+<p>What if we glued the texts together, like the two books? A window would appear with input [9, 2] and answers [2, 90]: the question “what comes after 2?” would get the answer 90. But 2 is the end of one text and 90 is the start of another. That 2 → 90 transition never happened in any text. It would be the child learning about the murder after “happily ever after.”</p>
+<p>That’s why, here, each text is cut on its own. And the second text, <code>[90, 91]</code>? It has only 2 IDs, and T = 2 needs 3. It yields no window, and the leftover is discarded. We lose a few questions, but none of them are made up. In this chapter, to keep things simple, the leftover is always discarded. In chapter 10, on the exam, the last window may be shorter and still count, as long as it stays inside a single text.</p>
+<p>Saying it again: a window lives inside a single text. Large models join texts so as not to waste anything, but they put a boundary marker (an end-of-text token) between them. This lab uses no marker, so it simply doesn’t join them.</p>
+
+<h2>Second boundary: between training and exam</h2>
+<p>Remember lesson 2a? The exam only counts if the student has never seen the questions. With windows, there’s a trap.</p>
+<p>In lesson 7a, the neighboring windows of “banana” shared almost everything: “b a n” and “a n a” have “a n” in common. Now imagine we cut all the windows first and then randomly assigned each one to training or the exam. Nearly identical windows would land on both sides. The exam would be full of questions the student had already seen, one letter off. The grade would look good, but it would be memorization.</p>
+<p class="story">It’s like a teacher who draws the exam questions from the same list of exercises she handed out for practice, changing only a comma. Whoever memorized the exercises does well, and the grade says nothing about who understood.</p>
+<p>The way out is to split by <strong>whole texts</strong>, before any cutting. And the order of the steps matters:</p>
+<pre>1. Split the texts: these go to training, those go to the exam.
+2. Fit BPE on the training texts only (lesson 6b).
+3. Only then turn each side into windows.</pre>
+<p>If BPE is fitted with the exam included, the merges already carry information from the exam. You’ll see this with numbers just below. If the windows are cut before splitting, nearly identical pieces leak. Saying it again: first split, then fit, then cut.</p>
+<p>One more thing to watch: copies or versions of the same file count as a single text. They all have to stay on the same side. If “recipe_v1” stays in training and “recipe_v2” goes to the exam, the exam is almost the same notebook page, with one extra comma.</p>
+
+<h2>A test that can fail</h2>
+<p>How do we prove the exam didn’t leak? This chapter’s test uses an exam text that looks like nothing in training: <code>§§§§</code>. The symbol § becomes the bytes 194 and 167, which don’t appear in “mar azul” or “mar calmo” (Portuguese for “blue sea” and “calm sea”), the two training texts.</p>
+<p>BPE trained on those two texts learns three merges: “ar,” then “mar,” then “mar ” with the space. None of them fits §, so the exam stays as 8 raw bytes. The test checks that both sides have windows, that bytes 194 and 167 show up in the exam windows and <strong>never</strong> in the training windows, and that the exam stays as raw bytes, with no merges.</p>
+<p>Here, with numbers, is what it would catch: if <code>§§§§</code> went into fitting BPE, the first merge learned would be § itself (194 with 167), and the second, the pair “§§.” The exam would shrink from 8 IDs to 2. The tokenizer would have studied the exam ahead of time, and the test would fail. A test that can’t fail proves nothing.</p>
+
+<div class="recap"><strong>To sum up again.</strong> Two boundaries must not be crossed. Between two texts: a window lives in a single text, and a short leftover is discarded, so we don’t invent transitions like 2 → 90. Between training and exam: split by whole texts, fit BPE on training only, and only then cut the windows; otherwise nearly identical windows land on both sides. First split, then fit, then cut.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>With the texts [4, 7, 9, 2] and [90, 91], T = 2 and stride 1, how many windows come out in total?</p>
+<ol type="A"><li>3, counting the seam</li><li>2, all from the first text</li><li>4, one per ID of the first</li></ol>
+<details><summary>Check</summary><p>B. The first text yields 4 − 2 = 2. The second doesn’t have the 3 IDs it needs, and the 2 → 90 seam doesn’t exist.</p></details></li>
+<li><p>What is the right order?</p>
+<ol type="A"><li>Split texts, fit BPE on training, cut windows</li><li>Fit BPE on everything, cut windows, shuffle and split</li><li>Cut windows, shuffle and split, fit BPE on training</li></ol>
+<details><summary>Check</summary><p>A. First split, then fit, then cut.</p></details></li>
+<li><p>Why is randomly splitting windows between training and exam a problem?</p>
+<ol type="A"><li>The batch ends up with the wrong shape</li><li>BPE loses the accents</li><li>Nearly identical pieces land on both sides</li></ol>
+<details><summary>Check</summary><p>C. Neighboring windows share almost all their text; the exam is no longer about new texts.</p></details></li>
+</ol>
+
+<h2>Review the chapter 7 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/7">PR #7</a>, in <code>llm_lab/windows.py</code> and <code>tests/test_shifted_windows.py</code>. You don’t need to write or run code. In the code, <code>context</code> is the window size T (the context length), and <code>stride</code> is the stride from lesson 7a.</p>
+<ol>
+<li><code>split_documents</code> splits by whole texts: the last <code>n_validation</code> texts go to the exam. It raises an error if either side ends up empty.</li>
+<li>In <code>shifted_windows</code>, the loop <code>for doc in documents</code> cuts each text on its own: that’s the first boundary. <code>range(0, len(doc) - context, stride)</code> stops before the answer window runs past the end: that’s the L − T count. The <code>yield</code> line returns the input <code>doc[i:i+context]</code> and the answers <code>doc[i+1:i+context+1]</code>, one position to the right. Read <code>doc[i:i+context]</code> as “from the ID at position i up to just before position i + T,” that is, T IDs; the +1 version is the same slice one position to the right. <code>yield</code> hands back one window at a time.</li>
+<li><code>test_shift_and_boundary</code> checks three things: this page’s example (<code>[4,7,9,2]</code> and <code>[90,91]</code> with T = 2), that a short text yields no window, and stride 2 on <code>[1,2,3,4,5]</code>.</li>
+<li><code>test_reserved_sentinel</code> is this page’s § test: it splits, fits BPE on training, cuts, and runs the four checks described above.</li>
+<li>A diff proposes gluing the texts together to use the leftover. What is the first invented transition, and which test line would catch it?</li>
+</ol>
+<details><summary>Answer</summary><p>The 2 → 90 transition, in the window with input [9, 2] and answers [2, 90]. The first <code>assertEqual</code> in <code>test_shift_and_boundary</code> expects only the two windows of the first text and would fail on the third.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=867s">Karpathy · Let's build GPT</a>, from 14:27: cutting into windows and batches. In the video, he splits training and validation by position (the first 90% of the text goes to training), because he has a single text. With several texts, as here, we split by whole texts.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://huggingface.co/learn/llm-course/en/chapter7/6">Hugging Face LLM Course · Training a causal language model from scratch</a>: how texts are joined and cut into windows in real training.</p></details>
+<p><a href="0007-lotes-e-janelas.html">Previous: 7a</a> · <a href="../0008-atencao-causal.html">Next: chapter 8 (Portuguese for now)</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

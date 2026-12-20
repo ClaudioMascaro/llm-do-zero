@@ -43,5 +43,8 @@
 <dt><strong>Byte e UTF-8</strong> · <em lang="en">Byte and UTF-8</em> · cap. 6a</dt><dd>Byte é um número de 0 a 255; UTF-8 é a regra que escreve qualquer texto como bytes (letra simples 1 byte, ç 2, ☕ 3).</dd>
 <dt><strong>BPE (byte pair encoding)</strong> · <em lang="en">BPE (byte pair encoding)</em> · cap. 6b</dt><dd>Algoritmo que dá um ID novo ao par de vizinhos mais frequente do treino, repetidas vezes.</dd>
 <dt><strong>Fusão</strong> · <em lang="en">Merge</em> · cap. 6b</dt><dd>Cada troca do BPE: um par vira um ID novo, como “an” = 256.</dd>
+<dt><strong>Janela e alvo</strong> · <em lang="en">Window and target</em> · cap. 7a</dt><dd>Janela é um trecho de T IDs que o modelo lê; o alvo é a mesma janela deslocada uma casa à direita, com as respostas.</dd>
+<dt><strong>Passo (stride)</strong> · <em lang="en">Stride</em> · cap. 7a</dt><dd>Quantas casas a janela anda de uma posição de início para a próxima.</dd>
+<dt><strong>Fronteira entre textos</strong> · <em lang="en">Document boundary</em> · cap. 7b</dt><dd>Ponto onde um texto acaba e outro começa; nenhuma janela atravessa, para não inventar transições.</dd>
 </dl>
 <p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../ROADMAP.md">Trilha</a></p></main></html>
