@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12b · LoRA: uma correção pequena por cima</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0012b-lora.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 12 · pílula 2 de 2 · 13 min</p>
+<h1>LoRA: uma correção pequena por cima</h1>
+
+<p class="story">Uma biblioteca tem um livro de receitas valioso. Um cozinheiro quer adaptar as receitas para a cozinha dele. Ele poderia reescrever o livro inteiro à caneta, mas aí o livro original se perde, e cada cozinheiro precisaria do seu próprio exemplar. Em vez disso, ele cola post-its nas páginas: “use metade do sal”, “asse 10 minutos a mais”. O livro fica intacto, os post-its são poucos e leves, e quem quiser a versão original é só tirá-los. LoRA é isso: post-its numa rede neural.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>A <dfn>LoRA</dfn> (<em>Low-Rank Adaptation</em>, adaptação de posto baixo) <strong>congela</strong> cada matriz W do modelo e treina só uma correção pequena, B·A, que é somada a ela: a camada passa a calcular (W + B·A)·x.</p>
+<p>Em palavras: a resposta da camada é a resposta antiga mais um bilhete pequeno. Daqui a pouco você vê de que tamanho são A e B.</p>
+
+<h2>De onde partimos</h2>
+<p>Na pílula 12a, o SFT ajustou todos os 43.648 parâmetros do mini-GPT. Funcionou: 6 de 6 respostas certas. Mas a multa na prosa subiu de 2,93 para 4,26. O modelo esqueceu português para aprender seis respostas. Nos modelos grandes, há um segundo problema: ajustar tudo exige guardar uma cópia inteira do modelo para cada tarefa, e um otimizador com memória para cada parâmetro.</p>
+
+<h2>Por que B·A é pequeno</h2>
+<p>Pegue a matriz <code>qkv</code> de um bloco do mini-GPT: ela recebe 32 números e devolve 96, então tem 96 × 32 = 3.072 números. Ajustar tudo é mexer nos 3.072.</p>
+<p>A LoRA escreve a correção como o produto de duas matrizes magras: A tem r linhas e 32 colunas, B tem 96 linhas e r colunas. O número r é o <dfn>posto</dfn> (<em>rank</em>). Com r = 2, A tem 64 números e B tem 192: são 256 números para treinar, no lugar de 3.072. E o produto B·A ainda tem o formato 96 × 32, então dá para somá-lo a W.</p>
+<p>Dizendo de novo: a correção completa teria 3.072 números livres; a LoRA só permite correções que cabem em “r direções”, e por isso precisa de r × (32 + 96) números.</p>
+<p>O laboratório põe LoRA nas 4 matrizes de cada um dos 2 blocos. Somando tudo, são r × 1.024 números treináveis:</p>
+<table><thead><tr><th>Ajuste</th><th>Parâmetros treináveis</th></tr></thead><tbody>
+<tr><td>completo</td><td>43.648</td></tr>
+<tr><td>LoRA r = 8</td><td>8.192</td></tr>
+<tr><td>LoRA r = 2</td><td>2.048</td></tr>
+</tbody></table>
+<p>Todo o resto fica congelado: as embeddings, as LayerNorms e a camada de saída. Só A e B mudam.</p>
+
+<h2>Uma conta à mão</h2>
+<p>Uma camada pequena: entra x = [1, 2], sai um vetor de 2 números. Posto r = 1. Escolha A = [1, 1] (1 linha, 2 colunas) e B = [2, 0] em pé (2 linhas, 1 coluna).</p>
+<ul>
+<li><strong>Primeiro A:</strong> A·x = 1·1 + 1·2 = 3. A espreme a entrada num número só, porque r = 1.</li>
+<li><strong>Depois B:</strong> B·3 = [6, 0]. B espalha esse número de volta para as 2 saídas.</li>
+<li><strong>A correção inteira:</strong> B·A = [[2, 2], [0, 0]], e (B·A)·x = [2 + 4, 0] = [6, 0]. Mesmo resultado.</li>
+</ul>
+<p>A camada devolve W·x + [6, 0]. O W original não mudou; a correção veio por cima, como o post-it.</p>
+<p>Repare que as duas linhas de B·A são múltiplos da mesma linha [1, 1]. É isso que “posto 1” quer dizer: a correção só sabe empurrar numa direção. Com posto 8, ela tem 8 direções.</p>
+
+<h2>Começar sem mudar nada</h2>
+<p>A começa com números sorteados pequenos, e B começa <strong>toda em zero</strong>. Então, no primeiro passo, B·A = 0 e o modelo é exatamente o do capítulo 10: zero de 6 respostas certas, prosa 2,93. O treino parte do modelo que já sabe português e vai empurrando B para fora do zero. Se B também começasse sorteada, o primeiro passo já estragaria o modelo com uma correção aleatória.</p>
+
+<h2>O resultado</h2>
+<p>Mesmos 6 exemplos, mesma máscara de resposta, 60 passos, três sementes (41, 42 e 43). A semente só muda o sorteio de A: o ajuste completo não sorteia nada, e por isso deu o mesmo resultado nas três. Os números da tabela são medianas.</p>
+<table><thead><tr><th>Receita</th><th>Treináveis</th><th>Certas (de 6)</th><th>Multa na prosa</th></tr></thead><tbody>
+<tr><td>modelo do capítulo 10</td><td>0</td><td>0</td><td>2,93</td></tr>
+<tr><td>completo, taxa 0,002</td><td>43.648</td><td>6</td><td>4,26</td></tr>
+<tr><td>LoRA r = 8, taxa 0,03</td><td>8.192</td><td>6</td><td>3,69</td></tr>
+<tr><td>LoRA r = 2, taxa 0,03</td><td>2.048</td><td>3</td><td>3,59</td></tr>
+</tbody></table>
+<p>Leia a tabela devagar. Com r = 8, a LoRA acertou as seis respostas nas três sementes, como o ajuste completo, e a prosa subiu menos: 3,69 contra 4,26. Com r = 2, sobrou pouco espaço: as três sementes acertaram 4, 3 e 2. E r = 2 esqueceu ainda menos: prosa 3,59. Menos espaço, menos aprendizado, menos esquecimento.</p>
+<p>A taxa também é outra. Com tão poucos números para mexer, a LoRA aguenta uma taxa maior. Com r = 8:</p>
+<ul>
+<li><strong>taxa 0,01:</strong> mediana de 6 certas (4, 6 e 6 nas sementes).</li>
+<li><strong>taxa 0,03:</strong> 6 certas nas três sementes.</li>
+<li><strong>taxa 0,1:</strong> passou do teto, como na pílula 5c. Zero certas, e nas perguntas reservadas saíram coisas como “c c a c c c”.</li>
+</ul>
+
+<h2>Aprende menos, esquece menos</h2>
+<p class="story">O cozinheiro com post-its não consegue mudar o livro todo, só onde cabe um bilhete. Por isso ele muda menos as receitas, e as receitas que ele não tocou continuam como eram.</p>
+<p>A LoRA aprendeu menos: a multa nas respostas do treino ficou em 1,37, contra 0,24 do ajuste completo. Ela acerta as seis, mas com menos certeza. Dá para ver isso em chance: a multa é −ln(chance), então a chance típica do byte certo é e elevado a menos a multa. Com 0,24, dá cerca de 79%; com 1,37, cerca de 25%. Para acertar a resposta, basta o byte certo ser o mais provável entre 256, e 25% costuma bastar. A LoRA acerta, mas com folga menor. E esqueceu menos: a prosa ficou em 3,69, não em 4,26.</p>
+<p>Uma comparação justa (pílula 10d) pergunta: e se o ajuste completo andasse menos? Com taxa 0,001, ele esqueceu menos (prosa 3,58), mas acertou só 2 de 6. No mesmo número de acertos, seis, a LoRA esqueceu menos. Um estudo de 2024 com modelos grandes achou o mesmo padrão, e o título já resume: “LoRA aprende menos e esquece menos”.</p>
+<p>E as perguntas reservadas? A LoRA também erra: responde “Em casa.” ou “Beto.”, respostas do treino. Com seis exemplos, nenhum método aprende a ler o texto e responder. O que muda entre eles é o quanto do português sobrevive.</p>
+
+<h2>Fundir: tirar os post-its de volta para o livro</h2>
+<p>Depois do treino, dá para calcular W + B·A uma vez e guardar o resultado como uma matriz comum. Isso se chama <dfn>fundir</dfn> (<em>merge</em>): o modelo fundido tem o mesmo tamanho e a mesma velocidade do original, sem o custo de calcular B·A a cada byte. E quem quiser várias adaptações guarda um modelo base e vários pares B, A pequenos, um para cada tarefa, como vários conjuntos de post-its para o mesmo livro.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> A LoRA congela cada W e treina só B·A, de posto r: no mini-GPT, r × 1.024 números, contra 43.648 do ajuste completo. B começa em zero, então o treino parte do modelo original. Com r = 8, a LoRA acertou 6 de 6 respostas como o ajuste completo, e a prosa subiu para 3,69 em vez de 4,26: aprende menos e esquece menos. No fim, W + B·A pode ser fundido numa matriz só.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Uma matriz recebe 32 números e devolve 128. Quantos números treináveis a LoRA de posto 2 tem nela?</p>
+<ol type="A"><li>4.096: a matriz inteira, 32 × 128</li><li>256: só a matriz B, 128 × 2</li><li>320: A e B somadas, 64 + 256</li></ol>
+<details><summary>Conferir</summary><p>C. A tem 2 × 32 = 64 números e B tem 128 × 2 = 256. Juntas, 320.</p></details></li>
+<li><p>Por que B começa toda em zero?</p>
+<ol type="A"><li>Para o modelo começar igual ao original</li><li>Para o treino gastar menos memória</li><li>Para a correção ter posto zero no fim</li></ol>
+<details><summary>Conferir</summary><p>A. Com B = 0, a correção B·A é zero, e o treino parte do modelo que já sabe português.</p></details></li>
+<li><p>Com taxa 0,001, o ajuste completo teve prosa 3,58 e 2 de 6 certas. A LoRA r = 8 teve prosa 3,69 e 6 de 6. Qual frase a tabela sustenta?</p>
+<ol type="A"><li>A LoRA sempre esquece menos</li><li>Com os mesmos acertos, a LoRA esqueceu menos</li><li>O ajuste completo é inútil com taxa baixa</li></ol>
+<details><summary>Conferir</summary><p>B. Para comparar esquecimento, compare receitas que aprenderam o mesmo: com 6 de 6, a LoRA ficou em 3,69 e o ajuste completo em 4,26.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 12</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/17">PR #17</a>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>Em <code>experiments/0012-sft-lora/run.py</code>, a função <code>exemplo</code> monta os bytes de “P: … R: …” e a máscara. <code>pedido</code> são os bytes de “P: …\nR: ”, a pergunta com as marcas, e <code>alvo</code> são os bytes da resposta. Confira que ela põe <code>len(pedido) - 1</code> zeros: por que menos um? (Dica: a máscara se alinha aos bytes previstos, que começam no segundo.)</li>
+<li>Em <code>multa</code>, o argumento <code>so_resposta</code> escolhe entre a máscara e um peso 1 em tudo. O teste <code>test_mascara_so_na_resposta</code> confere a máscara.</li>
+<li>Em <code>llm_lab/lora.py</code>, <code>LoRALinear</code> congela a camada original (<code>base</code>), cria <code>A</code> sorteada e <code>B</code> em zero, e soma <code>x @ A.T @ B.T</code> à saída, vezes <code>escala</code>, que aqui vale 1. O <code>@</code> é a multiplicação de matrizes e o <code>.T</code> deita a matriz de lado: é a conta da seção “Uma conta à mão”, primeiro A·x, depois B vezes o resultado. <code>fundir</code> devolve uma camada comum com W + B·A.</li>
+<li>Em <code>evidencia.json</code>, procure <code>respostas_reservado</code>. Escreva uma frase que esses números sustentam e uma que você recusaria.</li>
+</ol>
+<details><summary>Resposta</summary><p>Por que menos um: o primeiro byte não é previsto, então a máscara tem um número a menos que a pergunta. Sustentada: “com seis exemplos, os dois métodos repetem respostas do treino nas perguntas reservadas”. Recusada: “o modelo aprendeu a responder perguntas sobre os textos”.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=UVX7SYGCKkA">Stanford CS224N (2024) · Lecture 12: Efficient Training</a>: ajuste eficiente de parâmetros a partir de 34:59 e LoRA a partir de 43:01.</li>
+</ul>
+<details><summary>Leitura original</summary>
+<p><a href="https://arxiv.org/abs/2106.09685">Hu et al. · LoRA: Low-Rank Adaptation of Large Language Models</a>: o artigo que propôs a LoRA, com B começando em zero.</p>
+<p><a href="https://arxiv.org/abs/2405.09673">Biderman et al. · LoRA Learns Less and Forgets Less</a>: em código e matemática, a LoRA rende menos que o ajuste completo e preserva mais o que o modelo sabia antes.</p>
+</details>
+<p><a href="0012-sft.html">Anterior: 12a</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>
