@@ -31,6 +31,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0010d | [Uma comparação justa de otimizadores](lessons/0010d-comparacao-justa.html) | Cada otimizador na sua melhor taxa, 3 seeds, 36 e 72 passos: o Muon ganha por pouco e depois empata. |
 | 0011a | [O modelo vira o que ele lê](lessons/0011-portugues-e-codigo.html) | Continuar o treino com só prosa ou só código, com o mesmo orçamento, e medir a multa na prosa e a forma do Python. |
 | 0011b | [Parecer Python não é acertar](lessons/0011b-parecer-nao-e-acertar.html) | Forma não é comportamento; pass@1 só com execução isolada; guardar o teste para o fim. Laboratório opcional com as misturas. |
+| 0012a | [Ensinar a responder: o ajuste supervisionado](lessons/0012-sft.html) | Pré-treino × SFT; formato P:/R:; máscara de resposta (6 de 6 contra 3 de 6); decorar respostas; esquecimento. |
+| 0012b | [LoRA: uma correção pequena por cima](lessons/0012b-lora.html) | W congelada + B·A de posto r; B começa em zero; r × 1.024 parâmetros; aprende menos e esquece menos; fundir. |
 
 **Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
 
@@ -44,7 +46,6 @@ Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo
 
 | Lição | Conceito | Grupo |
 |---|---|---|
-| 0012 | SFT e LoRA | pós-treino |
 | 0013 | Preferências: RLHF (conceito) e DPO | pós-treino |
 | 0014 | GRPO com recompensa verificável | pós-treino |
 | 0015 | Otimizar o contexto sem mexer nos pesos: GEPA e DSPy | contexto |

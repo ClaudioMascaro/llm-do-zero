@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12a · Teaching it to answer: supervised fine-tuning</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0012-sft.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 12 · part 1 of 2 · 11 min</p>
+<h1>Teaching it to answer: supervised fine-tuning</h1>
+
+<p class="story">A new employee joins a company. She has read a lot in her life and writes well, but she doesn’t know how the company answers its customers. On her first day, her manager hands her a folder of examples: a customer’s question and, under it, the answer the company gave. She studies the answers, not the questions: the questions come from customers; her job is to answer. After studying the folder, she answers the company’s way. That is supervised fine-tuning.</p>
+
+<h2>The idea in one sentence</h2>
+<p><dfn>Supervised fine-tuning</dfn> (<em>SFT</em>) keeps training an already trained model on question-and-answer examples, and the penalty counts <strong>only the bytes of the answer</strong>.</p>
+
+<h2>Where we start</h2>
+<p>The chapter 10 mini-GPT was trained on running text. That first training is called <dfn>pretraining</dfn>: it teaches the model to continue text like the text it saw. But continuing text isn’t answering questions. If you write “Quem leva a cesta?” (“Who carries the basket?”), it continues with anything that looks like text.</p>
+<p>In lesson 11a, you saw that further training pulls the model toward what it reads. SFT uses that on purpose: the model now reads many question-and-answer examples, and gets pulled toward answering.</p>
+
+<h2>The format</h2>
+<p>Each example becomes a text with one marker for the question and another for the answer. The markers are P, for <em>pergunta</em> (question), and R, for <em>resposta</em> (answer), because the model reads Portuguese:</p>
+<pre>P: Quem leva a cesta?
+R: Lia.</pre>
+<p>The lab has six training examples, all about the chapter 10 texts (“Lia leva a cesta de casa”, Lia carries the basket from home; “Beto seca a porta”, Beto dries the door…), and two held-out examples that the model never sees in training.</p>
+
+<h2>The penalty only on the answer</h2>
+<p>Count the bytes of one example. “P: Quem leva a cesta?”, the line break and “R: ” add up to 25 bytes. The answer, “Lia.” with its line break, has 5. That’s 30 bytes, and the model tries to predict 29 of them (the first has nothing before it). Of those 29, 24 belong to the question and only 5 to the answer. If the penalty counted all of them, more than 80% of it would be about the question, and the model would spend its effort learning to imitate the customer.</p>
+<p>That’s why we use a <dfn>response mask</dfn>: a list of 0s and 1s, one number for each byte to predict. For the example above, that’s 24 zeros followed by 5 ones.</p>
+<p>Look at the line up close. The model reads the 1st byte and guesses the 2nd; reads the first two and guesses the 3rd; and so on. That’s 29 guesses. From the 1st to the 24th, the guessed byte still belongs to the question: mask 0, no penalty. From the 25th to the 29th, the guessed bytes are “L”, “i”, “a”, “.” and the line break: mask 1, penalized. That’s why the mask has one number fewer than the bytes: the first byte is never guessed. Each byte’s penalty is multiplied by the mask: the question goes in as context, but nobody grades it. Saying it again: the model reads the question and is corrected only on the answer, like the new employee.</p>
+<p>With numbers. The lab fine-tunes all 43,648 parameters of the mini-GPT for 60 steps, with AdamW and a learning rate of 0.002; each step uses all six examples. Then it measures the penalty on the answers only, and asks the model to answer each training question, byte by byte, always taking the most likely byte:</p>
+<table><thead><tr><th>During training, the penalty counted</th><th>Penalty on the answers, afterward</th><th>Correct answers (out of 6)</th></tr></thead><tbody>
+<tr><td>only the answer</td><td>0.24</td><td>6</td></tr>
+<tr><td>every byte</td><td>0.76</td><td>3</td></tr>
+</tbody></table>
+<p>Same model, same examples, same steps. The only difference is where the grading goes. With the mask, all of the training effort goes to what matters.</p>
+<p>An honest detail: without the mask, the prose got less worse (3.82 versus 4.26). That makes sense: part of the effort went into imitating questions, which look like prose. But the model didn’t learn to answer: 3 out of 6. Keep this in mind for lesson 12b, because learning less tends to come with forgetting less.</p>
+
+<h2>What the model really learned</h2>
+<p class="story">A student memorizes the answers to a problem set. On the exam, a new question shows up, and he writes the answer to a problem he memorized, because it was the one he knew how to write.</p>
+<p>Go back to the new employee. If the folder had only six examples, she would learn the company’s format and six ready-made answers, and nothing else. Faced with a new customer, she would copy the answer that looks most like the question.</p>
+<p>The mini-GPT did exactly that. It gets both held-out examples wrong: for “Onde a feira abre?” (“Where does the market open?”, whose right answer would be “Na praça.”, in the square), it answers “Em casa.” (at home), which is the answer to another training example. With six examples and about 43,000 parameters, SFT taught the format and a list of answers, not how to read the texts and answer.</p>
+<p>And the price? The penalty on the chapter 10 prose went up from 2.93 to 4.26: the model forgot part of its Portuguese prose. That’s the forgetting from lesson 11a. Real models do SFT with tens of thousands of varied examples and mix in pretraining text to forget less. Lesson 12b shows another way to forget less.</p>
+
+<div class="recap"><strong>To sum up again.</strong> Pretraining teaches the model to continue text; SFT keeps training it on question-and-answer examples to teach it to answer. The response mask makes the penalty count only the bytes of the answer: with it, 6 out of 6 correct answers; without it, in the same training, 3 out of 6. With six examples, the model memorized answers and got the new questions wrong, and the prose got worse, from 2.93 to 4.26.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>In the example “P: Quem seca a porta?\nR: Beto.\n”, which bytes does the mask grade?</p>
+<ol type="A"><li>Only “Beto.” and the line break</li><li>All of them, question and answer</li><li>Only the bytes of the question</li></ol>
+<details><summary>Check</summary><p>A. The question is context; the grading goes only to the answer.</p></details></li>
+<li><p>The model answers “Em casa.” to a new question about the market. What does that show?</p>
+<ol type="A"><li>That it understood the market text</li><li>That it memorized training answers</li><li>That the mask was turned off</li></ol>
+<details><summary>Check</summary><p>B. “Em casa.” is the answer to another training example; the model repeated what it knew how to write.</p></details></li>
+<li><p>After SFT, the penalty on prose went up from 2.93 to 4.26. What is that called?</p>
+<ol type="A"><li>Mask</li><li>Pretraining</li><li>Forgetting</li></ol>
+<details><summary>Check</summary><p>C. Further training on another kind of text pulled the model away from prose (lesson 11a).</p></details></li>
+</ol>
+
+<p>The code for both lessons of this chapter is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/17">PR #17</a>; the review guide is at the end of lesson 12b.</p>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=Dfu7vC9jo4w">Stanford CS336 (2025) · Lecture 15: Alignment, SFT/RLHF</a>, up to 32:26: what data to use for SFT and what goes wrong, forgetting included.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/2203.02155">Ouyang et al. · Training language models to follow instructions with human feedback</a>: the InstructGPT paper; its first step is SFT on answers written by people.</p></details>
+<p><a href="0011b-parecer-nao-e-acertar.html">Previous: 11b</a> · <a href="0012b-lora.html">Next: 12b · LoRA, a small correction</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

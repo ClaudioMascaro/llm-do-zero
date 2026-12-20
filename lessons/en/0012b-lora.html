@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12b · LoRA: a small correction on top</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0012b-lora.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 12 · part 2 of 2 · 13 min</p>
+<h1>LoRA: a small correction on top</h1>
+
+<p class="story">A library owns a valuable cookbook. A cook wants to adapt the recipes to his own kitchen. He could rewrite the whole book in pen, but then the original is lost, and every cook would need a copy of their own. Instead, he sticks sticky notes on the pages: “use half the salt”, “bake 10 more minutes”. The book stays intact, the notes are few and light, and anyone who wants the original just peels them off. LoRA is exactly that: sticky notes on a neural network.</p>
+
+<h2>The idea in one sentence</h2>
+<p><dfn>LoRA</dfn> (<em>Low-Rank Adaptation</em>) <strong>freezes</strong> each matrix W of the model and trains only a small correction, B·A, that is added to it: the layer now computes (W + B·A)·x.</p>
+<p>In words: the layer’s output is the old output plus a small note. You’ll see in a moment how big A and B are.</p>
+
+<h2>Where we start</h2>
+<p>In lesson 12a, SFT adjusted all 43,648 parameters of the mini-GPT. It worked: 6 out of 6 correct answers. But the penalty on prose went up from 2.93 to 4.26. The model forgot Portuguese to learn six answers. With large models there is a second problem: adjusting everything means storing a whole copy of the model for each task, plus an optimizer with memory for every parameter.</p>
+
+<h2>Why B·A is small</h2>
+<p>Take the <code>qkv</code> matrix of one mini-GPT block: it takes in 32 numbers and gives back 96, so it holds 96 × 32 = 3,072 numbers. Full fine-tuning moves all 3,072.</p>
+<p>LoRA writes the correction as the product of two thin matrices: A has r rows and 32 columns, B has 96 rows and r columns. The number r is the <dfn>rank</dfn>. With r = 2, A has 64 numbers and B has 192: that’s 256 numbers to train, instead of 3,072. And the product B·A still has the 96 × 32 shape, so it can be added to W.</p>
+<p>Saying it again: a full correction would have 3,072 free numbers; LoRA only allows corrections that fit in “r directions,” and that’s why it needs just r × (32 + 96) numbers.</p>
+<p>The lab puts LoRA on the 4 matrices of each of the 2 blocks. Adding it all up, that’s r × 1,024 trainable numbers:</p>
+<table><thead><tr><th>Fine-tuning</th><th>Trainable parameters</th></tr></thead><tbody>
+<tr><td>full</td><td>43,648</td></tr>
+<tr><td>LoRA r = 8</td><td>8,192</td></tr>
+<tr><td>LoRA r = 2</td><td>2,048</td></tr>
+</tbody></table>
+<p>Everything else stays frozen: the embeddings, the LayerNorms and the output layer. Only A and B change.</p>
+
+<h2>Working it out by hand</h2>
+<p>A small layer: x = [1, 2] goes in, a vector of 2 numbers comes out. Rank r = 1. Pick A = [1, 1] (1 row, 2 columns) and B = [2, 0] standing up (2 rows, 1 column).</p>
+<ul>
+<li><strong>First A:</strong> A·x = 1·1 + 1·2 = 3. A squeezes the input into a single number, because r = 1.</li>
+<li><strong>Then B:</strong> B·3 = [6, 0]. B spreads that number back out to the 2 outputs.</li>
+<li><strong>The whole correction:</strong> B·A = [[2, 2], [0, 0]], and (B·A)·x = [2 + 4, 0] = [6, 0]. Same result.</li>
+</ul>
+<p>The layer returns W·x + [6, 0]. The original W didn’t change; the correction came on top, like the sticky note.</p>
+<p>Notice that both rows of B·A are multiples of the same row, [1, 1]. That’s what “rank 1” means: the correction can only push in one direction. With rank 8, it has 8 directions.</p>
+
+<h2>Starting without changing anything</h2>
+<p>A starts with small random numbers, and B starts as <strong>all zeros</strong>. So on the first step, B·A = 0 and the model is exactly the chapter 10 model: zero out of 6 correct answers, prose at 2.93. Training starts from the model that already knows Portuguese and gradually pushes B away from zero. If B also started random, the very first step would damage the model with a random correction.</p>
+
+<h2>The result</h2>
+<p>Same 6 examples, same response mask, 60 steps, three seeds (41, 42 and 43). The seed only changes the random draw of A: full fine-tuning draws nothing at random, so it gave the same result on all three. The numbers in the table are medians.</p>
+<table><thead><tr><th>Recipe</th><th>Trainable</th><th>Correct (out of 6)</th><th>Penalty on prose</th></tr></thead><tbody>
+<tr><td>chapter 10 model</td><td>0</td><td>0</td><td>2.93</td></tr>
+<tr><td>full, learning rate 0.002</td><td>43,648</td><td>6</td><td>4.26</td></tr>
+<tr><td>LoRA r = 8, learning rate 0.03</td><td>8,192</td><td>6</td><td>3.69</td></tr>
+<tr><td>LoRA r = 2, learning rate 0.03</td><td>2,048</td><td>3</td><td>3.59</td></tr>
+</tbody></table>
+<p>Read the table slowly. With r = 8, LoRA got all six answers right on all three seeds, like full fine-tuning, and the prose went up less: 3.69 versus 4.26. With r = 2, there was little room left: the three seeds got 4, 3 and 2 right. And r = 2 forgot even less: prose at 3.59. Less room, less learning, less forgetting.</p>
+<p>The learning rate is different too. With so few numbers to move, LoRA can handle a higher learning rate. With r = 8:</p>
+<ul>
+<li><strong>learning rate 0.01:</strong> a median of 6 correct (4, 6 and 6 across the seeds).</li>
+<li><strong>learning rate 0.03:</strong> 6 correct on all three seeds.</li>
+<li><strong>learning rate 0.1:</strong> past the ceiling, as in lesson 5c. Zero correct, and on the held-out questions it produced things like “c c a c c c”.</li>
+</ul>
+
+<h2>Learns less, forgets less</h2>
+<p class="story">The cook with sticky notes can’t change the whole book, only where a note fits. So he changes the recipes less, and the recipes he didn’t touch stay as they were.</p>
+<p>LoRA learned less: the penalty on the training answers stayed at 1.37, versus 0.24 for full fine-tuning. It gets all six right, but with less confidence. You can see it as a probability: the penalty is −ln(probability), so the typical probability of the right byte is e to the minus penalty. At 0.24, that’s about 79%; at 1.37, about 25%. To get the answer right, the right byte only has to be the most likely of 256, and 25% is usually enough. LoRA gets it right, with a thinner margin. And it forgot less: the prose ended at 3.69, not 4.26.</p>
+<p>A fair comparison (lesson 10d) asks: what if full fine-tuning moved less? At a learning rate of 0.001, it forgot less (prose 3.58), but got only 2 out of 6 right. At the same number of correct answers, six, LoRA forgot less. A 2024 study with large models found the same pattern, and its title says it all: “LoRA Learns Less and Forgets Less.”</p>
+<p>And the held-out questions? LoRA gets them wrong too: it answers “Em casa.” or “Beto.”, answers from training. With six examples, neither method learns to read the text and answer. What differs between them is how much of the Portuguese survives.</p>
+
+<h2>Merging: copying the sticky notes into the book</h2>
+<p>After training, you can compute W + B·A once and store the result as an ordinary matrix. That’s called <dfn>merging</dfn>: the merged model has the same size and speed as the original, without the cost of computing B·A for every byte. And anyone who wants several adaptations keeps one base model and several small B, A pairs, one per task, like several sets of sticky notes for the same book.</p>
+
+<div class="recap"><strong>To sum up again.</strong> LoRA freezes each W and trains only B·A, of rank r: in the mini-GPT, r × 1,024 numbers, versus 43,648 for full fine-tuning. B starts at zero, so training starts from the original model. With r = 8, LoRA got 6 out of 6 answers right like full fine-tuning, and the prose went up to 3.69 instead of 4.26: it learns less and forgets less. At the end, W + B·A can be merged into a single matrix.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>A matrix takes in 32 numbers and gives back 128. How many trainable numbers does a rank-2 LoRA have on it?</p>
+<ol type="A"><li>4,096: the whole matrix, 32 × 128</li><li>256: only matrix B, 128 × 2</li><li>320: A and B together, 64 + 256</li></ol>
+<details><summary>Check</summary><p>C. A has 2 × 32 = 64 numbers and B has 128 × 2 = 256. Together, 320.</p></details></li>
+<li><p>Why does B start as all zeros?</p>
+<ol type="A"><li>So the model starts identical to the original</li><li>So training uses less memory</li><li>So the correction ends up with rank zero</li></ol>
+<details><summary>Check</summary><p>A. With B = 0, the correction B·A is zero, and training starts from the model that already knows Portuguese.</p></details></li>
+<li><p>At a learning rate of 0.001, full fine-tuning had prose at 3.58 and 2 out of 6 correct. LoRA r = 8 had prose at 3.69 and 6 out of 6. Which sentence does the table support?</p>
+<ol type="A"><li>LoRA always forgets less</li><li>With the same correct answers, LoRA forgot less</li><li>Full fine-tuning is useless at a low learning rate</li></ol>
+<details><summary>Check</summary><p>B. To compare forgetting, compare recipes that learned the same thing: at 6 out of 6, LoRA ended at 3.69 and full fine-tuning at 4.26.</p></details></li>
+</ol>
+
+<h2>Review the chapter 12 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/17">PR #17</a>. You don’t need to write or run any code. The code names are in Portuguese; their meanings are given in parentheses.</p>
+<ol>
+<li>In <code>experiments/0012-sft-lora/run.py</code>, the function <code>exemplo</code> (example) builds the bytes of “P: … R: …” and the mask. <code>pedido</code> (request) is the bytes of “P: …\nR: ”, the question with its markers, and <code>alvo</code> (target) is the bytes of the answer. Check that it puts <code>len(pedido) - 1</code> zeros: why minus one? (Hint: the mask lines up with the predicted bytes, which start at the second one.)</li>
+<li>In <code>multa</code> (penalty), the argument <code>so_resposta</code> (answer only) chooses between the mask and a weight of 1 on everything. The test <code>test_mascara_so_na_resposta</code> (mask only on the answer) checks the mask.</li>
+<li>In <code>llm_lab/lora.py</code>, <code>LoRALinear</code> freezes the original layer (<code>base</code>), creates a random <code>A</code> and a zero <code>B</code>, and adds <code>x @ A.T @ B.T</code> to the output, times <code>escala</code> (scale), which is 1 here. The <code>@</code> is matrix multiplication and <code>.T</code> turns the matrix on its side: it’s the calculation from “Working it out by hand”, first A·x, then B times the result. <code>fundir</code> (merge) returns an ordinary layer holding W + B·A.</li>
+<li>In <code>evidencia.json</code> (evidence), look for <code>respostas_reservado</code> (held-out answers). Write one sentence those numbers support and one you would reject.</li>
+</ol>
+<details><summary>Answer</summary><p>Why minus one: the first byte isn’t predicted, so the mask has one number fewer than the prompt. Supported: “with six examples, both methods repeat training answers on the held-out questions.” Rejected: “the model learned to answer questions about the texts.”</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=UVX7SYGCKkA">Stanford CS224N (2024) · Lecture 12: Efficient Training</a>: parameter-efficient fine-tuning from 34:59 and LoRA from 43:01.</li>
+</ul>
+<details><summary>Primary source</summary>
+<p><a href="https://arxiv.org/abs/2106.09685">Hu et al. · LoRA: Low-Rank Adaptation of Large Language Models</a>: the paper that proposed LoRA, with B starting at zero.</p>
+<p><a href="https://arxiv.org/abs/2405.09673">Biderman et al. · LoRA Learns Less and Forgets Less</a>: on coding and math tasks, LoRA underperforms full fine-tuning but better preserves what the model knew before.</p>
+</details>
+<p><a href="0012-sft.html">Previous: 12a</a> · <a href="../../ROADMAP.md">Roadmap</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

@@ -76,5 +76,11 @@
 <dt><strong>Syntax checker</strong> · <em lang="pt-BR">Verificador de sintaxe</em> · ch. 11b</dt><dd>A program that says whether a text is well-formed code, without running it; it checks the shape, not the behavior.</dd>
 <dt><strong>pass@1</strong> · <em lang="pt-BR">pass@1</em> · ch. 11b</dt><dd>The fraction of requests where the first answer passes every test case; it can only be measured by running the code in a sandbox.</dd>
 <dt><strong>Sandbox</strong> · <em lang="pt-BR">Caixa isolada (sandbox)</em> · ch. 11b</dt><dd>An environment with no network, no passwords and no access to the machine&#x27;s files, with a time limit, for running unknown code.</dd>
+<dt><strong>Pretraining</strong> · <em lang="pt-BR">Pré-treino</em> · ch. 12a</dt><dd>The first training, on running text: it teaches the model to continue text like the text it saw.</dd>
+<dt><strong>Supervised fine-tuning (SFT)</strong> · <em lang="pt-BR">Ajuste supervisionado (SFT)</em> · ch. 12a</dt><dd>Continuing to train an already trained model on question-and-answer examples, to teach it to answer.</dd>
+<dt><strong>Response mask</strong> · <em lang="pt-BR">Máscara de resposta</em> · ch. 12a</dt><dd>A list of 0s and 1s, one per predicted byte, with 1 only on the answer: the penalty grades the answer and treats the question as context.</dd>
+<dt><strong>LoRA (Low-Rank Adaptation)</strong> · <em lang="pt-BR">LoRA</em> · ch. 12b</dt><dd>Freezes each matrix W and trains only a small correction B·A added to it; B starts at zero.</dd>
+<dt><strong>Rank</strong> · <em lang="pt-BR">Posto</em> · ch. 12b</dt><dd>How many independent directions a matrix can move; in LoRA, the r that sets the size of A (r × input) and B (output × r).</dd>
+<dt><strong>Merging</strong> · <em lang="pt-BR">Fundir</em> · ch. 12b</dt><dd>Computing W + B·A once and storing it as an ordinary matrix, with no extra cost when using the model.</dd>
 </dl>
 <p><a href="../../lessons/en/0001-proximo-token.html">Chapter 1</a> · <a href="../../ROADMAP.md">Roadmap</a></p></main></html>

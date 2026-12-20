@@ -76,5 +76,11 @@
 <dt><strong>Verificador de sintaxe</strong> · <em lang="en">Syntax checker</em> · cap. 11b</dt><dd>Programa que diz se um texto é código bem escrito, sem rodá-lo; confere a forma, não o comportamento.</dd>
 <dt><strong>pass@1</strong> · <em lang="en">pass@1</em> · cap. 11b</dt><dd>Fração de pedidos em que a primeira resposta passa em todos os casos de teste; só se mede rodando o código numa caixa isolada.</dd>
 <dt><strong>Caixa isolada (sandbox)</strong> · <em lang="en">Sandbox</em> · cap. 11b</dt><dd>Ambiente sem rede, senhas nem acesso aos arquivos da máquina, com limite de tempo, para rodar código desconhecido.</dd>
+<dt><strong>Pré-treino</strong> · <em lang="en">Pretraining</em> · cap. 12a</dt><dd>O primeiro treino, em texto corrido: ensina o modelo a continuar textos parecidos com os que viu.</dd>
+<dt><strong>Ajuste supervisionado (SFT)</strong> · <em lang="en">Supervised fine-tuning (SFT)</em> · cap. 12a</dt><dd>Continuar o treino de um modelo já treinado com exemplos de pergunta e resposta, para ensiná-lo a responder.</dd>
+<dt><strong>Máscara de resposta</strong> · <em lang="en">Response mask</em> · cap. 12a</dt><dd>Lista de 0 e 1, um por byte previsto, com 1 só na resposta: a multa cobra a resposta e trata a pergunta como contexto.</dd>
+<dt><strong>LoRA</strong> · <em lang="en">LoRA (Low-Rank Adaptation)</em> · cap. 12b</dt><dd>Congela cada matriz W e treina só uma correção pequena B·A somada a ela; B começa em zero.</dd>
+<dt><strong>Posto</strong> · <em lang="en">Rank</em> · cap. 12b</dt><dd>Quantas direções independentes uma matriz consegue mover; na LoRA, o r que define o tamanho de A (r × entrada) e de B (saída × r).</dd>
+<dt><strong>Fundir</strong> · <em lang="en">Merging</em> · cap. 12b</dt><dd>Calcular W + B·A uma vez e guardar como matriz comum, sem custo extra na hora de usar o modelo.</dd>
 </dl>
 <p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../ROADMAP.md">Trilha</a></p></main></html>

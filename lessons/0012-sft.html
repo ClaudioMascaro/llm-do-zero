@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12a · Ensinar a responder: o ajuste supervisionado</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0012-sft.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 12 · pílula 1 de 2 · 11 min</p>
+<h1>Ensinar a responder: o ajuste supervisionado</h1>
+
+<p class="story">Uma pessoa nova chega a uma empresa. Ela já leu muita coisa na vida e escreve bem, mas não sabe como a empresa responde aos clientes. No primeiro dia, a chefe entrega uma pasta com exemplos: a pergunta de um cliente e, embaixo, a resposta que a empresa deu. A pessoa estuda as respostas, não as perguntas: as perguntas vêm dos clientes; o trabalho dela é responder. Depois de estudar a pasta, ela responde no formato da casa. Isso é o ajuste supervisionado.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O <dfn>ajuste supervisionado</dfn> (<em>SFT</em>, de <em>supervised fine-tuning</em>) continua o treino de um modelo já treinado com exemplos de pergunta e resposta, e a multa conta <strong>só nos bytes da resposta</strong>.</p>
+
+<h2>De onde partimos</h2>
+<p>O mini-GPT do capítulo 10 foi treinado em textos corridos. Esse primeiro treino se chama <dfn>pré-treino</dfn>: ele ensina a continuar textos parecidos com os que viu. Mas continuar texto não é responder perguntas. Se você escreve “Quem leva a cesta?”, ele continua com qualquer coisa que pareça texto.</p>
+<p>Na pílula 11a, você viu que continuar o treino puxa o modelo para o que ele lê. O SFT usa isso de propósito: o modelo passa a ler muitos exemplos de pergunta e resposta, e é puxado para responder.</p>
+
+<h2>O formato</h2>
+<p>Cada exemplo vira um texto com uma marca para a pergunta e outra para a resposta:</p>
+<pre>P: Quem leva a cesta?
+R: Lia.</pre>
+<p>O laboratório tem seis exemplos de treino, todos sobre os textos do capítulo 10 (“Lia leva a cesta de casa”, “Beto seca a porta”…), e dois exemplos reservados, que o modelo nunca vê no treino.</p>
+
+<h2>A multa só na resposta</h2>
+<p>Conte os bytes de um exemplo. “P: Quem leva a cesta?”, a quebra de linha e “R: ” somam 25 bytes. A resposta, “Lia.” com a quebra de linha, tem 5. São 30 bytes, e o modelo tenta prever 29 deles (o primeiro não tem nada antes). Desses 29, 24 são da pergunta e só 5 da resposta. Se a multa contasse todos, mais de 80% da cobrança seria sobre a pergunta, e o modelo gastaria o esforço aprendendo a imitar o cliente.</p>
+<p>Por isso usamos uma <dfn>máscara de resposta</dfn>: uma lista de 0 e 1, um número para cada byte a prever. Para o exemplo acima, são 24 zeros seguidos de 5 uns.</p>
+<p>Veja a fila de perto. O modelo lê o 1º byte e chuta o 2º; lê os dois primeiros e chuta o 3º; e assim por diante. São 29 chutes. Do 1º ao 24º, o byte chutado ainda é da pergunta: máscara 0, sem multa. Do 25º ao 29º, os bytes chutados são “L”, “i”, “a”, “.” e a quebra de linha: máscara 1, com multa. É por isso que a máscara tem um número a menos que os bytes: o primeiro byte nunca é chutado. A multa de cada byte é multiplicada pela máscara: a pergunta entra como contexto, mas não é cobrada. Dizendo de novo: o modelo lê a pergunta e é corrigido só na resposta, como a pessoa nova da empresa.</p>
+<p>Com números. O laboratório ajusta todos os 43.648 parâmetros do mini-GPT por 60 passos, com AdamW e taxa 0,002; cada passo usa os seis exemplos. Depois mede a multa só nas respostas e pede ao modelo que responda cada pergunta do treino, byte a byte, sempre pegando o byte mais provável:</p>
+<table><thead><tr><th>No treino, a multa contou</th><th>Multa nas respostas, depois</th><th>Respostas certas (de 6)</th></tr></thead><tbody>
+<tr><td>só a resposta</td><td>0,24</td><td>6</td></tr>
+<tr><td>todos os bytes</td><td>0,76</td><td>3</td></tr>
+</tbody></table>
+<p>Mesmo modelo, mesmos exemplos, mesmos passos. A única diferença é para onde vai a cobrança. Com a máscara, o esforço do treino vai todo para o que importa.</p>
+<p>Um detalhe honesto: sem máscara, a prosa piorou menos (3,82 contra 4,26). Faz sentido: parte do esforço foi para imitar perguntas, que se parecem com prosa. Mas o modelo não aprendeu a responder: 3 de 6. Guarde isso para a pílula 12b, porque aprender menos costuma vir junto com esquecer menos.</p>
+
+<h2>O que o modelo aprendeu de verdade</h2>
+<p class="story">Um aluno decora as respostas de uma lista de exercícios. Na prova, cai uma pergunta nova, e ele escreve a resposta de um exercício que decorou, porque era a que sabia escrever.</p>
+<p>Volte à pessoa nova da empresa. Se a pasta tivesse só seis exemplos, ela aprenderia o formato da casa e seis respostas prontas, e nada mais. Diante de um cliente novo, copiaria a resposta que mais se parece com a pergunta.</p>
+<p>O mini-GPT fez exatamente isso. Nos dois exemplos reservados, ele erra: para “Onde a feira abre?” (a resposta certa seria “Na praça.”), responde “Em casa.”, que é a resposta de outro exemplo do treino. Com seis exemplos e 43 mil parâmetros, o SFT ensinou o formato e uma lista de respostas, não a ler os textos e responder.</p>
+<p>E o preço? A multa na prosa do capítulo 10 subiu de 2,93 para 4,26: o modelo esqueceu parte do português corrido. É o esquecimento da pílula 11a. Modelos de verdade fazem SFT com dezenas de milhares de exemplos variados e misturam textos do pré-treino para esquecer menos. A pílula 12b mostra outro jeito de esquecer menos.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O pré-treino ensina a continuar textos; o SFT continua o treino com exemplos de pergunta e resposta para ensinar a responder. A máscara faz a multa contar só nos bytes da resposta: com ela, 6 de 6 respostas certas; sem ela, no mesmo treino, 3 de 6. Com seis exemplos, o modelo decorou respostas e errou as perguntas novas, e a prosa piorou de 2,93 para 4,26.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>No exemplo “P: Quem seca a porta?\nR: Beto.\n”, quais bytes a máscara cobra?</p>
+<ol type="A"><li>Só “Beto.” e a quebra de linha</li><li>Todos, da pergunta e da resposta</li><li>Só os bytes da pergunta</li></ol>
+<details><summary>Conferir</summary><p>A. A pergunta é contexto; a cobrança vai só para a resposta.</p></details></li>
+<li><p>O modelo responde “Em casa.” para uma pergunta nova sobre a feira. O que isso indica?</p>
+<ol type="A"><li>Que ele entendeu o texto da feira</li><li>Que ele decorou respostas do treino</li><li>Que a máscara estava desligada</li></ol>
+<details><summary>Conferir</summary><p>B. “Em casa.” é a resposta de outro exemplo do treino; o modelo repetiu o que sabia escrever.</p></details></li>
+<li><p>Depois do SFT, a multa na prosa subiu de 2,93 para 4,26. Que nome isso tem?</p>
+<ol type="A"><li>Máscara</li><li>Pré-treino</li><li>Esquecimento</li></ol>
+<details><summary>Conferir</summary><p>C. Continuar o treino com outro tipo de texto puxou o modelo para longe da prosa (pílula 11a).</p></details></li>
+</ol>
+
+<p>O código das duas pílulas deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/17">PR #17</a>; o roteiro de revisão fica no fim da pílula 12b.</p>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=Dfu7vC9jo4w">Stanford CS336 (2025) · Lecture 15: Alignment, SFT/RLHF</a>, até 32:26: que dados usar no SFT e o que dá errado, inclusive o esquecimento.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/2203.02155">Ouyang et al. · Training language models to follow instructions with human feedback</a>: o artigo do InstructGPT; o primeiro passo dele é um SFT com respostas escritas por pessoas.</p></details>
+<p><a href="0011b-parecer-nao-e-acertar.html">Anterior: 11b</a> · <a href="0012b-lora.html">Próximo: 12b · LoRA, uma correção pequena</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>
