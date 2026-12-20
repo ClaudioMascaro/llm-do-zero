@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5c · Down a long valley</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0005c-descer-o-vale.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 5 · part 3 of 4 · 11 min</p>
+<h1>Down a long valley</h1>
+
+<p class="story">Remember the foggy hill from lesson 4a? Now the terrain is different: a long, narrow valley, like a canyon. The walls on either side are very steep; the floor, which slopes down to the lowest point far ahead, is almost flat. You’re still blindfolded and can only feel the slope under your feet. The wall pulls hard to the side; the floor pulls gently forward. If you just follow the slope, you spend the whole day bouncing from one wall to the other and barely move forward.</p>
+
+<h2>The idea in one sentence</h2>
+<p>When one direction is much steeper than another, the gradient step that suits one doesn’t suit the other; the <strong>learning rate ceiling</strong> comes from the steep direction, and <strong>momentum</strong> helps move along the flat direction without going over the ceiling.</p>
+
+<h2>The valley in numbers</h2>
+<p>To see the problem, we use a made-up penalty with just two weights, w1 and w2:</p>
+<pre>penalty = ½ × (1 × w1² + 100 × w2²)</pre>
+<p>The w1 direction is the floor: curvature 1, almost flat. The w2 direction is the wall: curvature 100, a hundred times steeper. The bottom of the valley is w = [0, 0], with penalty 0. The gradient is [1 × w1, 100 × w2]: the slope in each direction.</p>
+<p>Why a made-up valley? Because it fits on paper. A real model has millions of directions, and some are much steeper than others, exactly like here. Saying it again: the long valley is every training run’s problem, in miniature.</p>
+
+<h2>One gradient step, by hand</h2>
+<p>Starting from w = [1, 1], the gradient is [1, 100]. With learning rate 0.01, the step from lesson 4a gives:</p>
+<pre>w1: 1 − 0.01 × 1   = 0.99
+w2: 1 − 0.01 × 100 = 0</pre>
+<p>On the wall, a single step reached the bottom. On the floor, it moved 1%. To move along the floor, the learning rate would have to be much bigger. So why not raise it?</p>
+
+<h2>The learning rate ceiling</h2>
+<p>Look at the math on the wall: new w2 = w2 − rate × 100 × w2 = (1 − rate × 100) × w2. The step just multiplies w2 by a number. It’s the same in every direction: a step multiplies the distance to the bottom by (1 − rate × curvature). That number decides everything:</p>
+<ul>
+<li><strong>Between 0 and 1:</strong> the distance shrinks, always on the same side.</li>
+<li><strong>Between −1 and 0:</strong> the step jumps to the other side of the bottom, but lands closer. It still works.</li>
+<li><strong>Below −1:</strong> it jumps to the other side and ends up <strong>farther</strong> than before. Farther with every step. Training blows up.</li>
+</ul>
+<p>On the wall, the curvature is 100. The number drops below −1 when the rate goes above 2 / 100 = 0.02. That’s the ceiling. Here’s what happens over 100 steps, starting from [1, 1]:</p>
+<table><thead><tr><th>Rate</th><th>On the wall (curvature 100)</th><th>On the floor (curvature 1)</th><th>Final penalty</th></tr></thead><tbody>
+<tr><td>0.019</td><td>× −0.9: bounces and shrinks</td><td>× 0.981</td><td>≈ 0.011</td></tr>
+<tr><td>0.02</td><td>× −1: bounces forever</td><td>× 0.98</td><td>≈ 50</td></tr>
+<tr><td>0.021</td><td>× −1.1: blows up</td><td>× 0.979</td><td>≈ 9,500,000,000</td></tr>
+</tbody></table>
+<p>With 0.019, the distance along the floor only shrinks to 0.981<sup>100</sup> ≈ 0.15 of what it was: still a long way to go. The wall prevents a bigger rate, and the floor is slow. Saying it again: the steepest direction sets the step size, and the flattest one pays the price.</p>
+<p>This explains something you’ll see in every real training run: if the learning rate is too big, the penalty doesn’t just fall slowly; it <strong>blows up</strong> all at once.</p>
+
+<h2>Momentum: a ball that picks up speed</h2>
+<p class="story">Swap the blindfolded person for a bowling ball rolling in the valley. It doesn’t stop at every step to feel the ground: it has speed. Along the floor, the slope always pushes the same way, and the ball keeps speeding up. In the wall direction, the slope switches sides at every bounce, and the pushes cancel out. The ball rolls quickly down the middle of the valley, without bouncing as much.</p>
+<p><dfn>Momentum</dfn> does this with a memory v, the velocity:</p>
+<pre>v = 0.9 × v + gradient
+w = w − rate × v</pre>
+<p>With numbers: the gradient is [1, 0] twice in a row, and the rate is 0.1. On the first step, v = [1, 0] and w1 moves 0.1. On the second, v = 0.9 × 1 + 1 = 1.9, and w1 moves 0.19. If the push stays the same, the velocity grows to nearly 10 times the gradient (1 + 0.9 + 0.81 + … = 10). When the push switches sides, the terms cancel.</p>
+<p>And the ceiling? If the velocity reaches 10 times the gradient, wouldn’t the wall blow up? No, because on the wall the pushes switch sides and cancel instead of adding up. With momentum 0.9, the wall’s ceiling rises from 2 / 100 = 0.02 to 2 × (1 + 0.9) / 100 = 0.038. Close to the ceiling, though, the ball bounces a lot. That’s why we use a rate well below it, 0.005: along the floor, the accumulated velocity makes that 0.005 worth almost 0.05. In 100 steps, the penalty ends at about 0.00042, roughly 25 times lower than the best SGD in the table.</p>
+
+<div class="recap"><strong>To sum up again.</strong> In a long valley, one direction is much steeper than the other. Each step multiplies the distance in each direction by (1 − rate × curvature), and if that number drops below −1, training blows up. That’s why the steep direction sets the learning rate ceiling (here 2 / 100 = 0.02), and the flat direction moves slowly. Momentum keeps a velocity: it adds up pushes that always go the same way and cancels the ones that switch sides. With it, the penalty fell from 0.011 to 0.00042 in the same 100 steps.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>A direction has curvature 50. Above what learning rate does the gradient step blow up in it?</p>
+<ol type="A"><li>0.02</li><li>0.04</li><li>0.5</li></ol>
+<details><summary>Check</summary><p>B. The ceiling is 2 / curvature = 2 / 50 = 0.04. Above that, (1 − rate × 50) drops below −1.</p></details></li>
+<li><p>With rate 0.02 on curvature 100, what happens to w2?</p>
+<ol type="A"><li>It jumps from 1 to −1 and back, forever</li><li>It reaches the bottom in one step</li><li>It blows up</li></ol>
+<details><summary>Check</summary><p>A. 1 − 0.02 × 100 = −1: the distance flips sign without shrinking or growing.</p></details></li>
+<li><p>The gradient is [2, 0] for three steps in a row, with momentum 0.9. What is the velocity v1 after the third?</p>
+<ol type="A"><li>6</li><li>2</li><li>5.42</li></ol>
+<details><summary>Check</summary><p>C. 2, then 0.9 × 2 + 2 = 3.8, then 0.9 × 3.8 + 2 = 5.42.</p></details></li>
+</ol>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=dyNGd06MWn4">Stanford CS231N (2025) · Lecture 3: Regularization and Optimization</a>: from SGD to momentum, Adam and AdamW, with the same valley drawings.</li>
+</ul>
+<p><a href="0005b-a-tabela-aprende.html">Previous: 5b</a> · <a href="0005d-adamw-e-cronograma.html">Next: 5d · AdamW and the learning rate schedule</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

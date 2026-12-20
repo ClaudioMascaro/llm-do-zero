@@ -37,6 +37,11 @@
 <dt><strong>Embedding</strong> · <em lang="en">Embedding</em> · cap. 5a</dt><dd>A linha de números que o modelo guarda para cada token, ponto de partida das contas seguintes.</dd>
 <dt><strong>Lote</strong> · <em lang="en">Batch</em> · cap. 5b</dt><dd>Grupo de exemplos tratados juntos num passo: o gradiente é a média dos gradientes de cada um.</dd>
 <dt><strong>PyTorch e autograd</strong> · <em lang="en">PyTorch and autograd</em> · cap. 5b</dt><dd>Biblioteca de redes neurais; autograd é a parte que calcula os gradientes sozinha.</dd>
+<dt><strong>Curva</strong> · <em lang="en">Curvature</em> · cap. 5c</dt><dd>Quão íngreme a multa fica numa direção; o passo explode quando a taxa passa de 2 / curva.</dd>
+<dt><strong>Momento</strong> · <em lang="en">Momentum</em> · cap. 5c</dt><dd>Guardar uma velocidade que soma os gradientes recentes: acelera onde eles concordam e cancela onde trocam de lado.</dd>
+<dt><strong>Adam e correção de viés</strong> · <em lang="en">Adam and bias correction</em> · cap. 5d</dt><dd>Divide o passo de cada direção pelo tamanho típico do gradiente nela; a correção de viés conserta as médias do começo, que partem de zero.</dd>
+<dt><strong>Decaimento dos pesos (AdamW)</strong> · <em lang="en">Weight decay (AdamW)</em> · cap. 5d</dt><dd>Encolher os pesos um pouco a cada passo, separado do gradiente.</dd>
+<dt><strong>Aquecimento e descida em cosseno</strong> · <em lang="en">Warmup and cosine decay</em> · cap. 5d</dt><dd>Cronograma da taxa: sobe em linha reta no começo e desce suave até zero no fim.</dd>
 <dt><strong>ID e token</strong> · <em lang="en">ID and token</em> · cap. 6a</dt><dd>Número que representa um pedaço do texto; cada token tem sua linha na tabela do modelo.</dd>
 <dt><strong>Vocabulário</strong> · <em lang="en">Vocabulary</em> · cap. 6a</dt><dd>Conjunto de todos os IDs que o modelo conhece.</dd>
 <dt><strong>Tokenizador</strong> · <em lang="en">Tokenizer</em> · cap. 6a</dt><dd>Programa que corta o texto em tokens e devolve o texto a partir deles.</dd>

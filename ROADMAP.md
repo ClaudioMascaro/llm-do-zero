@@ -14,6 +14,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0004b | [A regra p − y](lessons/0004b-a-regra-p-menos-y.html) | Conferir o atalho p − y contra a diferença finita e testar o sinal do passo. |
 | 0005a | [Uma tabela de notas](lessons/0005-bigramas-neurais.html) | Guardar logits em vez de chances e prever pegando uma linha da tabela. |
 | 0005b | [A tabela aprende](lessons/0005b-a-tabela-aprende.html) | Treinar a tabela por gradiente em lote e comparar com a contagem nos mesmos alvos; ver o mesmo treino com autograd do PyTorch. |
+| 0005c | [Descer um vale comprido](lessons/0005c-descer-o-vale.html) | O teto da taxa vem da direção mais íngreme (2 / curva); o momento acumula velocidade na direção plana. Código em Python puro em `exercises/0005c`. |
+| 0005d | [AdamW e o cronograma da taxa](lessons/0005d-adamw-e-cronograma.html) | Adam com correção de viés, decaimento separado (AdamW), aquecimento e descida em cosseno; placar no mesmo vale. |
 | 0006a | [Letras viram números](lessons/0006-tokenizacao-bpe.html) | Ver o texto como bytes UTF-8: 256 IDs básicos escrevem qualquer texto, sem caixa de desconhecido. |
 | 0006b | [Juntar o par mais frequente](lessons/0006b-juntar-pares.html) | Implementar as fusões de BPE em bytes e testar o round-trip, inclusive para acentos; não comparar multa por token entre tokenizadores diferentes. |
 | 0007a | [A resposta está uma casa à direita](lessons/0007-lotes-e-janelas.html) | Montar entrada e alvo como a mesma janela deslocada; contar janelas com T e passo; empilhar janelas em lote [B, T]. |
@@ -40,7 +42,6 @@ Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo
 
 | Lição | Conceito | Grupo |
 |---|---|---|
-| 0005c | Otimizadores: SGD, momentum, AdamW, warmup e cosseno | otimizadores |
 | 0010c | Muon e a comparação justa de otimizadores | otimizadores |
 | 0012 | SFT e LoRA | pós-treino |
 | 0013 | Preferências: RLHF (conceito) e DPO | pós-treino |

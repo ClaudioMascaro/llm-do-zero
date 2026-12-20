@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5d · AdamW e o cronograma da taxa</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0005d-adamw-e-cronograma.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 5 · pílula 4 de 4 · 12 min</p>
+<h1>AdamW e o cronograma da taxa</h1>
+
+<p class="story">Num carro com câmbio, você não usa a mesma marcha na subida íngreme e na reta. Cada trecho pede a sua. E ninguém sai da garagem a 100 por hora, nem estaciona a 100 por hora: começa devagar, acelera na estrada e vai freando ao chegar. O Adam escolhe uma marcha para cada direção. O cronograma da taxa decide quando acelerar e quando frear.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O <strong>Adam</strong> divide o passo de cada direção pelo tamanho típico do gradiente nela, para que parede e chão andem num ritmo parecido; o <strong>W</strong> encolhe os pesos um pouquinho a cada passo; e o <strong>cronograma</strong> começa com passos pequenos, acelera e termina freando até parar.</p>
+
+<h2>Adam: uma marcha para cada direção</h2>
+<p>Na pílula 5c, o problema era um só: a parede tinha gradiente 100 vezes maior que o chão, e o passo servia para uma ou para a outra. O Adam guarda duas memórias para cada direção:</p>
+<ul>
+<li><strong>m:</strong> a média recente do gradiente. A cada passo, m = 0,9 × m + 0,1 × gradiente: o gradiente novo pesa 10%, e o histórico, 90%. É parecida com a velocidade do momento: diz para que lado ir.</li>
+<li><strong>v:</strong> a média recente do gradiente <strong>ao quadrado</strong>, com pesos 0,999 e 0,001, uma memória bem mais longa. Diz quão grande o gradiente costuma ser naquela direção.</li>
+</ul>
+<p>O passo de cada direção é a taxa × m / √v. Se o gradiente de uma direção é sempre grande, √v é grande e o passo encolhe. Se é sempre pequeno, √v é pequeno e o passo cresce.</p>
+<p>Com números: partindo de [1, 1], o gradiente é [1, 100]. No primeiro passo, depois da correção explicada logo abaixo, m é o próprio gradiente e √v é o tamanho dele (√(1²) = 1 e √(100²) = 100). Então m / √v = [1, 1]: as duas direções andam exatamente a taxa. Com taxa 0,1, w vai para [0,9; 0,9]. A parede e o chão andaram igual, mesmo com gradientes de tamanhos tão diferentes. Dizendo de novo: o Adam olha a direção do gradiente e cuida sozinho do tamanho.</p>
+<p>A correção: m e v começam em zero, então as primeiras médias saem distorcidas. Sem correção, no passo 1 teríamos m = 0,1 × gradiente e v = 0,001 × gradiente², e m / √v daria 0,1 / √0,001 ≈ 3,16: um passo três vezes maior que a taxa. O Adam divide m por (1 − 0,9<sup>t</sup>) e v por (1 − 0,999<sup>t</sup>), em que t é o número do passo. No passo 1, isso é dividir por 0,1 e por 0,001: m volta a ser o gradiente, √v volta a ser o tamanho dele, e o passo fica exatamente a taxa. Essa conta se chama <dfn>correção de viés</dfn>. Com o tempo, 0,9<sup>t</sup> e 0,999<sup>t</sup> vão a zero e a correção some.</p>
+
+<h2>O W: encolher os pesos um pouco</h2>
+<p>O <dfn>decaimento dos pesos</dfn> (<em>weight decay</em>) puxa cada peso um pouquinho para zero a cada passo, separado do gradiente:</p>
+<pre>w = w − taxa × decaimento × w</pre>
+<p>Com números: pesos [2, −4], taxa 0,5, decaimento 0,1 e gradiente zero. Cada peso perde 0,5 × 0,1 = 5% do seu valor: vira [1,9; −3,8].</p>
+<p>Para que serve? Pesos enormes costumam acompanhar um modelo que decora detalhes do treino (decorar é o problema das pílulas 2a e 9b). Puxar de leve para zero dá preferência a soluções mais simples. O W de AdamW vem de fazer esse encolhimento separado da média do gradiente; o artigo do AdamW mostrou que isso funciona melhor que misturar os dois dentro do Adam. O mini-GPT do capítulo 10 usa AdamW com decaimento 0,01.</p>
+
+<h2>O cronograma: aquecer e frear</h2>
+<p class="story">Antes de uma corrida, você aquece: começa trotando. No fim, não para de uma vez na linha de chegada: diminui o ritmo aos poucos. O treino faz igual com a taxa.</p>
+<ul>
+<li><dfn>Aquecimento</dfn> (<em>warmup</em>): nos primeiros passos, a taxa sobe em linha reta de uma fração pequena até o pico. No começo, as memórias m e v ainda se baseiam em poucos passos, e um passo grande baseado nelas pode jogar o modelo longe.</li>
+<li><dfn>Descida em cosseno</dfn>: depois do pico, a taxa desce suave, no formato de meia onda de cosseno, até chegar a zero no último passo. Passos cada vez menores deixam o modelo se acomodar no fundo, em vez de ficar pulando em volta dele.</li>
+</ul>
+<p>Num treino de 10 passos, com pico 1 e aquecimento de 3, as taxas ficam:</p>
+<pre>0,33  0,67  1  1  0,93  0,75  0,5  0,25  0,07  0</pre>
+<p>O aquecimento começa em um terço do pico e sobe um terço por passo. O pico aparece duas vezes: é o último passo do aquecimento e o primeiro do cosseno.</p>
+
+<h2>O placar no vale</h2>
+<p>Todas as receitas partem de [1, 1] e dão 100 passos no vale da pílula 5c. Nas receitas com AdamW, o decaimento está em zero, para comparar só o jeito de andar; o W serve para outro problema, o de decorar.</p>
+<table><thead><tr><th>Receita</th><th>Multa no fim</th></tr></thead><tbody>
+<tr><td>SGD, taxa 0,019 (logo abaixo do teto)</td><td>0,011</td></tr>
+<tr><td>Momento, taxa 0,005</td><td>0,00042</td></tr>
+<tr><td>AdamW sem decaimento, taxa fixa 0,1</td><td>0,00044</td></tr>
+<tr><td>AdamW sem decaimento, pico 0,1, aquecimento de 10 passos e cosseno</td><td>0,00000042</td></tr>
+</tbody></table>
+<p>Com taxa fixa, o AdamW chega perto do fundo e fica pulando em volta dele: cada passo ainda pode andar até cerca de 0,1 em cada direção. Com o cronograma, os passos do fim são minúsculos, e a multa cai mais mil vezes. Dizendo de novo: o otimizador escolhe a marcha de cada direção; o cronograma escolhe quando acelerar e quando frear.</p>
+<p>Um cuidado: este é um vale de dois pesos, escolhido para caber no papel. A receita “AdamW com aquecimento e cosseno” é o padrão em modelos de linguagem, mas qual receita vence depende do problema e dos ajustes. Comparar otimizadores de forma justa é difícil, e é o assunto de um capítulo mais adiante.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O Adam guarda, para cada direção, a média do gradiente (m) e a média do gradiente ao quadrado (v), e anda taxa × m / √v: direções com gradiente grande dão passos menores, e direções com gradiente pequeno, passos maiores. O W encolhe os pesos um pouco a cada passo, separado do gradiente. O cronograma aquece no começo e desce em cosseno até zero. No vale, o AdamW com cronograma chegou a uma multa mil vezes menor que com taxa fixa.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>No primeiro passo do Adam, os gradientes são [3, 300] e a taxa é 0,1. Quanto anda cada direção?</p>
+<ol type="A"><li>0,3 e 30</li><li>0,1 e 10</li><li>0,1 e 0,1</li></ol>
+<details><summary>Conferir</summary><p>C. No primeiro passo, m / √v vale 1 em cada direção (com o sinal do gradiente): todas andam a taxa.</p></details></li>
+<li><p>Peso 10, taxa 0,1, decaimento 0,01 e gradiente zero. Quanto vale o peso depois de um passo?</p>
+<ol type="A"><li>9,9</li><li>9,99</li><li>9</li></ol>
+<details><summary>Conferir</summary><p>B. 10 − 0,1 × 0,01 × 10 = 10 − 0,01 = 9,99.</p></details></li>
+<li><p>Por que a taxa desce até zero no fim do treino?</p>
+<ol type="A"><li>Para parar de pular em volta do fundo</li><li>Para o treino acabar mais rápido</li><li>Para o aquecimento recomeçar</li></ol>
+<details><summary>Conferir</summary><p>A. Com passos grandes, o modelo passa do fundo e volta; passos cada vez menores deixam ele se acomodar.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 5c</h2>
+<p>O código está em <code>exercises/0005c/otimizadores.py</code> e <code>exercises/0005c/test_otimizadores.py</code>, em Python puro. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li><code>perda</code> e <code>gradiente</code> são o vale da 5c: <code>CURVAS = (1., 100.)</code>. <code>test_gradiente_confere_com_passinho</code> é o teste das duas réguas da pílula 4b.</li>
+<li><code>SGD</code>, <code>Momento</code> e <code>AdamW</code> têm o mesmo método <code>passo(w, g, taxa)</code>. Em <code>AdamW</code>, <code>c1</code> e <code>c2</code> são a correção de viés, e <code>self.decaimento * x</code> é o W, fora da conta de m e v.</li>
+<li><code>cronograma</code> sobe em linha reta durante o aquecimento e depois usa <code>cos</code> para descer até zero no último passo.</li>
+<li><code>test_teto_da_taxa_no_sgd</code> confere a tabela da 5c: 0,019 encolhe, 0,02 fica pulando e 0,021 explode. <code>test_teto_do_momento</code> confere o teto de 0,038 do momento, e <code>test_placar</code> confere as duas comparações do placar desta página.</li>
+<li>Qual teste confere que o primeiro passo do Adam anda igual na parede e no chão?</li>
+</ol>
+<details><summary>Resposta</summary><p><code>test_adam_primeiro_passo_igual_nas_duas_direcoes</code>: partindo de [1, 1], as duas direções vão para 0,9.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=dyNGd06MWn4">Stanford CS231N (2025) · Lecture 3: Regularization and Optimization</a>: Adam, AdamW e os cronogramas, terminando na receita AdamW com aquecimento e cosseno.</li>
+<li><a href="https://www.youtube.com/watch?v=l8pRSuU81PU&amp;t=8095s">Karpathy · Let's reproduce GPT-2 (124M)</a>, de 2:14:55 a 2:26:21: AdamW, aquecimento, cosseno e decaimento num GPT de verdade.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/1412.6980">Kingma e Ba · Adam: A Method for Stochastic Optimization</a> e <a href="https://arxiv.org/abs/1711.05101">Loshchilov e Hutter · Decoupled Weight Decay Regularization</a>, o artigo do AdamW.</p></details>
+<p><a href="0005c-descer-o-vale.html">Anterior: 5c</a> · <a href="0006-tokenizacao-bpe.html">Próximo: 6a · Letras viram números</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

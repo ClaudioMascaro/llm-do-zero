@@ -61,7 +61,7 @@ notas (logits)            [B, T, V]</pre>
 <li>Em <code>TinyGPT</code>, <code>self.token</code> e <code>self.pos</code> são as duas tabelas de embeddings (<code>nn.Embedding</code> é uma tabela em que cada ID pega uma linha). A linha <code>x = self.token(ids) + self.pos(...)</code> é o ingresso com nome e poltrona. <code>self.head</code> é a matriz que leva de C para V.</li>
 <li>O <code>ValueError</code> em <code>forward</code> é a regra do <code>context_len</code>: uma janela maior que a tabela de posições dá erro.</li>
 <li><code>test_residual_identity</code> zera os dois passos e confere que o bloco devolve a entrada. <code>test_full_model_causality</code> é o teste da 8a no modelo inteiro: troca os IDs das posições 2 e 3 (o 3 e o 4 viram 8 e 7) e confere que as notas das posições 0 e 1 não mudam.</li>
-<li><code>test_overfit_one_batch_not_generalization</code> é o teste de decorar. <code>F.cross_entropy</code> recebe os logits, não as chances. <code>AdamW</code> é um jeito mais esperto de dar o passo de gradiente, que um capítulo novo sobre otimizadores vai explicar. De onde vêm os 4 alvos, e o que falta para falar em generalização?</li>
+<li><code>test_overfit_one_batch_not_generalization</code> é o teste de decorar. <code>F.cross_entropy</code> recebe os logits, não as chances. <code>AdamW</code> é um jeito mais esperto de dar o passo de gradiente, explicado na pílula 5d. De onde vêm os 4 alvos, e o que falta para falar em generalização?</li>
 </ol>
 <details><summary>Resposta</summary><p>Os alvos vêm do próprio lote de treino, <code>y = [[1,2,3,4]]</code>. Falta medir a multa em textos que o modelo nunca viu, separados antes do treino (pílulas 2a e 7b).</p></details>
 
