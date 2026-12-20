@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>14b · GRPO in practice: sharpening what the model already knows some of the time</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0014b-grpo-na-pratica.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 14 · part 2 of 2 · 13 min</p>
+<h1>GRPO in practice: sharpening what the model already knows some of the time</h1>
+
+<p class="story">An archer practices alone. On some targets, he hits every now and then; on others, never. After a month of practicing with nothing but the scoreboard (hit or miss), he almost never misses the targets he used to hit sometimes. But the target he had never hit is still untouched. The scoreboard only says “miss,” and “miss” doesn’t show where to aim.</p>
+
+<h2>The idea in one sentence</h2>
+<p>GRPO <strong>sharpens</strong> what the model already gets right sometimes, and doesn’t teach what it never gets right, because a group in which everyone is wrong has nobody above the average.</p>
+
+<h2>The lab</h2>
+<p>The starting point is a weak SFT model from chapter 12: full fine-tuning at a learning rate of 0.001, which answered only 2 of the 6 questions correctly with greedy decoding. We use this one, not the SFT model that got everything right, because GRPO needs room to improve.</p>
+<p>At each step, for each of the 6 training questions, the model samples a group of G answers, at a temperature of 0.5. The program checks each one (1 if it’s exactly the one in the text, 0 if not), computes the advantages and takes one AdamW step at a learning rate of 0.001. That’s 40 steps, three group sizes (G = 2, 8 and 16) and three seeds. Here the seeds matter, because the sampling changes from one to the next; the numbers below are medians.</p>
+<p>The main measure is the <strong>success rate on samples</strong>: for each question, the model samples 32 answers, and we count the fraction that’s right. It’s the pass@1 from lesson 11b, measured over 32 tries.</p>
+
+<h2>The result, question by question</h2>
+<table><thead><tr><th>Question (right answer)</th><th>Start</th><th>G = 2</th><th>G = 8</th><th>G = 16</th></tr></thead><tbody>
+<tr><td>Quem leva a cesta? (Lia.)</td><td>0.19</td><td>0.78</td><td>0.91</td><td>0.84</td></tr>
+<tr><td>Quem olha pela janela? (Ana.)</td><td>0.28</td><td>0.88</td><td>1.00</td><td>0.97</td></tr>
+<tr><td>Quem prepara o chá? (O pai.)</td><td>0.28</td><td>0.56</td><td>0.94</td><td>0.97</td></tr>
+<tr><td>Quem seca a porta? (Beto.)</td><td>0.03</td><td>0</td><td>0</td><td>0.50</td></tr>
+<tr><td>Onde o gato entra? (Em casa.)</td><td>0.06</td><td>0</td><td>0</td><td>0.22</td></tr>
+<tr><td>Onde a canoa passa? (No rio.)</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>The two held-out questions</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</tbody></table>
+<p>The questions are, in order: who carries the basket, who looks out the window, who makes the tea, who dries the door, where the cat goes in, and where the canoe passes. The table has three groups of questions. Read one at a time.</p>
+
+<h2>What it sometimes got right, it sharpened</h2>
+<p>The first three questions started at 19% to 28% success. With G = 8, they ended between 91% and 100%. That’s GRPO working: almost every group had one or two right answers, they came out above the average, and they went up. With G = 8 and seed 41, “Lia.” went from 0.19 to 0.56 at step 10, 0.88 at step 20, dipped to 0.81 at step 30 and ended at 0.91.</p>
+<p>Saying it again: the model didn’t learn any new answer on these questions. It already knew how to say “Lia.”, one time in five. GRPO turned the answer it already knew into the answer it gives.</p>
+
+<h2>What it never got right stayed at zero</h2>
+<p>“Onde a canoa passa?” started at 0 out of 32 samples. It ended at zero in all 9 runs. The two held-out questions, which training never sampled, stayed at zero too. It’s the all-wrong group from lesson 14a: every advantage is zero, and the model has nowhere to go.</p>
+<p>The lab counts these groups. Out of 240 groups (40 steps × 6 questions), how many had no signal at all, because every answer got the same score? With G = 8, 130 (median). More than half of the work of sampling and checking taught nothing. Note: “no signal” includes the groups in which every answer was right. The canoe question alone contributes 40 all-wrong groups per run, one per step; and, near the end, the easy questions, close to 100%, produce all-right groups.</p>
+
+<h2>What it rarely got right depends on the group size</h2>
+<p>The model got “Quem seca a porta?” right 3% of the time, and “Onde o gato entra?” 6% of the time. With G = 2 and G = 8, both went to zero: instead of improving, they got worse. One hypothesis, which we didn’t measure: the model concentrated its probability on the answers it was reinforcing for the other questions, and the rare success disappeared.</p>
+<p>With G = 16, they were rescued with some seeds: “Beto.” reached 0.50 and 0.72 in two of the three. The math explains it. Take “Onde o gato entra?”, which the model got right 6% of the time. The probability that a whole group is wrong is 0.94 raised to the group size:</p>
+<ul>
+<li><strong>G = 2:</strong> 0.94² ≈ 0.88. Almost every group is left without a signal.</li>
+<li><strong>G = 8:</strong> 0.94⁸ ≈ 0.61.</li>
+<li><strong>G = 16:</strong> 0.94¹⁶ ≈ 0.37. Nearly two thirds of the groups have at least one right answer.</li>
+</ul>
+<p>For “Quem seca a porta?” (3%), it’s worse: 0.97² ≈ 0.94, 0.97⁸ ≈ 0.78 and 0.97¹⁶ ≈ 0.61. Even with G = 16, only about four groups in ten had a right answer, and that was enough to rescue “Beto.” with two seeds. The math holds for the start of training; as a question’s success rate changes, so does the chance of a group without a signal.</p>
+<p>The groups without a signal point the same way: 184, 130 and 83, out of 240, for G = 2, 8 and 16. A bigger group finds more rare successes. The price is sampling more: twice as much as G = 8 and eight times as much as G = 2.</p>
+
+<h2>And forgetting?</h2>
+<p>The penalty on prose went from 3.58 to 3.88, 3.99 and 4.05 (G = 2, 8 and 16). The model forgot a little Portuguese, as with every fine-tuning that pulls toward another kind of text (lesson 11a). Large models use the drift penalty mentioned in lesson 14a to hold that back.</p>
+
+<h2>The lesson from large models</h2>
+<p>DeepSeek-R1, in 2025, showed that training with GRPO and verifiable rewards on math and code greatly improves a model’s reasoning. A study the same year took a closer look: the trained model gets more right on the first try, but, with many tries, the model from before training solves as many problems, or more. Their conclusion matches our archer’s story: reward training sharpens what the model could already do sometimes, and the limit comes from the starting model.</p>
+<p>In our miniature lab, you saw exactly that: 0.19 became 0.91, and 0 stayed 0.</p>
+
+<div class="recap"><strong>To sum up again.</strong> GRPO raised the success rate on the questions the model got right sometimes (from 19–28% to 91–100% with G = 8) and left at zero the one it never got right, and the held-out ones too. Groups in which everyone is wrong teach nothing: there were 130 out of 240 with G = 8. Rare successes (3–6%) only survived with large groups, G = 16, with some seeds. Reward training sharpens; it doesn’t create from nothing.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>At the start, the model got “Onde a canoa passa?” right in 0 out of 32 samples. Why didn’t GRPO improve this question?</p>
+<ol type="A"><li>Because the learning rate was too small</li><li>Because the 0.5 temperature was too high</li><li>Because every group was wrong, and every advantage was zero</li></ol>
+<details><summary>Check</summary><p>C. With no right answer in the group, none is above the average, and there’s nothing to reinforce.</p></details></li>
+<li><p>The model gets a question right 6% of the time. With G = 16, what is the probability that a whole group is wrong?</p>
+<ol type="A"><li>0.94¹⁶ ≈ 0.37</li><li>0.06 × 16 ≈ 0.96</li><li>0.94 × 16 ≈ 15</li></ol>
+<details><summary>Check</summary><p>A. Each answer is wrong with probability 0.94, and the 16 samples are independent: 0.94 multiplied 16 times.</p></details></li>
+<li><p>Which statement does the table support?</p>
+<ol type="A"><li>GRPO taught the model to answer new questions</li><li>GRPO sharpened what the model already got right sometimes</li><li>Smaller groups learn rare cases better</li></ol>
+<details><summary>Check</summary><p>B. With G = 8, the questions at 19–28% success rose to 91–100%; the held-out ones and the one it never got right stayed at zero; and the rare cases only improved with the bigger group.</p></details></li>
+</ol>
+
+<h2>Review the chapter 14 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/21">PR #21</a>. You don’t need to write or run any code. The code names are in Portuguese; their meanings are given in parentheses.</p>
+<ol>
+<li>In <code>llm_lab/grpo.py</code>, <code>amostrar</code> (sample) draws byte by byte with a temperature and stops at the line break; <code>vantagens</code> (advantages) computes (r − average) ÷ standard deviation and returns all zeros when the whole group is the same.</li>
+<li>In <code>tests/test_grpo.py</code>, <code>test_vantagens_conta_a_mao</code> (advantages, by hand) is lesson 14a’s calculation (a group of 4 with one right answer) and <code>test_grupo_todo_igual_nao_ensina_nada</code> (an all-equal group teaches nothing) checks the group without a signal.</li>
+<li>In <code>experiments/0014-grpo/run.py</code>, <code>verificar</code> (check) is the reward: 1 if the answer is exactly the one in the text. In <code>treinar</code> (train), look for <code>if not a.any()</code>: that’s where a group without a signal is skipped and counted in <code>sem_sinal</code> (no signal).</li>
+<li>In <code>evidencia.json</code> (evidence), compare <code>grupos_sem_sinal</code> (groups without a signal) and the <code>acerto_sorteado</code> (success rate on samples) for “Quem seca a porta?” between G = 8 and G = 16, seed by seed. Write one statement those numbers support and one you would reject.</li>
+</ol>
+<details><summary>Answer</summary><p>Supported: “with G = 16, there were fewer groups without a signal, and in two out of three seeds the model started getting ‘Beto.’ right.” Rejected: “G = 16 always rescues rare cases”: with seed 41, “Beto.” stayed at zero even with G = 16.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=46f2QTDB08Q">Stanford CS336 (2025) · Lecture 16: Alignment, RL</a>: the analysis of GRPO and DeepSeek-R1 from 35:57.</li>
+</ul>
+<details><summary>Primary source</summary>
+<p><a href="https://arxiv.org/abs/2501.12948">DeepSeek-AI · DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</a>: reasoning improved with reinforcement learning and rewards that can be checked.</p>
+<p><a href="https://arxiv.org/abs/2504.13837">Yue et al. · Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?</a>: reward training improves the first try, but with many tries the starting model solves as much or more.</p>
+</details>
+<p><a href="0014-grpo.html">Previous: 14a</a> · <a href="../../ROADMAP.md">Roadmap</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

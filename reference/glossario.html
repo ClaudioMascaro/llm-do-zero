@@ -89,5 +89,11 @@
 <dt><strong>Recompensa implícita</strong> · <em lang="en">Implicit reward</em> · cap. 13a</dt><dd>β × (ln chance agora − ln chance na referência): o quanto o modelo mudou a chance de uma resposta.</dd>
 <dt><strong>Modelo de referência</strong> · <em lang="en">Reference model</em> · cap. 13a</dt><dd>Cópia congelada do modelo do SFT; o DPO mede tudo em relação a ela.</dd>
 <dt><strong>Margem</strong> · <em lang="en">Margin</em> · cap. 13a</dt><dd>Recompensa da preferida menos a da rejeitada; quando ela cresce, o empurrão do DPO some.</dd>
+<dt><strong>Aprendizado por reforço</strong> · <em lang="en">Reinforcement learning</em> · cap. 14a</dt><dd>Aprender por tentativa e nota: o modelo tenta, recebe uma recompensa e reforça o que teve nota alta.</dd>
+<dt><strong>Recompensa verificável</strong> · <em lang="en">Verifiable reward</em> · cap. 14a</dt><dd>Nota dada por um programa que confere a resposta (o resultado da conta, os testes do código), sem juiz treinado.</dd>
+<dt><strong>GRPO</strong> · <em lang="en">GRPO (Group Relative Policy Optimization)</em> · cap. 14a</dt><dd>Sortear um grupo de respostas por pergunta, conferir cada uma e empurrar as que ficaram acima da média do grupo.</dd>
+<dt><strong>Vantagem</strong> · <em lang="en">Advantage</em> · cap. 14a</dt><dd>(recompensa − média do grupo) ÷ desvio do grupo; grupo todo igual dá vantagem zero e não ensina nada.</dd>
+<dt><strong>Crítico</strong> · <em lang="en">Critic</em> · cap. 14a</dt><dd>No PPO, um segundo modelo que tenta adivinhar a nota que cada pergunta costuma tirar; o GRPO troca-o pela média do grupo.</dd>
+<dt><strong>Recorte</strong> · <em lang="en">Clipping</em> · cap. 14a</dt><dd>Limite de quanto a chance de uma resposta pode mudar num passo, quando as mesmas respostas são reaproveitadas em várias atualizações.</dd>
 </dl>
 <p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../ROADMAP.md">Trilha</a></p></main></html>

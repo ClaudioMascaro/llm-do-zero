@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>14a · Try, check, reinforce: GRPO</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0014-grpo.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 14 · part 1 of 2 · 12 min</p>
+<h1>Try, check, reinforce: GRPO</h1>
+
+<p class="story">A child practices multiplication tables alone, with an answer key at the back of the book. There’s no teacher to write the right answer for her, or to compare two answers. But she can check. So she tries the same problem several times, checks each attempt against the answer key, and repeats whatever worked. That’s how GRPO teaches: the model tries, a program checks, and the model reinforces what worked.</p>
+
+<h2>The idea in one sentence</h2>
+<p><dfn>GRPO</dfn> (<em>Group Relative Policy Optimization</em>) samples a <strong>group</strong> of answers to the same question, scores each one with an automatic check (“policy” is what reinforcement learning calls the model that chooses what to do; here, the mini-GPT itself), and pushes up the answers that came out <strong>above the group’s average</strong> and pushes down the ones below it.</p>
+
+<h2>Three ways to teach</h2>
+<p>So far, the mini-GPT has learned in two ways:</p>
+<ul>
+<li><strong>SFT (chapter 12):</strong> someone writes the right answer, and the model imitates it.</li>
+<li><strong>DPO (chapter 13):</strong> someone compares two answers, and the model learns which one is better.</li>
+<li><strong>GRPO (this chapter):</strong> nobody writes or compares. The model writes on its own, and a program says whether it’s right.</li>
+</ul>
+<p>The third way is <dfn>reinforcement learning</dfn>: learning by trying and getting scored. The model tries, gets a score (the <dfn>reward</dfn>) and reinforces whatever scored high.</p>
+
+<h2>A reward you can check</h2>
+<p>In chapter 13, the score came from people or from a trained judge, and a judge can be fooled. Here the score comes from a program that checks the answer. This is called a <dfn>verifiable reward</dfn>. In math, the program compares with the right result. In code, it runs the tests (recall lesson 11b). In our lab, the rule is as simple as it gets:</p>
+<pre>reward = 1 if the answer is exactly the one in the text, otherwise 0</pre>
+<p>For “Quem leva a cesta?” (“Who carries the basket?”), “Lia.” is worth 1. “Lio.”, “Ana.” or a scribble are worth 0. The program gives no partial credit.</p>
+
+<h2>Sampling a group</h2>
+<p>To have something to check, the model has to try. Instead of always taking the most likely byte, it <strong>samples</strong> each byte according to the probabilities, with a temperature of 0.5 (lesson 3b), so it doesn’t draw very unlikely bytes. Each draw gives a different answer. For the same question, it samples a group of G answers: G = 8, for example.</p>
+
+<h2>The advantage: comparing with its own group</h2>
+<p>Now comes the idea that gives the method its name. Each answer gets an <dfn>advantage</dfn>: how much better it did than its group’s average, divided by the group’s standard deviation (the measure of how spread out the scores are).</p>
+<p><strong>advantage = (reward − group average) ÷ group standard deviation</strong></p>
+<p>Working it out by hand, with a group of 4 answers to “Quem leva a cesta?”: “Lia.”, “Lio.”, “Ana.” and “Li a.”. The rewards are 1, 0, 0 and 0.</p>
+<ul>
+<li><strong>Average:</strong> (1 + 0 + 0 + 0) ÷ 4 = 0.25.</li>
+<li><strong>Standard deviation:</strong> the same standard-deviation calculation as LayerNorm’s, in lesson 9a: the average of the squared distances from the average, then the square root. The distances are 0.75, −0.25, −0.25 and −0.25; the squares add up to 0.5625 + 3 × 0.0625 = 0.75; their average is 0.1875; the square root is about 0.433.</li>
+<li><strong>Advantage of the right one:</strong> 0.75 ÷ 0.433 ≈ 1.73.</li>
+<li><strong>Advantage of each wrong one:</strong> −0.25 ÷ 0.433 ≈ −0.58.</li>
+</ul>
+<p>The advantages add up to zero: what one gains, the others lose. Training then raises the probability of “Lia.” with a weight of 1.73 and lowers the probability of each wrong one with a weight of 0.58. The penalty for each sampled answer is −advantage × ln(its probability), divided by its number of bytes.</p>
+<p>Why the minus sign? ln(probability) is always negative. For the right answer, with an advantage of +1.73, the penalty is −1.73 × ln(p). If p = 0.2, ln 0.2 ≈ −1.61 and the penalty ≈ 2.78. If p rises to 0.5, ln 0.5 ≈ −0.69 and the penalty drops to ≈ 1.20. The penalty shrinks as the probability rises, so training raises the probability of the right answer. For a wrong one, with an advantage of −0.58, it works the other way: the penalty shrinks as the probability falls. Dividing by the number of bytes (the line break counts) keeps an answer from weighing more just because it’s long.</p>
+<p>Now the opposite: 3 right and 1 wrong. The average is 0.75 and the standard deviation is the same 0.433. Each right answer gets +0.58, and the wrong one gets −1.73. When almost everyone gets it right, the strong push goes down, on the rare answer that was wrong. The advantage always gives more force to whatever differs from the group.</p>
+<p>Saying it again: GRPO doesn’t ask “is this answer good?” It asks “did this answer do better than its siblings?”</p>
+
+<h2>When the whole group is the same</h2>
+<p>Now imagine that all 8 answers were wrong. They all have a reward of 0, the average is 0, and every advantage is 0. Nothing goes up, nothing goes down: this group teaches nothing. The same is true if all 8 were right.</p>
+<p class="story">A child who gets the problem wrong eight times in a row, with nobody to show her the way, learns nothing from those eight attempts. She only learns when, by luck, she gets it right once and can compare it with the ones she got wrong.</p>
+<p>This is the most important rule in the chapter: <strong>GRPO only learns from questions the model sometimes gets right and sometimes gets wrong</strong>. If the model never gets it right, the group never has an answer above the average.</p>
+
+<h2>Where GRPO sits in the family</h2>
+<p>GRPO started out as a variant of PPO, the RLHF algorithm (lesson 13a). PPO needs a second model, the <dfn>critic</dfn>, which tries to guess the score each question usually gets. GRPO swaps the critic for the group average: the average score of the siblings already says what’s “normal” for that question. One fewer model to train and store.</p>
+<p>The full version also has two brakes: <dfn>clipping</dfn>, which limits how much each answer’s probability can change in one step, in case the model reuses the same answers across several updates, and a penalty for drifting away from the reference, as in DPO. In our lab, each batch of answers is used only once, so clipping never kicks in; and we don’t use the drift penalty.</p>
+
+<p>Go back to the child with the multiplication tables: she didn’t need a teacher, just the answer key and getting it right now and then. That’s GRPO: try several times, check, and repeat what worked.</p>
+
+<div class="recap"><strong>To sum up again.</strong> In GRPO, the model samples a group of answers to the same question, a program checks each one (a verifiable reward, here 1 or 0), and each answer’s advantage is its distance from the group average, divided by the standard deviation. Answers above the average go up; those below go down. In a group of 4 with one right answer, the right one gets +1.73 and each wrong one −0.58. If the whole group is wrong (or right), every advantage is zero and nothing is learned.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>A group of 8 answers has rewards 1, 1, 0, 0, 0, 0, 0, 0. Which answers get a positive advantage?</p>
+<ol type="A"><li>The two right ones, which are above the 0.25 average</li><li>All of them, because the average is positive</li><li>None, because most of them were wrong</li></ol>
+<details><summary>Check</summary><p>A. The average is 2 ÷ 8 = 0.25. The right ones are above it, with a positive advantage; the wrong ones are below it, with a negative advantage.</p></details></li>
+<li><p>The model got all 8 answers in a group wrong. What does that group teach?</p>
+<ol type="A"><li>That all 8 answers should go down</li><li>Nothing: every advantage is zero</li><li>That the right answer should go up</li></ol>
+<details><summary>Check</summary><p>B. They all have a reward of 0, equal to the average; none is above or below it. And the right answer didn’t even show up in the group to go up.</p></details></li>
+<li><p>What does GRPO use in place of PPO’s critic?</p>
+<ol type="A"><li>A judge trained on pairs</li><li>The frozen reference model</li><li>The average score of the group itself</li></ol>
+<details><summary>Check</summary><p>C. The group average says what’s normal for that question, without training a second model.</p></details></li>
+</ol>
+
+<p>The code for both lessons of this chapter is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/21">PR #21</a>; the review guide is at the end of lesson 14b.</p>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=46f2QTDB08Q">Stanford CS336 (2025) · Lecture 16: Alignment, RL</a>: verifiable rewards from 9:06, PPO from 14:31 and GRPO from 27:33.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/2402.03300">Shao et al. · DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</a>: the paper that introduced GRPO, as a variant of PPO that uses less memory.</p></details>
+<p><a href="0013b-dpo-na-pratica.html">Previous: 13b</a> · <a href="0014b-grpo-na-pratica.html">Next: 14b · GRPO in practice</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

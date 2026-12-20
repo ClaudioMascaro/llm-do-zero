@@ -35,6 +35,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0012b | [LoRA: uma correção pequena por cima](lessons/0012b-lora.html) | W congelada + B·A de posto r; B começa em zero; r × 1.024 parâmetros; aprende menos e esquece menos; fundir. |
 | 0013a | [Aprender com comparações: preferências e DPO](lessons/0013-preferencias.html) | Pares de preferência; RLHF como conceito; da nota para a chance com σ; recompensa implícita, margem e a multa −ln σ; conta à mão; o freio. |
 | 0013b | [DPO na prática](lessons/0013b-dpo-na-pratica.html) | DPO puro acerta a comparação e perde a resposta; o sinal de parar cai; DPO + SFT; cuidados nas receitas reais. |
+| 0014a | [Tentar, conferir, reforçar: o GRPO](lessons/0014-grpo.html) | Recompensa verificável; sortear um grupo; vantagem pela média do grupo (conta à mão); grupo todo igual não ensina; GRPO × PPO. |
+| 0014b | [GRPO na prática](lessons/0014b-grpo-na-pratica.html) | Afia o que às vezes acerta (0,19 → 0,91), não cria o que nunca acerta; grupos sem sinal; tamanho do grupo; o que o DeepSeek-R1 e os estudos seguintes mostraram. |
 
 **Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
 
@@ -48,6 +50,5 @@ Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo
 
 | Lição | Conceito | Grupo |
 |---|---|---|
-| 0014 | GRPO com recompensa verificável | pós-treino |
 | 0015 | Otimizar o contexto sem mexer nos pesos: GEPA e DSPy | contexto |
 | 0016 | Outros objetivos de treino: multi-token prediction e LLM-JEPA | objetivos |
