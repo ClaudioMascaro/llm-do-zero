@@ -1,27 +1,56 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>4b · A regra p − y</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 4 · pílula 2 de 2 · 6 min</p>
+<a class="lang" href="en/0004b-a-regra-p-menos-y.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 4 · pílula 2 de 2 · 9 min</p>
 <h1>A regra p − y</h1>
-<p>Na pílula 4a, medimos a inclinação com dois passinhos. Funciona, mas custa duas contas de multa por peso. Um modelo de verdade tem milhões de pesos. Precisamos de um atalho.</p>
+
+<p class="story">Um treinador de basquete assiste ao arremesso de um aluno. A bola bate no aro e cai para a direita, a meio palmo da cesta. O treinador não manda o aluno refazer o arremesso de dez jeitos diferentes para descobrir o problema. Ele olha o erro e diz: “mira meio palmo para a esquerda”. A correção tem o tamanho do erro e aponta para o lado contrário. Esta pílula mostra que, no nosso modelo, existe uma regra exatamente assim.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Para o modelo de um botão, o gradiente é simplesmente <strong>a chance que o modelo deu a sim, menos a resposta certa</strong>: <code>p − y</code>.</p>
+
+<h2>Por que precisamos de um atalho</h2>
+<p>Na pílula 4a, medimos o gradiente com dois passinhos. Funciona, mas cada medição custa duas contas de multa. Nosso modelo tem um botão. Um modelo de verdade tem milhões, ou bilhões. Dar dois passinhos para cada botão, a cada passo de treino, levaria uma eternidade. Precisamos de uma fórmula que dê o gradiente de uma vez, como o olho do treinador.</p>
 
 <h2>O atalho</h2>
-<p>Para este modelo existe uma fórmula exata da inclinação:</p>
 <pre>gradiente = p − y</pre>
-<p><code>p</code> é a chance que o modelo deu a sim. <code>y</code> é a resposta certa: 1 se era sim, 0 se era não.</p>
+<p><code>p</code> é a chance que o modelo deu a sim. <code>y</code> é a resposta certa: 1 se era sim, 0 se era não. Repare: p está entre 0 e 1, e y é 0 ou 1. Então p − y é sempre um número entre −1 e 1: o tamanho do erro, com sinal.</p>
+
+<p>Se a resposta certa é não, a multa olha a chance do não, que é 1 − p. Com p = 0,8 a sim, o não ficou com 0,2, e a multa é −ln(0,2) ≈ 1,61: alta, porque o modelo apostou no lado errado.</p>
+
+<h2>Três arremessos</h2>
 <table><thead><tr><th>Situação</th><th>p</th><th>y</th><th>p − y</th><th>o passo…</th></tr></thead><tbody>
-<tr><td>Era sim, modelo deu 0,5</td><td>0,5</td><td>1</td><td>−0,5</td><td>sobe w</td></tr>
-<tr><td>Era não, modelo deu 0,8</td><td>0,8</td><td>0</td><td>+0,8</td><td>desce w</td></tr>
-<tr><td>Era sim, modelo deu 0,99</td><td>0,99</td><td>1</td><td>−0,01</td><td>quase não mexe</td></tr>
+<tr><td>Era sim, modelo deu 0,5 a sim</td><td>0,5</td><td>1</td><td>−0,5</td><td>sobe w</td></tr>
+<tr><td>Era não, modelo deu 0,8 a sim</td><td>0,8</td><td>0</td><td>+0,8</td><td>desce w</td></tr>
+<tr><td>Era sim, modelo deu 0,99 a sim</td><td>0,99</td><td>1</td><td>−0,01</td><td>quase não mexe</td></tr>
 </tbody></table>
-<p>Leia assim: o gradiente é o tamanho do erro, com sinal. Erro grande, passo grande. Quase certo, passo pequeno.</p>
+<p>Leia linha por linha, como o treinador:</p>
+<ul>
+<li><strong>Primeira linha:</strong> o modelo ficou em cima do muro (0,5) e a resposta era sim. Erro de meio ponto para baixo: gradiente −0,5, e o passo empurra w para cima.</li>
+<li><strong>Segunda linha:</strong> o modelo apostou forte em sim (0,8), mas era não. Erro grande para cima: gradiente +0,8, e o passo puxa w bem para baixo.</li>
+<li><strong>Terceira linha:</strong> o modelo quase acertou em cheio (0,99). Erro minúsculo: gradiente −0,01, e o passo mal mexe no botão.</li>
+</ul>
+<p>Dizendo de novo, numa frase: <strong>erro grande, passo grande; quase certo, passo pequeno; e sempre para o lado contrário do erro</strong>.</p>
+<p>Vamos treinar de verdade, com taxa 0,4 e a resposta sempre sim. Use p − y em cada passo:</p>
+<table><thead><tr><th>passo</th><th>w</th><th>p</th><th>multa</th><th>p − y</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td>0,50</td><td>0,69</td><td>−0,50</td></tr>
+<tr><td>1</td><td>0,20</td><td>0,55</td><td>0,60</td><td>−0,45</td></tr>
+<tr><td>2</td><td>0,38</td><td>0,59</td><td>0,52</td><td>−0,41</td></tr>
+<tr><td>3</td><td>0,54</td><td>0,63</td><td>0,46</td><td>−0,37</td></tr>
+</tbody></table>
+<p>Repare que o erro encolhe a cada passo, e o passo encolhe junto. É o treinador falando “meio palmo”, depois “um dedo”, depois “quase nada”.</p>
 
 <h2>Duas réguas que precisam concordar</h2>
-<p>Em <code>w = 0</code> com alvo sim, o atalho dá 0,5 − 1 = −0,5. O passinho da pílula 4a também deu −0,5. As duas réguas são independentes: uma usa a fórmula, a outra só mede a multa. Quando concordam, temos confiança de que a fórmula está certa. Esse é o teste principal do PR.</p>
+<p>Em <code>w = 0</code> com alvo sim, o atalho dá p − y = 0,5 − 1 = −0,5. O passinho da pílula 4a também deu −0,5. Outro ponto: w = 1, resposta não. O atalho dá 0,73 − 0 = +0,73. O passinho mede a multa em 1,01 (1,3206) e em 0,99 (1,3060): a diferença é 0,0146, que dividida por 0,02 dá +0,73. As réguas concordam de novo. As duas réguas são independentes: uma usa a fórmula, a outra só mede a multa. Quando concordam, temos confiança de que a fórmula está certa.</p>
+<p class="story">É como conferir uma conta de cabeça com a calculadora. Se as duas dão o mesmo número, ótimo. Mas se você digitar na calculadora o resultado que fez de cabeça, em vez da conta, as duas vão concordar sempre, e você não conferiu nada.</p>
+<p>Esse é o teste principal do PR: comparar o atalho com o passinho, em vários pontos.</p>
 
 <details><summary>De onde vem p − y (opcional, usa cálculo)</summary>
-<p>Para o alvo sim, a multa é −ln(p). A derivada de −ln(p) em relação a p é −1/p. A chance p muda com w à taxa p(1 − p), uma propriedade da sigmoide. A regra da cadeia multiplica as duas taxas: −1/p × p(1 − p) = p − 1. Para o alvo não, a mesma conta dá p. As duas cabem em p − y.</p>
+<p>Para o alvo sim, a multa é −ln(p). A derivada de −ln(p) em relação a p é −1/p. A chance p muda com w à taxa p(1 − p), uma propriedade da sigmoide. A regra da cadeia multiplica as duas taxas: −1/p × p(1 − p) = p − 1. Para o alvo não, a multa é −ln(1 − p), e a mesma conta dá p. As duas cabem em p − y.</p>
 </details>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Medir o gradiente com passinhos funciona, mas é caro. Para o modelo de um botão, existe um atalho: gradiente = p − y, a chance dada a sim menos a resposta certa. É o tamanho do erro, com sinal: erro grande, passo grande; quase certo, passo pequeno. O PR confere o atalho contra o passinho, e as duas réguas precisam concordar.</div>
 
 <h2>Quiz</h2>
 <ol>
@@ -31,13 +60,16 @@
 <li><p>Um PR calcula a diferença finita copiando o resultado de p − y. O que você diria?</p>
 <ol type="A"><li>Aprovo: dá o mesmo número</li><li>Peço mudança: a régua precisa medir a multa</li><li>Aprovo se a taxa for pequena</li></ol>
 <details><summary>Conferir</summary><p>B. Uma régua copiada da outra concorda sempre, mesmo se a fórmula estiver errada.</p></details></li>
+<li><p>O modelo deu p = 0,3 a sim, e a resposta era sim. Qual é o gradiente?</p>
+<ol type="A"><li>+0,3</li><li>+0,7</li><li>−0,7</li></ol>
+<details><summary>Conferir</summary><p>C. p − y = 0,3 − 1 = −0,7. Negativo: w sobe, e a chance de sim cresce.</p></details></li>
 </ol>
 
 <h2>Revise o PR do capítulo 4</h2>
 <p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/4">PR #4</a>, em <code>exercises/0004/gradient.py</code>. Você não precisa escrever nem rodar código.</p>
 <ol>
-<li>A função <code>derivada</code> é o atalho p − y (derivada é o nome de cálculo para a inclinação da pílula 4a). <code>numerica</code> é o passinho: confira que ela chama <code>perda</code> e não <code>derivada</code>. Ela usa passinho h = 0,00001: largo demais mediria a média de um trecho; pequeno demais esbarraria na precisão do computador.</li>
-<li><code>perda</code> parece estranha, mas é a mesma −ln(chance), reescrita para não quebrar com números extremos. O teste confere que <code>perda(0, 1)</code> = ln 2 ≈ 0,693, o valor da tabela da pílula 4a.</li>
+<li><code>prob_sim</code> é a sigmoide da pílula 4a: recebe w e devolve a chance de sim. A função <code>derivada</code> é só <code>prob_sim(w) - y</code>: o atalho p − y (derivada é o nome de cálculo para a inclinação da pílula 4a). <code>numerica</code> é o passinho: confira que ela chama <code>perda</code> e não <code>derivada</code>. As duas réguas se encontram em <code>test_central_contra_derivada</code>, que as compara em w = −2, 0 e 1,3, com alvo sim e com alvo não. Ela usa passinho h = 0,00001: largo demais mediria a média de um trecho; pequeno demais esbarraria na precisão do computador.</li>
+<li><code>perda</code> parece estranha, mas é a mesma −ln(chance), reescrita para não quebrar com números extremos. O teste confere que <code>perda(0, 1)</code> = ln 2 ≈ 0,693, o valor da tabela da pílula 4a. E em <code>test_perda_extrema_e_neutra</code>, <code>perda(1000, 0)</code> precisa dar 1000: o modelo deu nota 1000 ao sim, mas era não, e a multa é enorme sem que o computador quebre.</li>
 <li>Em <code>test_sinal_do_passo</code>, <code>passo(0, 1, .4)</code> quer dizer w = 0, alvo sim, taxa 0,4, e o teste espera 0,2. Essa linha pegaria quem trocasse o − por + na regra do passo. Por quê?</li>
 </ol>
 <details><summary>Resposta</summary><p>Com + no lugar de −, o passo daria 0 + 0,4 × (−0,5) = −0,2, e o teste espera +0,2.</p></details>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4b · The p − y rule</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0004b-a-regra-p-menos-y.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 4 · part 2 of 2 · 9 min</p>
+<h1>The p − y rule</h1>
+
+<p class="story">A basketball coach watches a student’s shot. The ball hits the rim and bounces off to the right, half a hand-span from the basket. The coach doesn’t make the student try the shot ten different ways to find the problem. They look at the miss and say: “aim half a hand-span to the left.” The correction is as big as the miss and points the opposite way. This lesson shows that, in our model, there is a rule exactly like that.</p>
+
+<h2>The idea in one sentence</h2>
+<p>For the one-knob model, the gradient is simply <strong>the probability the model gave to yes, minus the right answer</strong>: <code>p − y</code>.</p>
+
+<h2>Why we need a shortcut</h2>
+<p>In lesson 4a, we measured the gradient with two tiny steps. It works, but each measurement costs two loss evaluations. Our model has one knob. A real model has millions, or billions. Taking two tiny steps for every knob, at every training step, would take forever. We need a formula that gives the gradient in one go, like the coach’s eye.</p>
+
+<h2>The shortcut</h2>
+<pre>gradient = p − y</pre>
+<p><code>p</code> is the probability the model gave to yes. <code>y</code> is the right answer (the target): 1 if it was yes, 0 if it was no. Notice: p is between 0 and 1, and y is 0 or 1. So p − y is always a number between −1 and 1: the size of the miss, with a sign.</p>
+
+<p>If the right answer is no, the loss looks at the probability of no, which is 1 − p. With p = 0.8 for yes, no got 0.2, and the loss is −ln(0.2) ≈ 1.61: high, because the model bet on the wrong side.</p>
+
+<h2>Three shots</h2>
+<table><thead><tr><th>Situation</th><th>p</th><th>y</th><th>p − y</th><th>the step…</th></tr></thead><tbody>
+<tr><td>It was yes, model gave 0.5 to yes</td><td>0.5</td><td>1</td><td>−0.5</td><td>raises w</td></tr>
+<tr><td>It was no, model gave 0.8 to yes</td><td>0.8</td><td>0</td><td>+0.8</td><td>lowers w</td></tr>
+<tr><td>It was yes, model gave 0.99 to yes</td><td>0.99</td><td>1</td><td>−0.01</td><td>barely moves</td></tr>
+</tbody></table>
+<p>Read it row by row, like the coach:</p>
+<ul>
+<li><strong>First row:</strong> the model sat on the fence (0.5) and the answer was yes. A miss of half a point, too low: gradient −0.5, and the step pushes w up.</li>
+<li><strong>Second row:</strong> the model bet heavily on yes (0.8), but it was no. A big miss, too high: gradient +0.8, and the step pulls w down hard.</li>
+<li><strong>Third row:</strong> the model was almost exactly right (0.99). A tiny miss: gradient −0.01, and the step barely touches the knob.</li>
+</ul>
+<p>Saying it again, in one sentence: <strong>big miss, big step; nearly right, small step; and always in the direction opposite the miss</strong>.</p>
+<p>Let’s train for real, with rate 0.4 and the answer always yes. Use p − y at each step:</p>
+<table><thead><tr><th>step</th><th>w</th><th>p</th><th>loss</th><th>p − y</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td>0.50</td><td>0.69</td><td>−0.50</td></tr>
+<tr><td>1</td><td>0.20</td><td>0.55</td><td>0.60</td><td>−0.45</td></tr>
+<tr><td>2</td><td>0.38</td><td>0.59</td><td>0.52</td><td>−0.41</td></tr>
+<tr><td>3</td><td>0.54</td><td>0.63</td><td>0.46</td><td>−0.37</td></tr>
+</tbody></table>
+<p>Notice that the miss shrinks at every step, and the step shrinks with it. It is the coach saying “half a hand-span”, then “a finger”, then “almost nothing”.</p>
+
+<h2>Two rulers that must agree</h2>
+<p>At <code>w = 0</code> with target yes, the shortcut gives p − y = 0.5 − 1 = −0.5. The tiny step from lesson 4a also gave −0.5. Another point: w = 1, answer no. The shortcut gives 0.73 − 0 = +0.73. The tiny step measures the loss at 1.01 (1.3206) and at 0.99 (1.3060): the difference is 0.0146, which divided by 0.02 gives +0.73. The rulers agree again. The two rulers are independent: one uses the formula, the other only measures the loss. When they agree, we can trust that the formula is right.</p>
+<p class="story">It’s like checking mental arithmetic with a calculator. If both give the same number, great. But if you type into the calculator the result you got in your head, instead of the calculation, they will always agree, and you checked nothing.</p>
+<p>That is the PR’s main test: comparing the shortcut with the tiny step, at several points.</p>
+
+<details><summary>Where p − y comes from (optional, uses calculus)</summary>
+<p>For target yes, the loss is −ln(p). The derivative of −ln(p) with respect to p is −1/p. The probability p changes with w at a rate of p(1 − p), a property of the sigmoid. The chain rule multiplies the two rates: −1/p × p(1 − p) = p − 1. For target no, the loss is −ln(1 − p), and the same calculation gives p. Both fit in p − y.</p>
+</details>
+
+<div class="recap"><strong>To sum up again.</strong> Measuring the gradient with tiny steps works, but it is expensive. For the one-knob model there is a shortcut: gradient = p − y, the probability given to yes minus the right answer. It is the size of the miss, with a sign: big miss, big step; nearly right, small step. The PR checks the shortcut against the tiny step, and the two rulers must agree.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>The model gave p = 0.8 to yes, but the answer was no. What is the gradient, and where does w go?</p>
+<ol type="A"><li>+0.8; w goes down</li><li>−0.8; w goes up</li><li>0.2; w stays</li></ol>
+<details><summary>Check</summary><p>A. p − y = 0.8 − 0 = +0.8. Step against the gradient: w goes down, and the probability of the wrong yes drops.</p></details></li>
+<li><p>A PR computes the finite difference by copying the result of p − y. What would you say?</p>
+<ol type="A"><li>Approve: it gives the same number</li><li>Request changes: the ruler must measure the loss</li><li>Approve if the rate is small</li></ol>
+<details><summary>Check</summary><p>B. A ruler copied from the other one always agrees, even if the formula is wrong.</p></details></li>
+<li><p>The model gave p = 0.3 to yes, and the answer was yes. What is the gradient?</p>
+<ol type="A"><li>+0.3</li><li>+0.7</li><li>−0.7</li></ol>
+<details><summary>Check</summary><p>C. p − y = 0.3 − 1 = −0.7. Negative: w goes up, and the probability of yes grows.</p></details></li>
+</ol>
+
+<h2>Review the chapter 4 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/4">PR #4</a>, in <code>exercises/0004/gradient.py</code>. You don’t need to write or run code.</p>
+<ol>
+<li><code>prob_sim</code> (“probability of yes”) is the sigmoid from lesson 4a: it takes w and returns the probability of yes. The function <code>derivada</code> (“derivative”) is just <code>prob_sim(w) - y</code>: the p − y shortcut (derivative is the calculus name for the slope from lesson 4a). <code>numerica</code> (“numerical”) is the tiny step: check that it calls <code>perda</code> (“loss”) and not <code>derivada</code>. The two rulers meet in <code>test_central_contra_derivada</code>, which compares them at w = −2, 0 and 1.3, with target yes and target no. It uses a tiny step of h = 0.00001: a step too big would measure the average over a stretch; one too small would run into the computer’s precision limits.</li>
+<li><code>perda</code> looks odd, but it is the same −ln(probability), rewritten so it doesn’t break with extreme numbers. The test checks that <code>perda(0, 1)</code> = ln 2 ≈ 0.693, the value from the table in lesson 4a. And in <code>test_perda_extrema_e_neutra</code>, <code>perda(1000, 0)</code> must give 1000: the model gave yes a score of 1000, but it was no, and the loss is huge without the computer breaking.</li>
+<li>In <code>test_sinal_do_passo</code> (“sign of the step”), <code>passo(0, 1, .4)</code> means w = 0, target yes, rate 0.4, and the test expects 0.2. That line would catch anyone who swapped the − for a + in the step rule. Why?</li>
+</ol>
+<details><summary>Answer</summary><p>With + instead of −, the step would give 0 + 0.4 × (−0.5) = −0.2, and the test expects +0.2.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=tIeHLnjs5U8&amp;t=38s">3Blue1Brown · Backpropagation calculus (ch. 4)</a>, from 0:38: the chain rule applied to a single weight.</li>
+<li><a href="https://www.youtube.com/watch?v=VMj-3S1tku0&amp;t=488s">Karpathy · building micrograd</a>, 8:08 to 51:10: a derivative by hand, checked with the tiny step (it uses tanh instead of the sigmoid).</li>
+</ul>
+<p><a href="0004-gradiente.html">Previous: 4a</a> · <a href="0005-bigramas-neurais.html">Next: 5a · A table of scores</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

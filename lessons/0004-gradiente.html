@@ -1,42 +1,64 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>4a · Um botão e uma ladeira</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 4 · pílula 1 de 2 · 6 min</p>
+<a class="lang" href="en/0004-gradiente.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 4 · pílula 1 de 2 · 10 min</p>
 <h1>Um botão e uma ladeira</h1>
-<p>Até aqui as chances vieram de contagens ou de uma tabela pronta. Agora o modelo tem um botão que se ajusta sozinho. A pergunta da pílula: para que lado girar o botão?</p>
+
+<p class="story">Você entra no chuveiro e a água está fria. O que você faz? Gira o registro um pouco para o lado quente e sente de novo. Ainda fria: gira mais um pouco. Agora pelando: volta um tiquinho. Você não precisa saber a fórmula do aquecedor. Basta sentir <strong>para que lado melhora</strong> e dar passos pequenos. É exatamente assim que um modelo de linguagem aprende.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O modelo tem botões ajustáveis; para cada botão, medimos <strong>para que lado a multa cai</strong> e giramos um pouco nesse sentido, de novo e de novo.</p>
 
 <h2>Um modelo com um botão só</h2>
-<p>O próximo token só pode ser <strong>sim</strong> ou <strong>não</strong>. O modelo tem um único número ajustável, o <strong>peso</strong> <code>w</code>. Ele é o logit de sim; o logit de não fica fixo em 0, porque na softmax só a diferença conta (capítulo 3b).</p>
-<p>Com logits <code>w</code> e 0, a softmax dá e^w ÷ (e^w + e^0) = e^w ÷ (e^w + 1). Dividindo em cima e embaixo por e^w, fica 1 / (1 + e^−w). Essa fórmula curta se chama <strong>sigmoide</strong>: ela pega qualquer número e devolve uma chance entre 0 e 1.</p>
-<table><thead><tr><th>w</th><th>−2</th><th>−1</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody>
+<p>Até aqui, as chances vinham de contagens (capítulo 1) ou de uma tabela pronta (capítulo 3). Agora o modelo vai ter um botão que se ajusta sozinho.</p>
+<p>Para começar bem pequeno, o próximo token só pode ser <strong>sim</strong> ou <strong>não</strong>. O modelo tem um único número ajustável, o <dfn>peso</dfn> <code>w</code>. O peso é o logit de sim (a nota de sim, da pílula 3b). O logit de não fica fixo em 0, porque na softmax só a diferença entre notas importa: basta um botão para controlar essa diferença.</p>
+<p>Atenção: na pílula 3b, a temperatura também era um botão, mas é um botão que nós giramos à mão. O peso é diferente: quem gira é o próprio treino.</p>
+
+<h2>Do botão para a chance</h2>
+<p>Com notas <code>w</code> e 0, a softmax da pílula 3b dá: chance de sim = e^w ÷ (e^w + e^0) = e^w ÷ (e^w + 1). Confira com w = 1: e¹ ≈ 2,72, então a chance é 2,72 ÷ (2,72 + 1) = 2,72 ÷ 3,72 ≈ 0,73. Essa receita, com notas w e 0, tem nome: <dfn>sigmoide</dfn>, e costuma ser escrita como 1 / (1 + e^−w). Ela pega qualquer número e devolve uma chance entre 0 e 1.</p>
+<table><thead><tr><th>botão w</th><th>−2</th><th>−1</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody>
 <tr><td>chance de sim</td><td>0,12</td><td>0,27</td><td>0,50</td><td>0,73</td><td>0,88</td></tr>
 </tbody></table>
+<p>Leia a tabela como o registro do chuveiro: girando o botão para a direita (w maior), a chance de sim sobe; para a esquerda, cai. Com o botão no meio (w = 0), o modelo fica em cima do muro: 50%.</p>
 
 <h2>A ladeira da multa</h2>
-<p>Suponha que a resposta certa é <strong>sim</strong>. A multa é a do capítulo 2b: −ln(chance de sim). Para cada posição do botão, uma multa:</p>
-<table><thead><tr><th>w</th><th>−2</th><th>−1</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody>
+<p>Suponha que a resposta certa é <strong>sim</strong>. A multa é a da pílula 2b: −ln(chance de sim). Para cada posição do botão, uma multa:</p>
+<table><thead><tr><th>botão w</th><th>−2</th><th>−1</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody>
 <tr><td>multa (alvo sim)</td><td>2,13</td><td>1,31</td><td>0,69</td><td>0,31</td><td>0,13</td></tr>
 </tbody></table>
-<p>Desenhe esses pontos e você tem uma ladeira que desce para a direita. Treinar é andar ladeira abaixo, até a multa ficar pequena.</p>
+<p class="story">Agora imagine que você está numa ladeira, no meio da neblina. Não dá para ver onde fica o pé do morro. Mas você sente o chão sob os pés: dá para saber se o chão desce para a frente ou para trás. Então você dá um passo para o lado que desce, sente de novo, dá outro passo. A multa é a altura do terreno; o botão é a sua posição. Treinar é descer o morro.</p>
+<pre>w = −2  ██████████████████████ 2,13
+w = −1  █████████████ 1,31
+w =  0  ███████ 0,69
+w = +1  ███ 0,31
+w = +2  █ 0,13</pre>
+<p>As barras são a altura do terreno. Ela diminui para a direita: é uma ladeira que desce para a direita. Então, para a resposta sim, o botão deve ir para a direita.</p>
 
 <h2>Medir a inclinação com um passinho</h2>
-<p>Para saber de que lado a ladeira desce, damos um passinho para cada lado e comparamos. Em <code>w = 0</code>, com passinhos de 0,01:</p>
+<p>No escuro, como saber de que lado o chão desce? Dê um passinho para cada lado e compare a altura. Em <code>w = 0</code>, com passinhos de 0,01:</p>
 <pre>multa em w = +0,01:  0,6882
 multa em w = −0,01:  0,6982
 (0,6882 − 0,6982) ÷ 0,02 = −0,01 ÷ 0,02 = −0,5</pre>
-<p>Esse número é a <strong>inclinação</strong>, ou <strong>gradiente</strong>. Negativo quer dizer: se w sobe, a multa cai. Positivo quer dizer o contrário: se w sobe, a multa sobe. O nome técnico dessa medição é <strong>diferença finita</strong>.</p>
+<p>Esse número é a <dfn>inclinação</dfn>, que em aprendizado de máquina se chama <dfn>gradiente</dfn>. Leia o sinal assim: negativo quer dizer “se w sobe, a multa cai”; positivo quer dizer “se w sobe, a multa sobe”. O nome técnico dessa medição com dois passinhos é <dfn>diferença finita</dfn>.</p>
+<p>Repetindo, porque é o coração do capítulo: o gradiente diz <strong>para que lado a multa sobe</strong>. Para descer, andamos para o lado contrário.</p>
 
 <h2>O passo de aprendizado</h2>
 <p>Andamos sempre contra a inclinação, num passo do tamanho que escolhermos:</p>
 <pre>w novo = w antigo − taxa × gradiente</pre>
-<p>A <strong>taxa</strong> (taxa de aprendizado) diz o tamanho do passo. Com taxa 0,4 em <code>w = 0</code>: 0 − 0,4 × (−0,5) = 0,2. A multa cai de 0,693 para 0,598. Andamos na direção certa.</p>
+<p>A <dfn>taxa de aprendizado</dfn> diz o tamanho do passo: é quanto você gira o registro do chuveiro de cada vez. Com taxa 0,4 em <code>w = 0</code>:</p>
+<pre>w novo = 0 − 0,4 × (−0,5) = 0 + 0,2 = 0,2</pre>
+<p>O botão foi para a direita, como a ladeira pedia. A multa cai de 0,693 para 0,598. Repita o passo e w vai subindo: 0,2, depois 0,38, depois 0,54. A multa cai de 0,69 para 0,60, depois para 0,52, depois para 0,46. Neste exemplo, que só tem respostas sim, o morro nunca acaba: a multa só fica cada vez mais rasa. No capítulo 5, com respostas misturadas, aparece um fundo de verdade.</p>
+<p class="story">E se a taxa for grande demais? Num morro com fundo, é como girar o registro com força: você passa do ponto e queima a mão. Pequena demais? Você fica uma eternidade no frio. Escolher a taxa é parte do ofício.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O modelo tem um botão, o peso w; a sigmoide transforma o botão em chance. Para cada posição do botão há uma multa, e o gráfico das multas é uma ladeira. O gradiente é a inclinação dessa ladeira, medida com dois passinhos (diferença finita): o sinal diz para que lado a multa sobe. Aprender é dar passos contra o gradiente: w novo = w antigo − taxa × gradiente.</div>
 
 <h2>Quiz</h2>
 <ol>
-<li><p>Em algum ponto, a inclinação da multa é +0,8. Para reduzir a multa, o botão deve…</p>
+<li><p>Em algum ponto, o gradiente da multa é +0,8. Para reduzir a multa, o botão deve…</p>
 <ol type="A"><li>subir</li><li>ficar parado</li><li>descer</li></ol>
-<details><summary>Conferir</summary><p>C. Inclinação positiva: se w sobe, a multa sobe; então w desce.</p></details></li>
-<li><p>Um colega mede a multa 0,64 em <code>w − 0,01</code> e 0,60 em <code>w + 0,01</code>. Qual é a inclinação?</p>
+<details><summary>Conferir</summary><p>C. Gradiente positivo: se w sobe, a multa sobe; então w desce.</p></details></li>
+<li><p>Um colega mede a multa 0,64 em <code>w − 0,01</code> e 0,60 em <code>w + 0,01</code>. Qual é o gradiente?</p>
 <ol type="A"><li>−2</li><li>−4</li><li>+2</li></ol>
 <details><summary>Conferir</summary><p>A. A multa variou −0,04 numa distância de 0,02: −0,04 ÷ 0,02 = −2.</p></details></li>
 <li><p>O gradiente é −0,4 em <code>w = 0,4</code>, com taxa 0,25. Qual é o novo w?</p>

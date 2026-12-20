@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4a · A knob and a slope</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0004-gradiente.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 4 · part 1 of 2 · 10 min</p>
+<h1>A knob and a slope</h1>
+
+<p class="story">You step into the shower and the water is cold. What do you do? You turn the handle a little toward hot and feel it again. Still cold: turn a bit more. Now scalding: back off a touch. You don’t need to know the water heater’s formula. You only need to feel <strong>which way makes it better</strong> and take small steps. That is exactly how a language model learns.</p>
+
+<h2>The idea in one sentence</h2>
+<p>The model has adjustable knobs; for each knob, we measure <strong>which way the loss goes down</strong> and turn it a little in that direction, over and over.</p>
+
+<h2>A model with a single knob</h2>
+<p>So far, the probabilities came from counts (chapter 1) or from a ready-made table (chapter 3). Now the model gets a knob that adjusts itself.</p>
+<p>To start really small, the next token can only be <strong>yes</strong> or <strong>no</strong>. The model has a single adjustable number, the <dfn>weight</dfn> <code>w</code>. The weight is the logit for yes (the score for yes, from lesson 3b). The logit for no is fixed at 0, because in the softmax only the difference between scores matters: one knob is enough to control that difference.</p>
+<p>Careful: in lesson 3b, the temperature was also a knob, but it is a knob we turn by hand. The weight is different: training turns it.</p>
+
+<h2>From the knob to the probability</h2>
+<p>With scores <code>w</code> and 0, the softmax from lesson 3b gives: probability of yes = e^w ÷ (e^w + e^0) = e^w ÷ (e^w + 1). Check it with w = 1: e¹ ≈ 2.72, so the probability is 2.72 ÷ (2.72 + 1) = 2.72 ÷ 3.72 ≈ 0.73. This recipe, with scores w and 0, has a name: the <dfn>sigmoid</dfn>, usually written as 1 / (1 + e^−w). It takes any number and returns a probability between 0 and 1.</p>
+<table><thead><tr><th>knob w</th><th>−2</th><th>−1</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody>
+<tr><td>probability of yes</td><td>0.12</td><td>0.27</td><td>0.50</td><td>0.73</td><td>0.88</td></tr>
+</tbody></table>
+<p>Read the table like the shower handle: turn the knob right (larger w) and the probability of yes goes up; turn it left and it goes down. With the knob in the middle (w = 0), the model sits on the fence: 50%.</p>
+
+<h2>The loss hill</h2>
+<p>Suppose the right answer is <strong>yes</strong>. The loss is the penalty from lesson 2b: −ln(probability of yes). For each knob position, a loss:</p>
+<table><thead><tr><th>knob w</th><th>−2</th><th>−1</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody>
+<tr><td>loss (target yes)</td><td>2.13</td><td>1.31</td><td>0.69</td><td>0.31</td><td>0.13</td></tr>
+</tbody></table>
+<p class="story">Now imagine you are on a hillside, in thick fog. You can’t see where the bottom of the hill is. But you can feel the ground under your feet: you can tell whether it slopes down in front of you or behind you. So you take a step downhill, feel again, take another step. The loss is the height of the ground; the knob is your position. Training means walking down the hill.</p>
+<pre>w = −2  ██████████████████████ 2.13
+w = −1  █████████████ 1.31
+w =  0  ███████ 0.69
+w = +1  ███ 0.31
+w = +2  █ 0.13</pre>
+<p>As barras são a altura do terreno. Ela diminui para a direita: é uma ladeira que desce para a direita. Então. para a resposta sim. o botão deve ir para a direita.</p>
+
+<h2>Measuring the slope with a tiny step</h2>
+<p>In the dark, how do you know which way the ground goes down? Take a tiny step each way and compare the heights. At <code>w = 0</code>, with tiny steps of 0.01:</p>
+<pre>loss at w = +0.01:  0.6882
+loss at w = −0.01:  0.6982
+(0.6882 − 0.6982) ÷ 0.02 = −0.01 ÷ 0.02 = −0.5</pre>
+<p>This number is the <dfn>slope</dfn>, which in machine learning is called the <dfn>gradient</dfn>. Read its sign like this: negative means “if w goes up, the loss goes down”; positive means “if w goes up, the loss goes up”. The technical name for this two-step measurement is the <dfn>finite difference</dfn>.</p>
+<p>To repeat, because it is the heart of this chapter: the gradient tells you <strong>which way the loss goes up</strong>. To go down, we move the opposite way.</p>
+
+<h2>The learning step</h2>
+<p>We always move against the slope, with a step size of our choosing:</p>
+<pre>new w = old w − rate × gradient</pre>
+<p>The <dfn>learning rate</dfn> sets the step size: it is how much you turn the shower handle each time. With rate 0.4 at <code>w = 0</code>:</p>
+<pre>new w = 0 − 0.4 × (−0.5) = 0 + 0.2 = 0.2</pre>
+<p>The knob moved right, just as the slope asked. The loss drops from 0.693 to 0.598. Repeat the step and w keeps rising: 0.2, then 0.38, then 0.54. The loss drops from 0.69 to 0.60, then to 0.52, then to 0.46. In this example, with only yes answers, the hill never ends: the loss just gets flatter and flatter. In chapter 5, with mixed answers, a real bottom appears.</p>
+<p class="story">And if the rate is too big? On a hill with a bottom, it’s like yanking the shower handle: you overshoot and burn your hand. Too small? You stand in the cold forever. Choosing the rate is part of the craft.</p>
+
+<div class="recap"><strong>To sum up again.</strong> The model has a knob, the weight w; the sigmoid turns the knob into a probability. Each knob position has a loss, and the graph of the loss is a hillside. The gradient is the slope of that hillside, measured with two tiny steps (finite difference): its sign tells you which way the loss goes up. Learning means taking steps against the gradient: new w = old w − rate × gradient.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>At some point, the gradient of the loss is +0.8. To reduce the loss, the knob should…</p>
+<ol type="A"><li>go up</li><li>stay put</li><li>go down</li></ol>
+<details><summary>Check</summary><p>C. Positive gradient: if w goes up, the loss goes up; so w goes down.</p></details></li>
+<li><p>A colleague measures a loss of 0.64 at <code>w − 0.01</code> and 0.60 at <code>w + 0.01</code>. What is the gradient?</p>
+<ol type="A"><li>−2</li><li>−4</li><li>+2</li></ol>
+<details><summary>Check</summary><p>A. The loss changed by −0.04 over a distance of 0.02: −0.04 ÷ 0.02 = −2.</p></details></li>
+<li><p>The gradient is −0.4 at <code>w = 0.4</code>, with rate 0.25. What is the new w?</p>
+<ol type="A"><li>0.3</li><li>0.5</li><li>0.8</li></ol>
+<details><summary>Check</summary><p>B. 0.4 − 0.25 × (−0.4) = 0.4 + 0.1 = 0.5.</p></details></li>
+</ol>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=IHZwWFHWa-w&amp;t=181s">3Blue1Brown · Gradient descent, how neural networks learn (ch. 2)</a>, from 3:01: the cost function and the step that goes down the slope.</li>
+<li><a href="https://www.youtube.com/watch?v=VMj-3S1tku0&amp;t=488s">Karpathy · building micrograd</a>, from 8:08: measuring the derivative with a tiny step, as here.</li>
+</ul>
+<p><a href="0003b-logit-softmax-temperatura.html">Previous: 3b</a> · <a href="0004b-a-regra-p-menos-y.html">Next: 4b · The p − y rule</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>
