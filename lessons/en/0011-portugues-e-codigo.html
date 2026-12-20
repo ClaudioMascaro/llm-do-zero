@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11a · The model becomes what it reads</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0011-portugues-e-codigo.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 11 · part 1 of 2 · 10 min</p>
+<h1>The model becomes what it reads</h1>
+
+<p class="story">A Brazilian student spends a month in an intensive course, speaking only English, day and night. When she gets back, her English has improved. And her Portuguese? It hasn’t disappeared, but sometimes a word is missing, and an English construction slips into the middle of a sentence. Nobody erased her Portuguese: the whole month just pulled her the other way. The same thing happens to a language model when we keep training it on a different kind of text.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Continuing training shifts the model’s probabilities toward the text it’s seeing: more training on prose improves prose; training only on code makes its output look more like code and its prose <strong>worse</strong>.</p>
+
+<h2>The experiment: the original and two copies</h2>
+<p>We start from the mini-GPT saved in the chapter 10 checkpoint. We make identical copies of it and continue training each one on a different diet:</p>
+<table><thead><tr><th>Copy</th><th>What it reads in the extra training</th></tr></thead><tbody>
+<tr><td>Base</td><td>nothing: it stays as it came out of chapter 10</td></tr>
+<tr><td>Prose only</td><td>six short texts in Portuguese, like “No quintal, Rita colhe o manjericão…” (“In the backyard, Rita picks the basil…”)</td></tr>
+<tr><td>Code only</td><td>short Python functions, like <code>def f(x): return x + 2</code></td></tr>
+</tbody></table>
+<p>To keep the comparison fair (lesson 10a), the copies get the same budget: 12 steps, each with 4 windows of 64 bytes, or 12 × 4 × 64 = 3,072 questions for each one. The optimizer starts from scratch in each copy; remember 10b? The checkpoint didn’t store its state.</p>
+
+<h2>Two exams for each copy</h2>
+<p>Each copy takes two exams, with texts held out before training:</p>
+<ul>
+<li><strong>Prose exam:</strong> two texts in Portuguese that no copy has seen. They have 69 and 70 bytes; dropping the first byte of each leaves 68 + 69 = 137 questions. The score is the average penalty per byte (lesson 10a): lower is better.</li>
+<li><strong>Python exam:</strong> 12 requests written in Portuguese, like “O tamanho de x é maior que 1?” (“Is the length of x greater than 1?”), each in two formats, for a total of 24 answers per copy. The score is how many answers <strong>have the shape</strong> of a Python function with a <code>return</code>. Lesson 11b explains why that still isn’t getting it right.</li>
+</ul>
+
+<h2>The scoreboard: original, prose only, code only</h2>
+<table><thead><tr><th>Copy</th><th>Prose penalty</th><th>Python shaped like a function with <code>return</code></th></tr></thead><tbody>
+<tr><td>Base</td><td>2.96</td><td>0 of 24</td></tr>
+<tr><td>Prose only</td><td>2.73</td><td>0 of 24</td></tr>
+<tr><td>Code only</td><td>3.22</td><td>0 of 24 (but 6 already pass the checker, with no <code>return</code>)</td></tr>
+</tbody></table>
+<p>Read the prose column. The “prose only” copy lowered its penalty from 2.96 to 2.73: more prose, better prose. The “code only” copy rose to 3.22: after 3,072 Python questions, it got worse at Portuguese than it was at the start. That’s our student back from her intensive month.</p>
+<p>Now the Python column. No copy wrote a function with <code>return</code>. But the “code only” copy is the only one where some answers already pass the Python checker (a program that only checks whether the text is well-formed Python, without running it; lesson 11b explains): 6 of 24. The only one kept in the samples is just a stray <code>f</code>. It started to pick up the look of code, still without the content.</p>
+<p>Saying it again: training pulls the model toward what it reads. What it gains on one side it can lose on the other, and that has a name: <dfn>forgetting</dfn>.</p>
+
+<h2>How much to trust these numbers</h2>
+<p class="story">A coach who sees a player sink 3 baskets in a row doesn’t conclude they’re the best on the team. It could have been luck. The coach needs to watch more games.</p>
+<p>Same here. It’s 12 training steps, a single random draw (seed), six prose texts and two short exams. The direction, “prose helps prose, code hurts prose,” is the expected one and shows up clearly. The exact gap between 2.73 and 2.96 shouldn’t be treated as a general measure of ability. For that, we’d need to repeat it with other seeds and more texts.</p>
+
+<div class="recap"><strong>To sum up again.</strong> Copies of the same checkpoint, each with 3,072 extra training questions, head in different directions. Prose only: the prose penalty drops from 2.96 to 2.73. Code only: the prose penalty rises to 3.22, and some answers already look like Python, still without <code>return</code>. Continuing training shifts the model toward what it reads, and can make it forget a bit of the rest. With so little data, trust the direction, not the exact size.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Why did the “code only” copy get worse at prose?</p>
+<ol type="A"><li>Training pulled its probabilities toward code</li><li>The starting checkpoint was corrupted</li><li>That copy’s prose exam was different</li></ol>
+<details><summary>Check</summary><p>A. The original and the two copies start the same and take the same exam; only the training diet changes.</p></details></li>
+<li><p>Two copies get “10,000 documents” each. Is that the same budget already?</p>
+<ol type="A"><li>Yes, if they’re the same type</li><li>Yes, if the checkpoint is the same</li><li>No: count the questions that go into the penalty</li></ol>
+<details><summary>Check</summary><p>C. Documents have different lengths. Here each copy has exactly 3,072 questions.</p></details></li>
+<li><p>With a single seed, “prose only” scored 2.73 and the base 2.96. What can you claim?</p>
+<ol type="A"><li>The model now masters Portuguese</li><li>In this run, more prose lowered the prose penalty</li><li>The gap holds for any text</li></ol>
+<details><summary>Check</summary><p>B. That’s what the run shows. The other claims need more seeds and more texts.</p></details></li>
+</ol>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=WePxmeXU1xg">Stanford CS336 (2025) · Lecture 13: Data 1</a> (going deeper): where training data comes from and how a mix of prose and code is put together.</li>
+</ul>
+<p><a href="0010b-o-que-o-placar-nao-diz.html">Previous: 10b</a> · <a href="0011b-parecer-nao-e-acertar.html">Next: 11b · Looking like Python isn’t being right</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

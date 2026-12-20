@@ -1,21 +1,63 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>0011 · Português e Python: o que mudou com a mistura?</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 0011 · 20 min</p>
-<h1>Português e Python: o que mudou com a mistura?</h1><p>Você é o revisor de um relatório que diz: «O modelo viu pedidos em português e agora sabe programar». Ao fim da leitura, você conseguirá dizer qual evidência apoia a frase, qual falta e qual comparação valeria o próximo treino.</p>
-<h2>Quatro receitas saem do mesmo ponto</h2><p>Um único checkpoint do capítulo 10 dá origem a quatro cópias. A lê apenas prosa brasileira; B, apenas funções Python; C, metade prosa e metade documentos com pedido e solução; D, metade prosa e metade código sem pedido. Na base não alteramos os pesos. Os braços treinados processam 3.072 alvos cada. O tokenizer fixo, as 64 posições, os passos, o tamanho do lote e a regra de loss não mudam. Metade significa alvos na loss, não arquivos nem exemplos completos.</p>
-<h2>Um par dentro do arquivo pode não caber no modelo</h2><p>Imagine que um pedido ocupa 40 bytes e sua resposta, 50. Uma janela de 64 alvos pode conter pedaços de ambos sem jamais mostrar o par inteiro. Por isso o tutor criou funções compactas, como def f(x): return x + 2, e reservou uma janela por passo que começa no pedido e contém a resposta completa. As outras janelas podem ser parciais. Se C e D divergirem, mudou a receita: C inclui texto em português, separadores e menos bytes de solução. Isso não isola o efeito do pareamento correto.</p>
-<h2>Não confunda ler português, formar Python e acertar a função</h2><p>A NLL da prosa mede previsão dos bytes reais em textos reservados. O parser responde se a saída tem determinada forma. Para «conte os 2 em x», return 2 tem sintaxe válida e erra para uma lista vazia. Acerto funcional exigiria rodar a primeira resposta contra todos os casos reservados em um ambiente isolado. Sem esse ambiente, o valor é desconhecido, não zero. Ambos os formatos de prompt contêm a instrução em português: um em comentário antes da função e o outro em docstring. Só o primeiro se parece com o formato de treino de C.</p>
-<h2>Deixe uma pergunta para o teste final</h2><p>As operações aritméticas do treino, as famílias da validação e as cinco famílias do teste são separadas antes de produzir variações. Trinta tarefas finais equivalem a seis variações × cinco famílias, não a trinta habilidades independentes. Usamos apenas validação no smoke. Para atribuir diferenças ao pareamento, o próximo controle deve reaproveitar as mesmas instruções e soluções, com uma permutação sem pares corretos, e controlar tokens, máscaras e exposição antes da comparação.</p>
-<p>Leitura primária: <a href="https://arxiv.org/abs/2107.03374">Chen et al.: avaliação de correção funcional em programas gerados</a>.</p>
-<h2>Experimento do tutor</h2><p>Preveja quais receitas favorecem a prosa e qual evidência você pediria antes de chamar alguma delas de modelo especializado em código. O tutor compara cinco estados (base + A/B/C/D), avalia os mesmos 137 alvos de prosa e pede uma resposta gulosa para 12 tarefas de validação nos dois formatos. Nem você nem o tutor executam as respostas neste laboratório.</p>
-<h2>Quiz</h2><p>Responda antes de conferir. Justifique a primeira previsão em uma frase.</p><ol><li><p>Dois braços ganham 10 mil documentos cada. Já é uma comparação de mesmo orçamento?</p><ol type="A"><li>Sim, se ambos usarem Python</li><li>Não: confirme quantos alvos participaram da loss</li><li>Sim, se o checkpoint for igual</li></ol><details><summary>Conferir depois de responder</summary><p>Não: confirme quantos alvos participaram da loss Documentos têm comprimentos diferentes. Aqui o contador soma 4 × 64 alvos por atualização; nos mistos cada fonte responde por metade.</p></details></li><li><p>A função gerada para testar se x contém 3 é def f(x): return True. Por que o parser não basta?</p><ol type="A"><li>Ela é válida, mas falha quando 3 não está em x</li><li>O parser precisa de mais seeds</li><li>Toda saída válida já passou no teste</li></ol><details><summary>Conferir depois de responder</summary><p>Ela é válida, mas falha quando 3 não está em x A forma pode estar correta com comportamento errado. Sem executar uma bateria reservada em isolamento, pass@1 permanece desconhecido.</p></details></li><li><p>C supera D em algum indicador. O que isolaria melhor o efeito do pedido certo para a solução?</p><ol type="A"><li>Dobrar os passos apenas para C</li><li>Trocar o tokenizer de D</li><li>Usar as mesmas instruções e soluções, trocando seus pares</li></ol><details><summary>Conferir depois de responder</summary><p>Usar as mesmas instruções e soluções, trocando seus pares O controle permutado também precisa igualar alvos, máscaras e exposição. D remove as instruções; portanto C×D compara receitas, não o mecanismo causal.</p></details></li><li><p>Você olhou o teste após cada mudança no prompt. Como interpretar o melhor resultado?</p><ol type="A"><li>Como estimativa final independente</li><li>Como validação usada para escolher, exigindo novo teste</li><li>Como evidência de mais capacidade</li></ol><details><summary>Conferir depois de responder</summary><p>Como validação usada para escolher, exigindo novo teste As escolhas passaram a depender do teste. Reserve outras famílias antes de fazer uma nova afirmação final.</p></details></li></ol>
-<h2>Revisão do PR</h2><p>Comece pelo manifesto em experiments/0011-ptbr-python/corpus.py: o que impede que uma variação do teste chegue ao treino? Em run.py, confira o contador de alvos e o teste de cobertura do par. Só depois abra evidencia-validacao.json. Envie duas frases no chat ou no PR: uma conclusão sustentada por um número e uma afirmação sobre capacidade que você recusaria aprovar. Exemplo de nova hipótese: pareamento real versus permutado, sem mudar o inventário.</p><p>Você não precisa escrever ou rodar código. Peça uma pista ao tutor se uma hipótese ainda não estiver clara.</p>
+<title>11a · O modelo vira o que ele lê</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0011-portugues-e-codigo.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 11 · pílula 1 de 2 · 10 min</p>
+<h1>O modelo vira o que ele lê</h1>
+
+<p class="story">Uma estudante brasileira passa um mês num curso intensivo, falando só inglês, dia e noite. Na volta, o inglês melhorou. E o português? Não sumiu, mas às vezes falta uma palavra, e uma construção em inglês escapa no meio da frase. Ninguém apagou o português dela: o mês inteiro só puxou para o outro lado. Com um modelo de linguagem acontece o mesmo quando continuamos o treino com outro tipo de texto.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Continuar o treino desloca as chances do modelo na direção do texto que ele está vendo: treinar mais com prosa melhora a prosa; treinar só com código melhora a cara de código e <strong>piora</strong> a prosa.</p>
+
+<h2>O experimento: o original e duas cópias</h2>
+<p>Partimos do mini-GPT salvo no checkpoint do capítulo 10. Fazemos cópias idênticas dele e continuamos o treino de cada uma com uma dieta diferente:</p>
+<table><thead><tr><th>Cópia</th><th>O que ela lê no treino extra</th></tr></thead><tbody>
+<tr><td>Base</td><td>nada: fica como saiu do capítulo 10</td></tr>
+<tr><td>Só prosa</td><td>seis textos curtos em português, como “No quintal, Rita colhe o manjericão…”</td></tr>
+<tr><td>Só código</td><td>funções Python curtas, como <code>def f(x): return x + 2</code></td></tr>
+</tbody></table>
+<p>Para a comparação ser justa (pílula 10a), as cópias recebem o mesmo orçamento: 12 passos, cada um com 4 janelas de 64 bytes, ou 12 × 4 × 64 = 3.072 perguntas para cada uma. O otimizador começa do zero em cada cópia; lembra da 10b? O checkpoint não guardava o estado dele.</p>
+
+<h2>Duas provas para cada cópia</h2>
+<p>Cada cópia faz duas provas, com textos separados antes do treino:</p>
+<ul>
+<li><strong>Prova de prosa:</strong> dois textos em português que nenhuma cópia viu. Eles têm 69 e 70 bytes; tirando o primeiro byte de cada, sobram 68 + 69 = 137 perguntas. A nota é a multa média por byte (pílula 10a): menor é melhor.</li>
+<li><strong>Prova de Python:</strong> 12 pedidos em português, como “O tamanho de x é maior que 1?”, cada um em dois formatos, num total de 24 respostas por cópia. A nota é quantas respostas <strong>têm forma</strong> de função Python com um <code>return</code>. A pílula 11b explica por que isso ainda não é acertar.</li>
+</ul>
+
+<h2>O placar: original, só prosa, só código</h2>
+<table><thead><tr><th>Cópia</th><th>Multa na prosa</th><th>Python com forma de função com <code>return</code></th></tr></thead><tbody>
+<tr><td>Base</td><td>2,96</td><td>0 de 24</td></tr>
+<tr><td>Só prosa</td><td>2,73</td><td>0 de 24</td></tr>
+<tr><td>Só código</td><td>3,22</td><td>0 de 24 (mas 6 já passam no verificador, sem <code>return</code>)</td></tr>
+</tbody></table>
+<p>Leia a coluna da prosa. A cópia “só prosa” baixou a multa de 2,96 para 2,73: mais prosa, prosa melhor. A cópia “só código” subiu para 3,22: depois de 3.072 perguntas de Python, ela ficou pior em português do que estava no começo. É a estudante de volta do mês intensivo.</p>
+<p>Agora a coluna do Python. Nenhuma cópia escreveu uma função com <code>return</code>. Mas a cópia “só código” é a única em que algumas respostas já passam no verificador de Python (um programa que só confere se o texto é Python bem escrito, sem rodá-lo; a 11b explica): 6 de 24. A única guardada nas amostras é só um <code>f</code> solto. Ela começou a pegar a cara do código, ainda sem conteúdo.</p>
+<p>Dizendo de novo: o treino puxa o modelo para o que ele lê. O que ganha de um lado pode perder do outro, e isso tem nome: <dfn>esquecimento</dfn> (em inglês, <em>forgetting</em>).</p>
+
+<h2>Quanto confiar nesses números</h2>
+<p class="story">Um técnico que vê um jogador acertar 3 cestas seguidas não conclui que ele é o melhor do time. Pode ter sido sorte. Precisa ver mais jogos.</p>
+<p>Aqui também. São 12 passos de treino, um único sorteio (seed), seis textos de prosa e duas provas curtas. A direção “prosa ajuda prosa, código atrapalha prosa” é a esperada e aparece clara. A diferença exata entre 2,73 e 2,96 não deve ser tratada como medida geral de capacidade. Para isso, precisaríamos repetir com outros sorteios e mais textos.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Cópias do mesmo checkpoint, cada uma com 3.072 perguntas de treino extra, seguem para lados diferentes. Só prosa: a multa na prosa cai de 2,96 para 2,73. Só código: a multa na prosa sobe para 3,22, e algumas respostas já parecem Python, ainda sem <code>return</code>. Continuar o treino desloca o modelo para o que ele lê, e pode fazê-lo esquecer um pouco do resto. Com tão poucos dados, confie na direção, não no tamanho exato.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Por que a cópia “só código” piorou na prosa?</p>
+<ol type="A"><li>O treino puxou as chances para código</li><li>O checkpoint de partida estava corrompido</li><li>A prova de prosa dessa cópia mudou</li></ol>
+<details><summary>Conferir</summary><p>A. O original e as duas cópias começam iguais e fazem a mesma prova; só a dieta de treino muda.</p></details></li>
+<li><p>Duas cópias recebem “10 mil documentos” cada. Já é o mesmo orçamento?</p>
+<ol type="A"><li>Sim, se forem do mesmo tipo</li><li>Sim, se o checkpoint for o mesmo</li><li>Não: conte as perguntas que entram na multa</li></ol>
+<details><summary>Conferir</summary><p>C. Documentos têm tamanhos diferentes. Aqui cada cópia tem exatamente 3.072 perguntas.</p></details></li>
+<li><p>Com um único sorteio, “só prosa” fez 2,73 e a base 2,96. O que dá para afirmar?</p>
+<ol type="A"><li>O modelo agora domina português</li><li>Nesta rodada, mais prosa baixou a multa na prosa</li><li>A diferença vale para qualquer texto</li></ol>
+<details><summary>Conferir</summary><p>B. É o que a rodada mostra. As outras afirmações pedem mais sorteios e mais textos.</p></details></li>
+</ol>
+
 <h2>Para assistir</h2>
 <ul>
-<li><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMFqRtEuo6SGjY4XbRIVRd4">Stanford CS224N (2023), playlist oficial · Lecture 15: Code Generation</a>: por que avaliar código rodando testes, e o que é pass@k (por volta de 32 a 38 min, trecho aproximado).</li>
-<li><a href="https://www.youtube.com/watch?v=WePxmeXU1xg">Stanford CS336 (2025) · Lecture 13: Data 1</a> (aprofundamento): de onde vêm os dados de código e como se monta uma mistura.</li>
+<li><a href="https://www.youtube.com/watch?v=WePxmeXU1xg">Stanford CS336 (2025) · Lecture 13: Data 1</a> (aprofundamento): de onde vêm os dados de treino e como se monta uma mistura de prosa e código.</li>
 </ul>
-<p>O código deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/11">PR #11</a>.</p>
-<p><a href="0010b-o-que-o-placar-nao-diz.html">Capítulo anterior</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+<p><a href="0010b-o-que-o-placar-nao-diz.html">Anterior: 10b</a> · <a href="0011b-parecer-nao-e-acertar.html">Próximo: 11b · Parecer Python não é acertar</a> · <a href="../reference/glossario.html">Glossário</a></p>
 </main></html>

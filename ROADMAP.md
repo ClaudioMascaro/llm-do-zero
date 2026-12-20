@@ -25,7 +25,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0009b | [Do ID às notas](lessons/0009b-mini-gpt.html) | Embeddings de token e de posição até os logits [B, T, V]; cross-entropy a partir dos logits; decorar um lote não é generalizar. |
 | 0010a | [Uma corrida justa](lessons/0010-mini-gpt-reproduzivel.html) | Comparar mini-GPT e bigrama com os mesmos dados, a mesma prova separada antes e a mesma unidade (nats por byte), contando cada pergunta uma vez. |
 | 0010b | [O que o placar não diz](lessons/0010b-o-que-o-placar-nao-diz.html) | Multa menor não é texto bom (o guloso escreve “a a a”); checkpoint para prever não é retomar o treino. |
-| 0011 | [Projeto final: PT-BR + Python](lessons/0011-portugues-e-codigo.html) | Comparar prosa, código e mistura com o mesmo orçamento de treino; medir perda e estrutura em validação; reservar acerto funcional para uma rodada isolada. |
+| 0011a | [O modelo vira o que ele lê](lessons/0011-portugues-e-codigo.html) | Continuar o treino com só prosa ou só código, com o mesmo orçamento, e medir a multa na prosa e a forma do Python. |
+| 0011b | [Parecer Python não é acertar](lessons/0011b-parecer-nao-e-acertar.html) | Forma não é comportamento; pass@1 só com execução isolada; guardar o teste para o fim. Laboratório opcional com as misturas. |
 
 **Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
 
