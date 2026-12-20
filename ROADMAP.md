@@ -23,7 +23,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0008c | [Várias cabeças](lessons/0008c-varias-cabecas.html) | Dividir por √d, repartir a largura entre cabeças, colar e projetar; revisar o PR da atenção causal. |
 | 0009a | [O bloco: conversar e depois pensar](lessons/0009-bloco-transformer.html) | Atenção e MLP com atalho residual e normalização antes de cada passo; zerar os ramos devolve a entrada. |
 | 0009b | [Do ID às notas](lessons/0009b-mini-gpt.html) | Embeddings de token e de posição até os logits [B, T, V]; cross-entropy a partir dos logits; decorar um lote não é generalizar. |
-| 0010 | [Mini-GPT reproduzível](lessons/0010-mini-gpt-reproduzivel.html) | Treinar pipeline CPU em corpus pequeno; comparar baseline e Transformer no mesmo split/tokenizer e registrar loss, amostras, seed, parâmetros e limitações. |
+| 0010a | [Uma corrida justa](lessons/0010-mini-gpt-reproduzivel.html) | Comparar mini-GPT e bigrama com os mesmos dados, a mesma prova separada antes e a mesma unidade (nats por byte), contando cada pergunta uma vez. |
+| 0010b | [O que o placar não diz](lessons/0010b-o-que-o-placar-nao-diz.html) | Multa menor não é texto bom (o guloso escreve “a a a”); checkpoint para prever não é retomar o treino. |
 | 0011 | [Projeto final: PT-BR + Python](lessons/0011-portugues-e-codigo.html) | Comparar prosa, código e mistura com o mesmo orçamento de treino; medir perda e estrutura em validação; reservar acerto funcional para uma rodada isolada. |
 
 **Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
@@ -39,7 +40,7 @@ Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo
 | Lição | Conceito | Grupo |
 |---|---|---|
 | 0005c | Otimizadores: SGD, momentum, AdamW, warmup e cosseno | otimizadores |
-| 0010b | Muon e a comparação justa de otimizadores | otimizadores |
+| 0010c | Muon e a comparação justa de otimizadores | otimizadores |
 | 0012 | SFT e LoRA | pós-treino |
 | 0013 | Preferências: RLHF (conceito) e DPO | pós-treino |
 | 0014 | GRPO com recompensa verificável | pós-treino |

@@ -50,7 +50,7 @@ Wrong:     (average of abaca + average of az) ÷ 2 = (1 + 3) ÷ 2 = 2.0</pre>
 <p><code>exp</code> is the operation that undoes ln. A shortcut: if every question got the same probability, the perplexity is just 1 ÷ probability. Probability 1/2 gives 2 options; probability 1/3 gives 3. On our exam, <code>abaca</code> scored an NLL of 0.38, which gives a perplexity of 1.46: the model was almost decided, between 1 and 2 options.</p>
 
 <h2>And that zero?</h2>
-<p>Over the whole exam, the <code>az</code> question got probability 0, and the penalty for probability 0 is infinite. A single infinite penalty makes the average infinite, no matter how good the others were. It is like the forecaster saying “rain is impossible” right before a flood. Pill 2c shows how to avoid this.</p>
+<p>Over the whole exam, the <code>az</code> question got probability 0, and the penalty for probability 0 is infinite. A single infinite penalty makes the average infinite, no matter how good the others were. It is like the forecaster saying “rain is impossible” right before a flood. Lesson 2c shows how to avoid this.</p>
 
 <div class="recap"><strong>To sum up again.</strong> Each exam question gets a penalty: −ln(probability the model gave to the real letter). High probability, small penalty; zero probability, infinite penalty. The model’s grade is the average penalty, one question, one vote. That grade is called NLL or loss, and lower is better. Perplexity is the same grade read as “how many options the model is torn between.”</div>
 
@@ -64,7 +64,7 @@ Wrong:     (average of abaca + average of az) ÷ 2 = (1 + 3) ÷ 2 = 2.0</pre>
 <details><summary>Check</summary><p>C. (9 × 1 + 3) ÷ 10 = 1.2. Each question gets one vote.</p></details></li>
 <li><p>Over the whole exam, the <code>az</code> question got probability 0. What is the grade?</p>
 <ol type="A"><li>Infinite</li><li>0.38, the same as abaca</li><li>Zero</li></ol>
-<details><summary>Check</summary><p>A. A single infinite penalty makes the average infinite. Pill 2c shows how to avoid this.</p></details></li>
+<details><summary>Check</summary><p>A. A single infinite penalty makes the average infinite. Lesson 2c shows how to avoid this.</p></details></li>
 </ol>
 
 <h2>To watch</h2>

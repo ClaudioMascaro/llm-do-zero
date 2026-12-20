@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10b · What the scoreboard doesn’t say</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0010b-o-que-o-placar-nao-diz.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 10 · part 2 of 2 · 11 min</p>
+<h1>What the scoreboard doesn’t say</h1>
+
+<p class="story">Ask someone to continue a story by always picking the most common word that usually comes next. After “and,” the most common is “then.” After “then,” maybe “and.” Soon the story becomes “and then and then and then…” Each choice, on its own, was reasonable. Together, they’re a disaster. That’s what happened to the mini-GPT that won the race in lesson 10a.</p>
+
+<h2>The idea in one sentence</h2>
+<p>A lower penalty says the model gives more probability to the right bytes <strong>on average</strong>; it doesn’t guarantee the generated text is good, and saving the weights for later use is not the same as being able to <strong>continue</strong> training from the exact same point.</p>
+
+<h2>The winner writes “a a a a”</h2>
+<p>After training, the PR asks the mini-GPT to continue the text “A ” (an A followed by a space), always choosing the most likely byte: greedy decoding from lesson 3a. The recorded result is:</p>
+<pre>A a a a a a a a a a a a a </pre>
+<p>Does that contradict the scoreboard? No. The two measurements look at different things:</p>
+<ul>
+<li><strong>The penalty</strong> looks at the <strong>distribution</strong>: at each position of the exam texts, what probability the model gave to the byte that actually came next. The exam texts were written by people; the model only answers.</li>
+<li><strong>Greedy generation</strong> follows a <strong>trajectory</strong>: the model picks a byte, and that byte becomes the past for the next question. It ends up answering questions it created itself.</li>
+</ul>
+<p>The loop itself is a fact: the recorded output shows that, for this model, after “a ” (a plus space) the most likely byte was “a”, and after “a” it was the space. The reason is a guess, but there’s a clue. The bigram model, with the same marbles, does the same: after “a,” the space has 898 of 1,760 marbles, about half; after the space, “a” beats “p” by a hair, about 14.0% versus 13.6%. Greedy decoding always takes the top one, even in a near tie, and gets stuck in a loop. Sampling from lesson 3a, with the temperature from lesson 3b, would break the loop now and then, but it wouldn’t turn 36 training steps into a writer either.</p>
+<p>Saying it again: a low penalty means probability is well placed on the right bytes; good text is a trajectory that doesn’t get lost. They’re related, but different.</p>
+
+<h2>Saving the model: the checkpoint</h2>
+<p>At the end of training, the PR saves a <dfn>checkpoint</dfn>: a file with the learned weights and a label (in the code, <code>meta</code>) describing the model: width, number of blocks, tokenizer, seed. Then it reopens the file in a new model and checks that, for the same input, the scores come out <strong>identical</strong>. It also checks that greedy generation gives the same “a a a.”</p>
+<p>What does that check prove? That the model can be stored and used later to make predictions. What does it <strong>not</strong> prove? That training can continue the same way it would have.</p>
+<p class="story">Think of a video game. Saving only your character’s appearance isn’t enough to continue the level: you’d also need to know where on the map they were, how fast they were running and which dice would be rolled next. Training is the same.</p>
+<p>To resume training exactly, you’d still need:</p>
+<ul>
+<li><strong>The optimizer state:</strong> AdamW keeps a memory of the previous steps, like the character’s speed.</li>
+<li><strong>The random draws:</strong> the state of the random number generator, which decides which windows come in the next step.</li>
+<li><strong>The position in training:</strong> which step it stopped at.</li>
+</ul>
+<p>A safety note: a PyTorch weights file can, in some formats, run code when it’s opened. That’s why the PR only opens checkpoints it created itself, with the option that reads only weights and simple data (numbers, text, lists), never code.</p>
+
+<div class="recap"><strong>To sum up again.</strong> The mini-GPT beat the bigram on penalty, but, always picking the most likely byte, it writes “a a a a.” The penalty measures the distribution on real texts; greedy generation follows a trajectory the model creates itself. The checkpoint stores the weights and a label, and reopening it with the same scores proves the model can be used later, not that training can continue identically: for that you’d need the optimizer, the random draws and the position.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>The GPT has a lower penalty, but it repeats “a.” Do the results contradict each other?</p>
+<ol type="A"><li>Yes: the penalty measures fluency</li><li>Yes: the checkpoint is wrong</li><li>No: distribution versus trajectory</li></ol>
+<details><summary>Check</summary><p>C. The penalty evaluates the real exam bytes; greedy decoding follows its own guess, including on questions it created itself.</p></details></li>
+<li><p>The PR promises to resume training exactly where it stopped. What evidence should you ask for?</p>
+<ol type="A"><li>Saved optimizer, random draws and position</li><li>A really nice text sample</li><li>The saved file’s size</li></ol>
+<details><summary>Check</summary><p>A. Plus a test that resumes training and compares. Identical scores after reopening prove it can be used for prediction, not the next training step.</p></details></li>
+<li><p>Which sentence can you approve in the PR review?</p>
+<ol type="A"><li>“The model writes Portuguese”</li><li>“Average prediction improved on this training/exam split”</li><li>“The model would win on any text”</li></ol>
+<details><summary>Check</summary><p>B. That’s what the scoreboard shows. The other two need evidence the PR doesn’t have.</p></details></li>
+</ol>
+
+<h2>Review the chapter 10 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/10">PR #10</a>, in <code>llm_lab/mini_gpt.py</code>, with the frozen result in <code>experiments/0010-mini-gpt/evidencia.json</code> (<em>evidência</em> is Portuguese for “evidence”). You don’t need to write or run code.</p>
+<ol>
+<li><code>TRAIN</code> and <code>VALID</code> are the six training texts and the two exam texts, split before any windows. The line <code>assert train and set(TRAIN).isdisjoint(VALID)</code> checks that no text is on both sides.</li>
+<li><code>windows</code> cuts each text on its own and keeps the short last window. In training, only full windows go in, with stride 4; on the exam, the stride is 64, so each question counts once.</li>
+<li>In <code>run</code>, <code>pairs.update(zip(x, y))</code> adds to the bigram exactly the transitions drawn for the GPT: that’s the same track from 10a. In <code>nll</code>, <code>reduction="sum"</code> adds up each question’s penalty, and dividing by <code>n</code> is the “add everything up and divide by the total” calculation.</li>
+<li><code>generate</code> takes the <code>argmax</code>, the byte with the highest score: that’s greedy decoding. <code>load_own_checkpoint</code> uses <code>weights_only=True</code>, which reads only simple data, and rejects a label that differs from the expected one.</li>
+<li>In <code>evidencia.json</code>, compare <code>nll_gpt</code>, <code>nll_bigram</code> and <code>completion_utf8</code>. Write one sentence you would approve and one objection.</li>
+</ol>
+<details><summary>Answer</summary><p>A possible approval: “on this split, with this recipe, the mini-GPT gives more probability to the exam bytes than the bigram (2.93 vs 3.51 nats per byte).” A possible objection: “the greedy sample is ‘a a a’; the PR doesn’t support the claim that the model writes well, nor that the checkpoint allows resuming training.”</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=l8pRSuU81PU&amp;t=8095s">Karpathy · Let's reproduce GPT-2 (124M)</a>, from 2:14:55 (next step): AdamW, warmup and cosine decay in a real training run.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html">PyTorch · Saving and loading models</a>: the difference between saving for prediction and saving to resume training.</p></details>
+<p><a href="0010-mini-gpt-reproduzivel.html">Previous: 10a</a> · <a href="../0011-portugues-e-codigo.html">Next: chapter 11 (Portuguese for now)</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

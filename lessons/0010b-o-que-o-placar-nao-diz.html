@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10b · O que o placar não diz</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0010b-o-que-o-placar-nao-diz.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 10 · pílula 2 de 2 · 11 min</p>
+<h1>O que o placar não diz</h1>
+
+<p class="story">Peça a alguém para continuar uma história escolhendo, a cada vez, a palavra mais comum que costuma vir em seguida. Depois de “e”, a mais comum é “então”. Depois de “então”, talvez “e”. Logo a história vira “e então e então e então…”. Cada escolha, sozinha, era razoável. O conjunto é um desastre. Foi isso que aconteceu com o mini-GPT que venceu a corrida da pílula 10a.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Uma multa menor diz que o modelo dá mais chance aos bytes certos <strong>em média</strong>; ela não garante que o texto gerado seja bom, e salvar os pesos para usar depois não é o mesmo que poder <strong>continuar</strong> o treino do ponto exato.</p>
+
+<h2>O vencedor escreve “a a a a”</h2>
+<p>Depois do treino, o PR pede ao mini-GPT para continuar o texto “A ”, sempre escolhendo o byte mais provável, o modo guloso da pílula 3a. O resultado registrado é:</p>
+<pre>A a a a a a a a a a a a a </pre>
+<p>Isso contradiz o placar? Não. As duas medidas olham para coisas diferentes:</p>
+<ul>
+<li><strong>A multa</strong> olha a <strong>distribuição</strong>: em cada posição dos textos de prova, que chance o modelo deu ao byte que realmente veio. Os textos de prova foram escritos por pessoas; o modelo só responde.</li>
+<li><strong>A geração gulosa</strong> segue uma <strong>trajetória</strong>: o modelo escolhe um byte, e esse byte vira o passado da próxima pergunta. Ele passa a responder perguntas que ele mesmo criou.</li>
+</ul>
+<p>O laço em si é fato: a saída registrada mostra que, para este modelo, depois de “a ” o byte mais provável foi “a”, e depois de “a” foi o espaço. O porquê é um palpite, mas há uma pista. O bigrama, com as mesmas bolinhas, faz o mesmo: depois de “a”, o espaço tem 898 de 1.760 bolinhas, cerca de metade; depois do espaço, “a” ganha de “p” por um fio, cerca de 14,0% contra 13,6%. O modo guloso pega sempre o primeiro, mesmo num quase empate, e entra num laço. O sorteio da pílula 3a, com a temperatura da 3b, quebraria o laço de vez em quando, mas também não transformaria 36 passos de treino num escritor.</p>
+<p>Dizendo de novo: multa boa é chance bem distribuída; texto bom é uma trajetória que não se perde. São coisas relacionadas, mas diferentes.</p>
+
+<h2>Salvar o modelo: o checkpoint</h2>
+<p>No fim do treino, o PR salva um <dfn>checkpoint</dfn>: um arquivo com os pesos aprendidos e uma etiqueta (no código, <code>meta</code>) que descreve o modelo: largura, número de blocos, tokenizador, seed. Depois, reabre o arquivo num modelo novo e confere que, para a mesma entrada, as notas saem <strong>idênticas</strong>. Também confere que a geração gulosa dá o mesmo “a a a”.</p>
+<p>O que essa conferência prova? Que dá para guardar o modelo e usá-lo depois para prever. O que ela <strong>não</strong> prova? Que dá para continuar o treino do mesmo jeito que ele seguiria.</p>
+<p class="story">Pense num videogame. Salvar só a aparência do personagem não basta para continuar a fase: falta saber em que ponto do mapa ele estava, a velocidade com que corria e quais dados seriam rolados em seguida. Com o treino é igual.</p>
+<p>Para retomar o treino exatamente, faltariam:</p>
+<ul>
+<li><strong>O estado do otimizador:</strong> o AdamW guarda uma memória dos passos anteriores, como a velocidade do personagem.</li>
+<li><strong>O sorteio:</strong> o estado do gerador de números aleatórios, que decide quais janelas vêm no próximo passo.</li>
+<li><strong>A posição no treino:</strong> em qual passo ele parou.</li>
+</ul>
+<p>Um cuidado de segurança: um arquivo de pesos do PyTorch pode, em alguns formatos, executar código ao ser aberto. Por isso o PR só abre checkpoints criados por ele mesmo, com a opção que lê só pesos e dados simples (números, textos, listas), nunca código.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O mini-GPT venceu o bigrama na multa, mas, escolhendo sempre o byte mais provável, escreve “a a a a”. A multa mede a distribuição nos textos reais; a geração gulosa segue uma trajetória criada pelo próprio modelo. O checkpoint guarda pesos e ficha, e reabrir com as mesmas notas prova que o modelo pode ser usado depois, não que o treino pode continuar igual: para isso faltam o otimizador, o sorteio e a posição.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>O GPT tem multa menor, mas repete “a”. Os resultados se contradizem?</p>
+<ol type="A"><li>Sim: a multa mede fluência</li><li>Sim: o checkpoint está errado</li><li>Não: distribuição contra trajetória</li></ol>
+<details><summary>Conferir</summary><p>C. A multa avalia os bytes reais da prova; o modo guloso segue o próprio palpite, inclusive em perguntas que ele mesmo criou.</p></details></li>
+<li><p>O PR promete retomar o treino exatamente de onde parou. Que evidência pedir?</p>
+<ol type="A"><li>Otimizador, sorteio e posição salvos</li><li>Uma amostra de texto bem bonita</li><li>O tamanho do arquivo salvo</li></ol>
+<details><summary>Conferir</summary><p>A. E um teste que retome o treino e compare. Notas iguais depois de reabrir provam o uso para prever, não o próximo passo do treino.</p></details></li>
+<li><p>Qual frase dá para aprovar no parecer do PR?</p>
+<ol type="A"><li>“O modelo escreve português”</li><li>“A previsão média melhorou nesta separação de treino e prova”</li><li>“O modelo venceria em qualquer texto”</li></ol>
+<details><summary>Conferir</summary><p>B. É o que o placar mostra. As outras duas pedem evidências que o PR não tem.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 10</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/10">PR #10</a>, em <code>llm_lab/mini_gpt.py</code>, e o resultado congelado em <code>experiments/0010-mini-gpt/evidencia.json</code>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li><code>TRAIN</code> e <code>VALID</code> são os seis textos de treino e os dois de prova, separados antes de qualquer janela. A linha <code>assert train and set(TRAIN).isdisjoint(VALID)</code> confere que nenhum texto está dos dois lados.</li>
+<li><code>windows</code> corta cada texto sozinho e guarda a última janela curta. No treino, só entram janelas completas, com passo 4; na prova, o passo é 64, para cada pergunta contar uma vez.</li>
+<li>Em <code>run</code>, <code>pairs.update(zip(x, y))</code> soma no bigrama exatamente as transições sorteadas para o GPT: é a mesma pista da 10a. Em <code>nll</code>, <code>reduction="sum"</code> soma a multa de cada pergunta, e a divisão por <code>n</code> é a conta “soma tudo e divide pelo total”.</li>
+<li><code>generate</code> pega o <code>argmax</code>, o byte de nota mais alta: é o modo guloso. <code>load_own_checkpoint</code> usa <code>weights_only=True</code>, que lê só dados simples, e recusa uma etiqueta diferente da esperada.</li>
+<li>Em <code>evidencia.json</code>, compare <code>nll_gpt</code>, <code>nll_bigram</code> e <code>completion_utf8</code>. Escreva uma frase que você aprovaria e uma objeção.</li>
+</ol>
+<details><summary>Resposta</summary><p>Aprovação possível: “nesta separação, com esta receita, o mini-GPT dá mais chance aos bytes da prova que o bigrama (2,93 contra 3,51 nats por byte)”. Objeção possível: “a amostra gulosa é ‘a a a’; o PR não sustenta que o modelo escreve bem, nem que o checkpoint permite retomar o treino”.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=l8pRSuU81PU&amp;t=8095s">Karpathy · Let's reproduce GPT-2 (124M)</a>, a partir de 2:14:55 (próximo passo): AdamW, warmup e cosseno num treino de verdade.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html">PyTorch · Saving and loading models</a>: a diferença entre salvar para prever e salvar para retomar o treino.</p></details>
+<p><a href="0010-mini-gpt-reproduzivel.html">Anterior: 10a</a> · <a href="0011-portugues-e-codigo.html">Próximo: capítulo 11</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>
