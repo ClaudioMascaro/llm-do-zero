@@ -1,0 +1,217 @@
+{
+  "torch": "2.8.0+cu128",
+  "seeds": [
+    41,
+    42,
+    43
+  ],
+  "receitas": [
+    {
+      "passos": 36,
+      "peso": 0.0,
+      "rodadas": [
+        {
+          "seed": 41,
+          "multa_proximo": 2.929309507616523,
+          "multa_seguinte": 5.818643529931982
+        },
+        {
+          "seed": 42,
+          "multa_proximo": 2.9550361373797567,
+          "multa_seguinte": 5.582076732928936
+        },
+        {
+          "seed": 43,
+          "multa_proximo": 2.922580187012549,
+          "multa_seguinte": 5.9420011293638
+        }
+      ],
+      "mediana_proximo": 2.929309507616523,
+      "mediana_seguinte": 5.818643529931982
+    },
+    {
+      "passos": 36,
+      "peso": 0.5,
+      "rodadas": [
+        {
+          "seed": 41,
+          "multa_proximo": 2.9227606585236634,
+          "multa_seguinte": 3.055765245344255
+        },
+        {
+          "seed": 42,
+          "multa_proximo": 2.906657497899062,
+          "multa_seguinte": 2.9819919479476824
+        },
+        {
+          "seed": 43,
+          "multa_proximo": 2.902865182785761,
+          "multa_seguinte": 3.0356889738069546
+        }
+      ],
+      "mediana_proximo": 2.906657497899062,
+      "mediana_seguinte": 3.0356889738069546
+    },
+    {
+      "passos": 36,
+      "peso": 1.0,
+      "rodadas": [
+        {
+          "seed": 41,
+          "multa_proximo": 2.936987584950973,
+          "multa_seguinte": 3.02559476465612
+        },
+        {
+          "seed": 42,
+          "multa_proximo": 2.921553696093916,
+          "multa_seguinte": 2.974519196090165
+        },
+        {
+          "seed": 43,
+          "multa_proximo": 2.93257897565154,
+          "multa_seguinte": 3.0195930054137756
+        }
+      ],
+      "mediana_proximo": 2.93257897565154,
+      "mediana_seguinte": 3.0195930054137756
+    },
+    {
+      "passos": 72,
+      "peso": 0.0,
+      "rodadas": [
+        {
+          "seed": 41,
+          "multa_proximo": 2.8529613131568548,
+          "multa_seguinte": 5.826364503873812
+        },
+        {
+          "seed": 42,
+          "multa_proximo": 2.955850588221128,
+          "multa_seguinte": 5.67039388376516
+        },
+        {
+          "seed": 43,
+          "multa_proximo": 2.872271155013519,
+          "multa_seguinte": 5.963429377629207
+        }
+      ],
+      "mediana_proximo": 2.872271155013519,
+      "mediana_seguinte": 5.826364503873812
+    },
+    {
+      "passos": 72,
+      "peso": 0.5,
+      "rodadas": [
+        {
+          "seed": 41,
+          "multa_proximo": 2.854724053622914,
+          "multa_seguinte": 2.9874640911609145
+        },
+        {
+          "seed": 42,
+          "multa_proximo": 2.848847434634254,
+          "multa_seguinte": 2.991641331385899
+        },
+        {
+          "seed": 43,
+          "multa_proximo": 2.8186682616772294,
+          "multa_seguinte": 3.03023383667419
+        }
+      ],
+      "mediana_proximo": 2.848847434634254,
+      "mediana_seguinte": 2.991641331385899
+    },
+    {
+      "passos": 72,
+      "peso": 1.0,
+      "rodadas": [
+        {
+          "seed": 41,
+          "multa_proximo": 2.8745364234561013,
+          "multa_seguinte": 3.0126032795939413
+        },
+        {
+          "seed": 42,
+          "multa_proximo": 2.857420408806833,
+          "multa_seguinte": 3.0369830098185506
+        },
+        {
+          "seed": 43,
+          "multa_proximo": 2.8416270171703935,
+          "multa_seguinte": 3.0336454831636868
+        }
+      ],
+      "mediana_proximo": 2.857420408806833,
+      "mediana_seguinte": 3.0336454831636868
+    },
+    {
+      "passos": 150,
+      "peso": 0.0,
+      "rodadas": [
+        {
+          "seed": 41,
+          "multa_proximo": 4.182537935218033,
+          "multa_seguinte": 5.935867789741996
+        },
+        {
+          "seed": 42,
+          "multa_proximo": 4.332529470223148,
+          "multa_seguinte": 5.758435949578986
+        },
+        {
+          "seed": 43,
+          "multa_proximo": 4.385358615797394,
+          "multa_seguinte": 5.995111478792204
+        }
+      ],
+      "mediana_proximo": 4.332529470223148,
+      "mediana_seguinte": 5.935867789741996
+    },
+    {
+      "passos": 150,
+      "peso": 0.5,
+      "rodadas": [
+        {
+          "seed": 41,
+          "multa_proximo": 3.528747844047287,
+          "multa_seguinte": 3.460173987008475
+        },
+        {
+          "seed": 42,
+          "multa_proximo": 3.985827958502737,
+          "multa_seguinte": 3.564762662340711
+        },
+        {
+          "seed": 43,
+          "multa_proximo": 3.9794295174734935,
+          "multa_seguinte": 3.413535298167409
+        }
+      ],
+      "mediana_proximo": 3.9794295174734935,
+      "mediana_seguinte": 3.460173987008475
+    },
+    {
+      "passos": 150,
+      "peso": 1.0,
+      "rodadas": [
+        {
+          "seed": 41,
+          "multa_proximo": 3.7507289445319145,
+          "multa_seguinte": 3.8444765797861806
+        },
+        {
+          "seed": 42,
+          "multa_proximo": 3.85573520790152,
+          "multa_seguinte": 4.059033187119277
+        },
+        {
+          "seed": 43,
+          "multa_proximo": 3.773252007101669,
+          "multa_seguinte": 3.752290085479096
+        }
+      ],
+      "mediana_proximo": 3.773252007101669,
+      "mediana_seguinte": 3.8444765797861806
+    }
+  ]
+}
