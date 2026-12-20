@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>16b · Dois bytes à frente no mini-GPT</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0016b-dois-a-frente.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 16 · pílula 2 de 2 · 12 min</p>
+<h1>Dois bytes à frente no mini-GPT</h1>
+
+<p class="story">Dois alunos estudam a mesma lista de exercícios até decorar. Um treina só a resposta final de cada exercício. O outro também tem que dizer, a cada passo, qual vai ser o passo seguinte. Na prova com exercícios novos, o segundo vai melhor: decorar ficou mais difícil para ele, e ele foi obrigado a entender um pouco o caminho. Mas, se os dois estudarem só uma tarde, nenhum chega a decorar, e eles empatam. A diferença aparece quando a lista é repetida até cansar.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>No mini-GPT, cobrar também o byte depois do próximo quase não muda a prova quando o treino é curto, mas segura bem o modelo quando o treino é longo e ele começa a decorar.</p>
+
+<h2>O laboratório</h2>
+<p>É o mini-GPT do capítulo 10, com a mesma receita (AdamW, taxa 0,003, lotes de 4 janelas de 64 bytes, as mesmas sementes 41, 42 e 43) e uma única diferença: uma segunda cabeça de saída, que prevê o byte depois do próximo. A multa de treino é a do próximo byte mais um peso vezes a do byte seguinte, com peso 0, 0,5 ou 1.</p>
+<p>Com peso 0, a cabeça nova não conta, e o resultado repete o capítulo 10: 2,929 em 36 passos (igual até a sexta casa decimal). É uma conferência de base: antes de comparar, confira que a montagem nova devolve o resultado antigo quando nada muda. Se não devolvesse, qualquer diferença depois poderia ser erro de montagem, não efeito da cabeça nova.</p>
+<p>A prova é a de sempre: a multa por byte do <strong>próximo</strong> byte na validação, só com a cabeça de sempre. Testamos três orçamentos: 36 passos (o do capítulo 10), 72 e 150. Os números são medianas das três sementes.</p>
+
+<h2>O resultado</h2>
+<table><thead><tr><th>Passos</th><th>Peso 0 (capítulo 10)</th><th>Peso 0,5</th><th>Peso 1</th></tr></thead><tbody>
+<tr><td>36</td><td>2,929</td><td>2,907</td><td>2,933</td></tr>
+<tr><td>72</td><td>2,872</td><td>2,849</td><td>2,857</td></tr>
+<tr><td>150</td><td>4,333</td><td>3,979</td><td>3,773</td></tr>
+</tbody></table>
+<p>Leia a tabela em duas partes.</p>
+
+<h2>Com treino curto: uma pista, não uma prova</h2>
+<p>Com 36 passos, o peso 0,5 ficou em 2,907, contra 2,929. Com 72, 2,849 contra 2,872. Parece melhor, mas olhe as sementes. Sem a cabeça a mais, em 36 passos, elas deram 2,923, 2,929 e 2,955. Com peso 0,5, 2,903, 2,907 e 2,923. As faixas se tocam: uma semente ruim de um lado vale uma semente boa do outro. E o peso 1, em 36 passos, ficou um pouco pior (2,933).</p>
+<p>Dizendo de novo, com a lição da pílula 10d: uma diferença menor que a variação entre sementes não é uma conclusão. Aqui, no regime do capítulo 10, a cabeça a mais é no máximo uma pista de melhora pequena.</p>
+
+<h2>Com treino longo: um freio contra decorar</h2>
+<p>Com 150 passos, o mini-GPT do capítulo 10 piora muito: 4,333. Você viu isso na pílula 10d. Seis textos curtos, repetidos muitas vezes, fazem o modelo decorar o treino e errar na validação.</p>
+<p>Com a cabeça a mais, a queda é bem menor: 3,979 com peso 0,5 e 3,773 com peso 1. E agora as sementes não se tocam. Sem a cabeça a mais, elas ficaram entre 4,18 e 4,39. Com ela, entre 3,53 e 3,99. Todas as sementes com a cabeça a mais ficaram abaixo de todas as sem ela.</p>
+<p>Por que um objetivo a mais ajudaria justamente aqui? Uma explicação provável (o experimento mostra o efeito, não prova a causa): volte aos dois alunos. Decorar “depois de ‘Lia lev’ vem ‘a’” é fácil. Decorar também “depois de ‘Lia lev’, dois passos à frente, vem o espaço” exige que o resumo do tronco carregue mais coisa, e o mesmo resumo serve às duas cabeças. É mais difícil de satisfazer só decorando, e o modelo fica mais perto do que vale para texto novo. O artigo do LLM-JEPA relata algo parecido, com outro objetivo e em modelos de bilhões de parâmetros: o modelo fica mais resistente a decorar o treino.</p>
+
+<h2>E nos modelos grandes?</h2>
+<p>O artigo da previsão de vários tokens diz que a vantagem <strong>cresce com o tamanho</strong> do modelo: quanto menor o modelo, menos ela ajuda. O nosso mini-GPT, com 43 mil parâmetros, mostra o lado pequeno da história: no treino normal, quase nada; no treino longo demais, um bom freio. Não dá para concluir daqui que a técnica funciona ou não funciona em modelos grandes; para isso, vale o que os artigos mediram.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Uma segunda cabeça que prevê o byte depois do próximo, com peso 0,5 ou 1 na multa de treino, mudou pouco a prova do próximo byte com 36 e 72 passos (2,907 contra 2,929, dentro da variação das sementes). Com 150 passos, quando o modelo decora, ela segurou bem: 3,77 a 3,98 contra 4,33, com todas as sementes do lado melhor. Um objetivo a mais deixa decorar mais difícil.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Por que rodar o peso 0 antes de comparar?</p>
+<ol type="A"><li>Para conferir que a montagem nova repete o capítulo 10</li><li>Para treinar a cabeça nova sem pressa</li><li>Para medir a multa do byte seguinte</li></ol>
+<details><summary>Conferir</summary><p>A. Com peso 0, nada muda, e o resultado precisa ser 2,929. Se não fosse, a montagem nova teria um erro.</p></details></li>
+<li><p>Em 36 passos, as sementes sem a cabeça a mais deram 2,923 a 2,955; com peso 0,5, 2,903 a 2,923. O que concluir?</p>
+<ol type="A"><li>A cabeça a mais melhora sempre</li><li>A cabeça a mais piora sempre</li><li>As faixas se tocam: é uma pista, não uma conclusão</li></ol>
+<details><summary>Conferir</summary><p>C. A diferença é menor que a variação entre sementes.</p></details></li>
+<li><p>Com 150 passos, sem a cabeça a mais, as sementes deram 4,18 a 4,39; com ela, 3,53 a 3,99. O que concluir?</p>
+<ol type="A"><li>A cabeça a mais deixa a geração mais rápida</li><li>Todas as sementes com ela ficaram abaixo das sem ela</li><li>As faixas se tocam, então ainda é só uma pista</li></ol>
+<details><summary>Conferir</summary><p>B. As faixas não se tocam. Compare com 36 passos, onde elas se tocavam.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 16</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/25">PR #25</a>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>Em <code>llm_lab/multi_token.py</code>, <code>DoisAFrente</code> guarda o mini-GPT em <code>gpt</code> e a cabeça nova em <code>cabeca2</code>. O <code>forward</code> calcula o resumo do tronco uma vez e devolve os logits das duas cabeças.</li>
+<li>Em <code>multa_dois_a_frente</code>, a cabeça nova é comparada com <code>y[:, 1:]</code>, que quer dizer “todas as janelas do lote, a partir da segunda posição”: as respostas andam uma casa. Em “Lia”, a posição do “L” tem resposta “i” para a cabeça de sempre e “a” para a cabeça nova. Do lado das previsões, <code>l2[:, :-1]</code> corta a última posição, que ficaria sem resposta. O teste <code>test_peso_zero_e_a_multa_de_sempre</code> confere que, com peso 0, a multa é a de sempre.</li>
+<li>Em <code>tests/test_multi_token.py</code>, <code>test_mesmo_comeco_que_o_mini_gpt</code> confere que, com a mesma semente, o tronco começa igual ao do capítulo 10; é por isso que o peso 0 repete 2,929.</li>
+<li>Em <code>evidencia.json</code>, compare as <code>rodadas</code> de 150 passos com peso 0 e peso 1, semente por semente. Escreva uma frase que esses números sustentam e uma que você recusaria.</li>
+</ol>
+<details><summary>Resposta</summary><p>Sustentada: “com 150 passos, nas três sementes, o modelo com a cabeça a mais terminou com multa menor no próximo byte”. Recusada: “prever dois bytes à frente melhora qualquer modelo”: com 36 passos a diferença ficou dentro da variação, e o artigo diz que a vantagem depende do tamanho.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=5t1vTLU7s40">Lex Fridman Podcast #416 · Yann LeCun</a>: na parte sobre JEPA (a partir de 31:59), por que prever no espaço dos vetores e não dos tokens.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/2404.19737">Gloeckle et al. · Better &amp; Faster Large Language Models via Multi-token Prediction</a>: a vantagem cresce com o tamanho do modelo.</p></details>
+<p><a href="0016-objetivos.html">Anterior: 16a</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

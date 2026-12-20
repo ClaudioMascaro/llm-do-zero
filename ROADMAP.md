@@ -39,6 +39,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0014b | [GRPO na prática](lessons/0014b-grpo-na-pratica.html) | Afia o que às vezes acerta (0,19 → 0,91), não cria o que nunca acerta; grupos sem sinal; tamanho do grupo; o que o DeepSeek-R1 e os estudos seguintes mostraram. |
 | 0015a | [Mudar o contexto, não os pesos: prompts e GEPA](lessons/0015-contexto.html) | Contexto e prompt; DSPy; o laço do GEPA com um exemplo ilustrativo; a frente de Pareto com uma tabela; GEPA × GRPO. |
 | 0015b | [Contexto no mini-GPT](lessons/0015b-contexto-na-pratica.html) | A frase certa antes da pergunta derruba o SFT (6 → 0); prompt suave mal se mexe (3,99 → 3,65) contra LoRA de posto 1 (2,02); o contexto é um poder que vem com a escala. |
+| 0016a | [Outros objetivos: prever mais longe e prever o sentido](lessons/0016-objetivos.html) | O objetivo de treino; tronco, resumo e cabeça de saída; previsão de vários tokens com conta à mão; JEPA, distância entre vetores e colapso (só conceito); LLM-JEPA. |
+| 0016b | [Dois bytes à frente no mini-GPT](lessons/0016b-dois-a-frente.html) | Peso 0 repete o capítulo 10; treino curto: só uma pista (2,907 × 2,929); treino longo: freio contra decorar (3,77–3,98 × 4,33). |
 
 **Ritmo sugerido:** leitura curta → quiz sem consulta → revisão do PR preparado pelo tutor → retomada na lição seguinte. As ações da tabela descrevem o trabalho implementado pelo tutor e a evidência para o aprendiz revisar, não tarefas de programação para o aprendiz.
 
@@ -46,10 +48,6 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 
 **Depois da lição 0010:** [piloto de treino em GPU remota e orçamento](reference/treino-remoto.md).
 
-## Próximos capítulos (aprovados, em preparação)
+## Capítulos de métodos atuais
 
-Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo 2. Depois entram capítulos novos com métodos atuais, em quatro grupos: como os pesos andam (otimizadores), o que o modelo tenta prever (objetivos como JEPA), ajuste depois do pré-treino (LoRA, DPO, GRPO) e ajuste do contexto sem mexer nos pesos (GEPA).
-
-| Lição | Conceito | Grupo |
-|---|---|---|
-| 0016 | Outros objetivos de treino: multi-token prediction e LLM-JEPA | objetivos |
+As lições de 0005c em diante trazem métodos atuais, em quatro grupos: como os pesos andam (otimizadores: 0005c, 0005d, 0010c, 0010d), ajuste depois do pré-treino (SFT e LoRA: 0012; DPO: 0013; GRPO: 0014), ajuste do contexto sem mexer nos pesos (GEPA e prompt suave: 0015) e o que o modelo tenta prever (vários tokens e JEPA: 0016). Cada uma tem um PR de código próprio para revisão.

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>16a · Outros objetivos: prever mais longe e prever o sentido</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0016-objetivos.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 16 · pílula 1 de 2 · 13 min</p>
+<h1>Outros objetivos: prever mais longe e prever o sentido</h1>
+
+<p class="story">Um aluno aprende a ler com um jogo: o professor cobre o texto e revela uma letra por vez, e o aluno chuta a próxima. Ele fica bom em letras. Agora o professor muda o jogo de dois jeitos. No primeiro, pede para o aluno chutar a próxima letra e também a seguinte. No segundo, pede só o resumo da próxima frase, em poucas palavras, sem cobrar a grafia. São dois treinos diferentes para o mesmo aluno, e cada um puxa a atenção dele para outra coisa.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O <dfn>objetivo de treino</dfn> é a pergunta que a multa faz ao modelo; até aqui ela sempre foi “qual é o próximo byte?”, e dá para trocá-la ou somar outras: “e o byte depois dele?” (<strong>previsão de vários tokens</strong>) ou “qual é o sentido do que vem?” (<strong>JEPA</strong>).</p>
+
+<h2>A pergunta de sempre</h2>
+<p>Desde o capítulo 2, a multa mede uma coisa: a chance que o modelo deu ao próximo byte real. Tudo o que o mini-GPT sabe veio dessa pergunta. Ela funciona muito bem, mas tem dois limites:</p>
+<ul>
+<li><strong>Olha só um passo à frente.</strong> Para escrever bem, às vezes é preciso planejar mais longe. A pergunta de um passo só cobra o próximo byte.</li>
+<li><strong>Cobra cada detalhe.</strong> Depois de “Quem leva a cesta? ”, o modelo é cobrado pela letra exata, “L” de “Lia”. Parte do que vem é imprevisível, e o modelo gasta esforço tentando acertar detalhes que nem dá para saber.</li>
+</ul>
+<p>Cada limite inspirou uma família de objetivos novos.</p>
+
+<h2>Três palavras antes de seguir</h2>
+<p>Na pílula 9b, o mini-GPT faz duas coisas. Primeiro, embeddings, blocos e normalização transformam cada posição num vetor de 32 números. Depois, uma matriz no fim (no código, <code>head</code>) transforma esse vetor em notas para cada byte. Neste capítulo, chamamos a primeira parte de <dfn>tronco</dfn>, o vetor que ela entrega de <dfn>resumo</dfn>, e a matriz do fim de <dfn>cabeça de saída</dfn>. Atenção: não é a cabeça de atenção da pílula 8c. Lá, as cabeças eram leitores dentro do bloco; aqui, a cabeça de saída é a última matriz, a que dá as notas. E, como no mini-GPT cada token é um byte, “vários tokens” aqui quer dizer “vários bytes”.</p>
+
+<h2>Prever mais longe: vários tokens</h2>
+<p>Na <dfn>previsão de vários tokens</dfn> (<em>multi-token prediction</em>), o mesmo modelo ganha cabeças de saída a mais. A cabeça de sempre prevê o próximo token; a segunda prevê o token depois dele; a terceira, o seguinte; e assim por diante. Todas leem o mesmo resumo que o tronco calculou, e a multa de treino soma as multas de todas.</p>
+<p>Uma conta à mão, numa posição do texto “Lia leva”. O modelo acabou de ler “Li”:</p>
+<ul>
+<li><strong>Cabeça de sempre:</strong> o próximo byte é “a”. Se o modelo deu chance 0,2 a ele, a multa é −ln 0,2 ≈ 1,61.</li>
+<li><strong>Cabeça nova:</strong> o byte depois do próximo é o espaço. Se o modelo deu chance 0,1 a ele, a multa é −ln 0,1 ≈ 2,30.</li>
+<li><strong>Multa de treino, com peso 0,5 na cabeça nova:</strong> 1,61 + 0,5 × 2,30 ≈ 2,76.</li>
+</ul>
+<p>Por que isso ajudaria a prever o próximo? Para acertar dois passos à frente, o resumo que o tronco calcula precisa carregar mais sobre o que vem: não basta saber a próxima letra, é preciso saber para onde a palavra vai. A cabeça nova obriga o tronco a guardar isso, e a cabeça de sempre aproveita.</p>
+<p>Dizendo de novo: a prova continua a mesma, o próximo byte. O que muda é o treino, que agora faz uma pergunta a mais.</p>
+<p>Há um bônus prático. Com cabeças que já chutam vários tokens, o modelo pode propor vários de uma vez, e a cabeça de sempre confere os chutes: o que ela aprova fica, e economizam-se passos; o artigo de 2024 que popularizou a ideia relata respostas até 3 vezes mais rápidas com 4 cabeças. E ele relata outra coisa importante para nós: a vantagem cresce com o tamanho do modelo. A pílula 16b testa o mini-GPT.</p>
+
+<h2>Prever o sentido: JEPA</h2>
+<p class="story">Peça a alguém que preveja a próxima página de um romance. Ninguém acerta as palavras exatas. Mas muita gente acerta o sentido: “o detetive vai descobrir que foi o irmão”. Cobrar as palavras exatas castiga quem entendeu a história.</p>
+<p>O <dfn>JEPA</dfn> (<em>Joint-Embedding Predictive Architecture</em>, arquitetura preditiva de embeddings conjuntos) é a proposta de Yann LeCun para esse problema. Em vez de prever o texto seguinte byte a byte, o modelo prevê o <strong>resumo em números</strong> do que vem, um vetor como o resumo do tronco. As peças são três:</p>
+<ol>
+<li><strong>Um codificador</strong> transforma o contexto num vetor.</li>
+<li><strong>Um codificador de alvo</strong> transforma o pedaço que vem depois num vetor, o alvo.</li>
+<li><strong>Um preditor</strong> tenta, a partir do vetor do contexto, chegar perto do vetor do alvo.</li>
+</ol>
+<p>A multa é a distância entre a previsão e o alvo. Com vetores de 2 números: se o preditor diz [0,9; 0,1] e o alvo é [1; 0], a distância ao quadrado é 0,1² + 0,1² = 0,02. Pequena: o preditor acertou o sentido.</p>
+<p>Há uma armadilha. Se o codificador de alvo aprender a transformar <strong>tudo</strong> em [0; 0], o preditor diz sempre [0; 0] e a distância é sempre zero: multa perfeita, e nada aprendido. Isso se chama <dfn>colapso</dfn>. Os métodos JEPA evitam o colapso, por exemplo fazendo do codificador de alvo uma cópia do codificador que só se move devagar, sem receber o gradiente direto.</p>
+<p>Dizendo de outro jeito: no JEPA, uma multa pequena só vale se o alvo carregar informação. Pegue dois textos, “Lia leva a cesta” e “O gato entra”. Se o codificador de alvo dá [1; 0] para um e [0; 1] para o outro, o preditor precisa diferenciar os dois para acertar. Se dá [0; 0] para os dois, o chute [0; 0] acerta ambos, e a multa zero não diz nada. O JEPA troca a pergunta “qual é a próxima letra?” por “qual é o sentido do que vem?”, e a multa vira uma distância entre vetores.</p>
+
+<h2>JEPA em modelos de linguagem</h2>
+<p>O JEPA nasceu em imagens e vídeos, onde prever pixels é ainda mais desperdício. Em 2025, o LLM-JEPA trouxe a ideia para modelos de linguagem: o modelo continua prevendo tokens, mas ganha um objetivo a mais no espaço dos vetores. Em testes do artigo como o NL-RX e o Spider, há duas descrições do mesmo conteúdo, como um pedido em inglês e a expressão regular ou a consulta SQL que o resolve; o modelo aprende a prever o vetor de uma a partir da outra. Os autores relatam que isso superou o treino de sempre em vários modelos e ficou mais resistente a decorar o treino.</p>
+<p>Repare no padrão que junta os dois lados deste capítulo: a pergunta de sempre fica, e um objetivo a mais ajuda o modelo a guardar algo que a pergunta de um byte não cobrava.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O objetivo de treino é a pergunta que a multa faz. A de sempre, “qual é o próximo byte?”, olha um passo só e cobra cada detalhe. A previsão de vários tokens soma cabeças que preveem bytes mais à frente (na conta à mão, 1,61 + 0,5 × 2,30 ≈ 2,76), e a prova continua sendo o próximo byte. O JEPA prevê o resumo em vetor do que vem e mede a distância até o alvo, com cuidado para não colapsar tudo num vetor só. Os dois somam um objetivo ao de sempre; as vantagens relatadas aparecem em modelos grandes.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>No treino com duas cabeças, o que a prova da validação mede?</p>
+<ol type="A"><li>A multa das duas cabeças somadas</li><li>Só a multa da cabeça nova</li><li>Só a multa do próximo byte, como sempre</li></ol>
+<details><summary>Conferir</summary><p>C. O treino ganha uma pergunta a mais; a prova continua a mesma, para dar para comparar com o capítulo 10.</p></details></li>
+<li><p>Por que um codificador que transforma tudo em [0; 0] é um problema no JEPA?</p>
+<ol type="A"><li>A multa fica zero sem aprender nada</li><li>Vetores de zeros não cabem na memória</li><li>O preditor não consegue dizer [0; 0]</li></ol>
+<details><summary>Conferir</summary><p>A. É o colapso: a distância é sempre zero, a multa parece perfeita, e os vetores não dizem nada sobre o texto.</p></details></li>
+<li><p>A multa do próximo byte é 2,0, a do byte seguinte é 3,0, e o peso da cabeça nova é 0,5. Qual é a multa de treino?</p>
+<ol type="A"><li>5,0</li><li>3,5</li><li>2,5</li></ol>
+<details><summary>Conferir</summary><p>B. 2,0 + 0,5 × 3,0 = 3,5.</p></details></li>
+</ol>
+
+<p>Só a previsão de vários tokens roda neste curso: está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/25">PR #25</a> e na pílula 16b, que traz o roteiro de revisão. O JEPA fica no conceito: não há código de JEPA aqui, porque ele pede dois codificadores e um cuidado contra o colapso que vão além do mini-GPT. Leia essa parte como mapa, não como laboratório.</p>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=5t1vTLU7s40">Lex Fridman Podcast #416 · Yann LeCun</a>: é uma entrevista longa, não uma aula; o JEPA aparece a partir de 31:59, e a comparação com os LLMs a partir de 35:08.</li>
+<li><a href="https://www.youtube.com/watch?v=72Xj8k5WQX4">ETH Zürich · Yann LeCun: World Models: Enabling the next AI revolution</a>: a palestra sobre modelos de mundo, a motivação por trás do JEPA.</li>
+</ul>
+<details><summary>Leitura original</summary>
+<p><a href="https://arxiv.org/abs/2404.19737">Gloeckle et al. · Better &amp; Faster Large Language Models via Multi-token Prediction</a>: cabeças a mais, vantagem que cresce com o tamanho do modelo e respostas até 3 vezes mais rápidas.</p>
+<p><a href="https://arxiv.org/abs/2509.14252">Huang, LeCun e Balestriero · LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures</a>: um objetivo JEPA somado ao de sempre, em ajuste e em pré-treino.</p>
+</details>
+<p><a href="0015b-contexto-na-pratica.html">Anterior: 15b</a> · <a href="0016b-dois-a-frente.html">Próximo: 16b · Dois bytes à frente</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

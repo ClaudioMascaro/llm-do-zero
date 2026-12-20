@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>16a · Other objectives: predicting further ahead and predicting the meaning</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0016-objetivos.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 16 · part 1 of 2 · 13 min</p>
+<h1>Other objectives: predicting further ahead and predicting the meaning</h1>
+
+<p class="story">A student learns to read with a game: the teacher covers the text and reveals one letter at a time, and the student guesses the next one. The student gets good at letters. Now the teacher changes the game in two ways. In the first, the student has to guess the next letter and also the one after it. In the second, the teacher asks only for the gist of the next sentence, in a few words, without grading the spelling. They are two different kinds of practice for the same student, and each one pulls the student’s attention toward something else.</p>
+
+<h2>The idea in one sentence</h2>
+<p>The <dfn>training objective</dfn> is the question the penalty asks the model; so far it has always been “what’s the next byte?”, and you can swap it out or add others: “and the byte after that?” (<strong>multi-token prediction</strong>) or “what’s the meaning of what comes next?” (<strong>JEPA</strong>).</p>
+
+<h2>The usual question</h2>
+<p>Since chapter 2, the penalty has measured one thing: the probability the model gave to the actual next byte. Everything the mini-GPT knows came from that question. It works very well, but it has two limits:</p>
+<ul>
+<li><strong>It only looks one step ahead.</strong> To write well, sometimes you need to plan further. The one-step question only grades the next byte.</li>
+<li><strong>It grades every detail.</strong> After “Quem leva a cesta? ” (“Who carries the basket? ”), the model is graded on the exact letter, the “L” in “Lia”. Part of what comes next is unpredictable, and the model spends effort trying to get details right that simply can’t be known.</li>
+</ul>
+<p>Each limit inspired a family of new objectives.</p>
+
+<h2>Three words before we go on</h2>
+<p>In lesson 9b, the mini-GPT does two things. First, embeddings, blocks and normalization turn each position into a vector of 32 numbers. Then a matrix at the end (in the code, <code>head</code>) turns that vector into scores for each byte. In this chapter, we call the first part the <dfn>trunk</dfn>, the vector it hands over the <dfn>summary</dfn>, and the matrix at the end the <dfn>output head</dfn>. Careful: it’s not the attention head from lesson 8c. There, the heads were readers inside the block; here, the output head is the last matrix, the one that gives the scores. And since each token in the mini-GPT is a byte, “multiple tokens” here means “multiple bytes.”</p>
+
+<h2>Predicting further ahead: multiple tokens</h2>
+<p>In <dfn>multi-token prediction</dfn>, the same model gets extra output heads. The usual head predicts the next token; the second predicts the token after that; the third, the one after that; and so on. They all read the same summary that the trunk computed, and the training penalty is the sum of all their penalties.</p>
+<p>Let’s work it out by hand at one position in the text “Lia leva” (Lia carries). The model has just read “Li”:</p>
+<ul>
+<li><strong>Usual head:</strong> the next byte is “a”. If the model gave it a probability of 0.2, the penalty is −ln 0.2 ≈ 1.61.</li>
+<li><strong>New head:</strong> the byte after the next one is the space. If the model gave it a probability of 0.1, the penalty is −ln 0.1 ≈ 2.30.</li>
+<li><strong>Training penalty, with a weight of 0.5 on the new head:</strong> 1.61 + 0.5 × 2.30 ≈ 2.76.</li>
+</ul>
+<p>Why would this help predict the next byte? To get two steps ahead right, the summary the trunk computes has to carry more about what’s coming: knowing the next letter isn’t enough, you have to know where the word is going. The new head forces the trunk to keep that, and the usual head benefits.</p>
+<p>Saying it again: the exam stays the same, the next byte. What changes is the training, which now asks one more question.</p>
+<p>There’s a practical bonus. With heads that already guess several tokens, the model can propose several at once, and the usual head checks the guesses: what it approves stays, and steps are saved; the 2024 paper that popularized the idea reports answers up to 3 times faster with 4 heads. And it reports something else that matters to us: the benefit grows with model size. Lesson 16b tests the mini-GPT.</p>
+
+<h2>Predicting the meaning: JEPA</h2>
+<p class="story">Ask someone to predict the next page of a novel. Nobody gets the exact words right. But many people get the meaning: “the detective is going to find out it was the brother.” Grading the exact words punishes the reader who understood the story.</p>
+<p><dfn>JEPA</dfn> (<em>Joint-Embedding Predictive Architecture</em>) is Yann LeCun’s proposal for this problem. Instead of predicting the next text byte by byte, the model predicts the <strong>numerical summary</strong> of what comes next, a vector like the trunk’s summary. There are three pieces:</p>
+<ol>
+<li><strong>An encoder</strong> turns the context into a vector.</li>
+<li><strong>A target encoder</strong> turns the piece that comes after into a vector, the target.</li>
+<li><strong>A predictor</strong> tries, starting from the context vector, to get close to the target vector.</li>
+</ol>
+<p>The penalty is the distance between the prediction and the target. With 2-number vectors: if the predictor says [0.9, 0.1] and the target is [1, 0], the squared distance is 0.1² + 0.1² = 0.02. Small: the predictor got the meaning right.</p>
+<p>There’s a trap. If the target encoder learns to turn <strong>everything</strong> into [0, 0], the predictor always says [0, 0] and the distance is always zero: a perfect penalty, and nothing learned. This is called <dfn>collapse</dfn>. JEPA methods avoid collapse, for example by making the target encoder a slow-moving copy of the encoder that doesn’t receive the gradient directly.</p>
+<p>Put another way: in JEPA, a small penalty only counts if the target carries information. Take two texts, “Lia leva a cesta” and “O gato entra” (the cat goes in). If the target encoder gives [1, 0] for one and [0, 1] for the other, the predictor has to tell them apart to get them right. If it gives [0, 0] for both, the guess [0, 0] gets both right, and a penalty of zero says nothing. JEPA swaps the question “what’s the next letter?” for “what’s the meaning of what comes next?”, and the penalty becomes a distance between vectors.</p>
+
+<h2>JEPA in language models</h2>
+<p>JEPA started out in images and video, where predicting pixels is even more wasteful. In 2025, LLM-JEPA brought the idea to language models: the model keeps predicting tokens, but gains an extra objective in vector space. In the paper’s benchmarks, such as NL-RX and Spider, there are two descriptions of the same content, such as a request in English and the regular expression or SQL query that solves it; the model learns to predict the vector of one from the other. The authors report that this beat standard training across several models and was more robust to overfitting (memorizing the training data).</p>
+<p>Notice the pattern that ties both halves of this chapter together: the usual question stays, and an extra objective helps the model hold on to something the one-byte question didn’t grade.</p>
+
+<div class="recap"><strong>To sum up again.</strong> The training objective is the question the penalty asks. The usual one, “what’s the next byte?”, looks only one step ahead and grades every detail. Multi-token prediction adds heads that predict bytes further ahead (in the hand calculation, 1.61 + 0.5 × 2.30 ≈ 2.76), and the exam is still the next byte. JEPA predicts the vector summary of what comes next and measures the distance to the target, taking care not to collapse everything into a single vector. Both add an objective to the usual one; the reported benefits show up in large models.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>In training with two heads, what does the validation exam measure?</p>
+<ol type="A"><li>The penalty of the two heads added together</li><li>Only the penalty of the new head</li><li>Only the penalty on the next byte, as always</li></ol>
+<details><summary>Check</summary><p>C. Training gets one more question; the exam stays the same, so it can be compared with chapter 10.</p></details></li>
+<li><p>Why is an encoder that turns everything into [0, 0] a problem in JEPA?</p>
+<ol type="A"><li>The penalty goes to zero with nothing learned</li><li>Vectors of zeros don’t fit in memory</li><li>The predictor can’t output [0, 0]</li></ol>
+<details><summary>Check</summary><p>A. That’s collapse: the distance is always zero, the penalty looks perfect, and the vectors say nothing about the text.</p></details></li>
+<li><p>The penalty on the next byte is 2.0, the penalty on the byte after it is 3.0, and the new head’s weight is 0.5. What is the training penalty?</p>
+<ol type="A"><li>5.0</li><li>3.5</li><li>2.5</li></ol>
+<details><summary>Check</summary><p>B. 2.0 + 0.5 × 3.0 = 3.5.</p></details></li>
+</ol>
+
+<p>Only multi-token prediction runs in this course: it’s in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/25">PR #25</a> and in lesson 16b, which has the review guide. JEPA stays at the concept level: there’s no JEPA code here, because it needs two encoders and a safeguard against collapse that go beyond the mini-GPT. Read that part as a map, not a lab.</p>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=5t1vTLU7s40">Lex Fridman Podcast #416 · Yann LeCun</a>: it’s a long interview, not a lecture; JEPA comes up from 31:59, and the comparison with LLMs from 35:08.</li>
+<li><a href="https://www.youtube.com/watch?v=72Xj8k5WQX4">ETH Zürich · Yann LeCun: World Models: Enabling the next AI revolution</a>: the talk on world models, the motivation behind JEPA.</li>
+</ul>
+<details><summary>Primary source</summary>
+<p><a href="https://arxiv.org/abs/2404.19737">Gloeckle et al. · Better &amp; Faster Large Language Models via Multi-token Prediction</a>: extra heads, a benefit that grows with model size, and answers up to 3 times faster.</p>
+<p><a href="https://arxiv.org/abs/2509.14252">Huang, LeCun and Balestriero · LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures</a>: a JEPA objective added to the usual one, in fine-tuning and in pretraining.</p>
+</details>
+<p><a href="0015b-contexto-na-pratica.html">Previous: 15b</a> · <a href="0016b-dois-a-frente.html">Next: 16b · Two bytes ahead</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

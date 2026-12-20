@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>16b · Two bytes ahead in the mini-GPT</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0016b-dois-a-frente.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 16 · part 2 of 2 · 12 min</p>
+<h1>Two bytes ahead in the mini-GPT</h1>
+
+<p class="story">Two students study the same problem set until they’ve memorized it. One practices only the final answer to each problem. The other also has to say, at every step, what the next step will be. On the exam with new problems, the second does better: memorizing was harder for that student, who had to understand a bit of the path. But if the two study for just one afternoon, neither gets to the point of memorizing, and they tie. The difference shows up when the list is repeated over and over.</p>
+
+<h2>The idea in one sentence</h2>
+<p>In the mini-GPT, also grading the byte after the next one barely changes the exam when training is short, but it reins the model in when training runs long and the model starts to memorize.</p>
+
+<h2>The lab</h2>
+<p>It’s the chapter 10 mini-GPT, with the same recipe (AdamW, learning rate 0.003, batches of 4 windows of 64 bytes, the same seeds 41, 42 and 43) and a single difference: a second output head, which predicts the byte after the next one. The training penalty is the penalty on the next byte plus a weight times the penalty on the following byte, with a weight of 0, 0.5 or 1.</p>
+<p>With a weight of 0, the new head doesn’t count, and the result reproduces chapter 10’s: 2.929 at 36 steps (identical to the sixth decimal place). It’s a baseline check: before comparing, make sure the new setup gives back the old result when nothing changes. If it didn’t, any later difference could be a setup bug rather than an effect of the new head.</p>
+<p>The exam is the usual one: the per-byte penalty on the <strong>next</strong> byte on validation, using only the usual head. We tried three budgets: 36 steps (chapter 10’s), 72 and 150. The numbers are medians over the three seeds.</p>
+
+<h2>The result</h2>
+<table><thead><tr><th>Steps</th><th>Weight 0 (chapter 10)</th><th>Weight 0.5</th><th>Weight 1</th></tr></thead><tbody>
+<tr><td>36</td><td>2.929</td><td>2.907</td><td>2.933</td></tr>
+<tr><td>72</td><td>2.872</td><td>2.849</td><td>2.857</td></tr>
+<tr><td>150</td><td>4.333</td><td>3.979</td><td>3.773</td></tr>
+</tbody></table>
+<p>Read the table in two parts.</p>
+
+<h2>With short training: a hint, not proof</h2>
+<p>At 36 steps, weight 0.5 ended at 2.907, versus 2.929. At 72, 2.849 versus 2.872. It looks better, but look at the seeds. Without the extra head, at 36 steps, they gave 2.923, 2.929 and 2.955. With weight 0.5, 2.903, 2.907 and 2.923. The ranges touch: a bad seed on one side lands where a good seed lands on the other. And weight 1, at 36 steps, came out slightly worse (2.933).</p>
+<p>Saying it again, with the lesson from 10d: a difference smaller than the variation between seeds isn’t a conclusion. Here, in chapter 10’s regime, the extra head is at most a hint of a small improvement.</p>
+
+<h2>With long training: a brake against memorizing</h2>
+<p>At 150 steps, the chapter 10 mini-GPT gets much worse: 4.333. You saw this in lesson 10d. Six short texts, repeated many times, make the model memorize the training data and miss on validation.</p>
+<p>With the extra head, the damage is much smaller: 3.979 with weight 0.5 and 3.773 with weight 1. And now the seeds don’t touch. Without the extra head, they ended between 4.18 and 4.39. With it, between 3.53 and 3.99. Every seed with the extra head ended below every seed without it.</p>
+<p>Why would an extra objective help right here? One likely explanation (the experiment shows the effect, it doesn’t prove the cause): go back to the two students. Memorizing “after ‘Lia lev’ comes ‘a’” is easy. Also memorizing “after ‘Lia lev’, two steps ahead, comes the space” requires the trunk’s summary to carry more, and the same summary serves both heads. That’s harder to satisfy by memorizing alone, and the model stays closer to what holds for new text. The LLM-JEPA paper reports something similar, with a different objective and in models with billions of parameters: the model becomes more robust to overfitting (memorizing the training data).</p>
+
+<h2>And in large models?</h2>
+<p>The multi-token prediction paper says the benefit <strong>grows with model size</strong>: the smaller the model, the less it helps. Our mini-GPT, with 43,000 parameters, shows the small end of the story: in normal training, almost nothing; in training that runs too long, a good brake. These results can’t tell you whether the technique works in large models; for that, rely on what the papers measured.</p>
+
+<div class="recap"><strong>To sum up again.</strong> A second head that predicts the byte after the next one, with a weight of 0.5 or 1 in the training penalty, changed the next-byte exam very little at 36 and 72 steps (2.907 versus 2.929, within the variation between seeds). At 150 steps, when the model memorizes, it was a good brake: 3.77 to 3.98 versus 4.33, with every seed on the better side. An extra objective makes memorizing harder.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Why run weight 0 before comparing?</p>
+<ol type="A"><li>To check that the new setup reproduces chapter 10</li><li>To train the new head without hurrying</li><li>To measure the penalty on the following byte</li></ol>
+<details><summary>Check</summary><p>A. With weight 0, nothing changes, and the result has to be 2.929. If it weren’t, the new setup would have a bug.</p></details></li>
+<li><p>At 36 steps, the seeds without the extra head gave 2.923 to 2.955; with weight 0.5, 2.903 to 2.923. What can you conclude?</p>
+<ol type="A"><li>The extra head always improves things</li><li>The extra head always makes things worse</li><li>The ranges touch: it’s a hint, not a conclusion</li></ol>
+<details><summary>Check</summary><p>C. The difference is smaller than the variation between seeds.</p></details></li>
+<li><p>At 150 steps, without the extra head, the seeds gave 4.18 to 4.39; with it, 3.53 to 3.99. What can you conclude?</p>
+<ol type="A"><li>The extra head makes generation faster</li><li>Every seed with it ended below every seed without it</li><li>The ranges touch, so it’s still only a hint</li></ol>
+<details><summary>Check</summary><p>B. The ranges don’t touch. Compare with 36 steps, where they did.</p></details></li>
+</ol>
+
+<h2>Review the chapter 16 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/25">PR #25</a>. You don’t need to write or run any code. The code names are in Portuguese; their meanings are given in parentheses.</p>
+<ol>
+<li>In <code>llm_lab/multi_token.py</code>, <code>DoisAFrente</code> (two ahead) keeps the mini-GPT in <code>gpt</code> and the new head in <code>cabeca2</code> (head 2). <code>forward</code> computes the trunk’s summary once and returns the logits of both heads.</li>
+<li>In <code>multa_dois_a_frente</code> (two-ahead penalty), the new head is compared with <code>y[:, 1:]</code>, which means “every window in the batch, from the second position on”: the answers shift by one spot. In “Lia”, the “L” position has the answer “i” for the usual head and “a” for the new head. On the prediction side, <code>l2[:, :-1]</code> drops the last position, which would have no answer. The test <code>test_peso_zero_e_a_multa_de_sempre</code> (weight zero is the usual penalty) checks that, with weight 0, the penalty is the usual one.</li>
+<li>In <code>tests/test_multi_token.py</code>, <code>test_mesmo_comeco_que_o_mini_gpt</code> (same start as the mini-GPT) checks that, with the same seed, the trunk starts the same as chapter 10’s; that’s why weight 0 reproduces 2.929.</li>
+<li>In <code>evidencia.json</code> (evidence), compare the 150-step <code>rodadas</code> (runs) with weight 0 and weight 1, seed by seed. Write one statement those numbers support and one you would reject.</li>
+</ol>
+<details><summary>Answer</summary><p>Supported: “at 150 steps, on all three seeds, the model with the extra head ended with a lower penalty on the next byte.” Rejected: “predicting two bytes ahead improves any model”: at 36 steps the difference stayed within the variation, and the paper says the benefit depends on size.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=5t1vTLU7s40">Lex Fridman Podcast #416 · Yann LeCun</a>: in the part about JEPA (from 31:59), why predict in vector space rather than token space.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/2404.19737">Gloeckle et al. · Better &amp; Faster Large Language Models via Multi-token Prediction</a>: the benefit grows with model size.</p></details>
+<p><a href="0016-objetivos.html">Previous: 16a</a> · <a href="../../ROADMAP.md">Roadmap</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>
