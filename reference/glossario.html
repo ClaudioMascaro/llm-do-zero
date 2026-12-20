@@ -54,5 +54,11 @@
 <dt><strong>Matriz</strong> · <em lang="en">Matrix</em> · cap. 8b</dt><dd>Tabela de números aprendida que transforma um vetor em outro por produtos escalares com suas colunas.</dd>
 <dt><strong>Cabeça de atenção</strong> · <em lang="en">Attention head</em> · cap. 8c</dt><dd>Uma atenção que usa só um pedaço da largura; várias cabeças olham para coisas diferentes ao mesmo tempo.</dd>
 <dt><strong>Projeção</strong> · <em lang="en">Output projection</em> · cap. 8c</dt><dd>Matriz que mistura as saídas das cabeças coladas lado a lado.</dd>
+<dt><strong>Bloco</strong> · <em lang="en">Block</em> · cap. 9a</dt><dd>Atenção seguida de MLP, cada uma somando sua correção ao vetor; o modelo empilha alguns blocos.</dd>
+<dt><strong>MLP e GELU</strong> · <em lang="en">MLP and GELU</em> · cap. 9a</dt><dd>Rede pequena que cada posição passa sozinha: abre para 4 × C, dobra com a curva GELU e fecha de volta para C.</dd>
+<dt><strong>Atalho residual</strong> · <em lang="en">Residual connection</em> · cap. 9a</dt><dd>Somar a correção de cada passo ao vetor em vez de substituí-lo: se o passo devolve zero, a entrada passa intacta.</dd>
+<dt><strong>Normalização de camada (pre-norm)</strong> · <em lang="en">Layer normalization (pre-norm)</em> · cap. 9a</dt><dd>Centrar os números de cada vetor em 0 e dividir pelo desvio padrão, antes de cada passo do bloco.</dd>
+<dt><strong>Embedding de posição</strong> · <em lang="en">Position embedding</em> · cap. 9b</dt><dd>Vetor aprendido para cada posição da janela, somado ao embedding do token para o modelo saber onde cada token está.</dd>
+<dt><strong>Cross-entropy</strong> · <em lang="en">Cross-entropy</em> · cap. 9b</dt><dd>A multa (−ln da chance da resposta certa) calculada direto dos logits, com a softmax por dentro.</dd>
 </dl>
 <p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../ROADMAP.md">Trilha</a></p></main></html>

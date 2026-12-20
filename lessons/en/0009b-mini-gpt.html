@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9b · From ID to scores: the whole mini-GPT</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0009b-mini-gpt.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 9 · part 2 of 2 · 11 min</p>
+<h1>From ID to scores: the whole mini-GPT</h1>
+
+<p class="story">At a theater, each ticket carries two pieces of information: <strong>who</strong> you are and <strong>which seat</strong> you sit in. The name alone isn’t enough: two people with the same name in different seats see the play from different places. It’s the same with the letters of a text. The “a” at position 1 and the “a” at position 3 are the same letter, but in different places in the sentence.</p>
+
+<h2>The idea in one sentence</h2>
+<p>The mini-GPT takes each ID, adds the vector for <strong>who it is</strong> to the vector for <strong>where it is</strong>, runs everything through a few blocks from 9a and, at the end, turns each position’s vector into <strong>one score for each token in the vocabulary</strong>.</p>
+
+<h2>Why position needs a vector</h2>
+<p>Remember the average from 8a? The average of 2 and 4 is 3. The average of 4 and 2 is also 3. An average doesn’t know the order. Attention is an average with weights, and the weights come only from the contents of the vectors. In one layer, position 2 of “abc” and of “bac” looks at the same trio {a, b, c} and computes the same average: the order disappears. The mask gives a weak hint (position 0 sees only itself), and with several layers the model can even work out a bit of order, but indirectly and unreliably.</p>
+<p>The way out is to print the seat on the ticket: a second embedding table, one row for each position in the window (0, 1, 2…). Each position’s input vector is the <strong>sum</strong> of two rows:</p>
+<pre>vector = token embedding (who it is) + position embedding (where it is)</pre>
+<p>Both tables have width C and are learned in training. Now the “a” at position 1 and the “a” at position 3 arrive as different vectors. Saying it again: the ticket has a name and a seat.</p>
+<p>That’s why the model has a maximum window size, <code>context_len</code>: the position table only has rows up to it. A longer window has no seat to sit in and raises an error.</p>
+
+<h2>The whole path</h2>
+<pre>IDs                       [B, T]
+  ↓ token embedding + position embedding
+vectors                   [B, T, C]
+  ↓ block 1, block 2…      (lesson 9a)
+vectors                   [B, T, C]
+  ↓ final normalization
+  ↓ a matrix from width C to V
+scores (logits)           [B, T, V]</pre>
+<p>V is the vocabulary size. At the end, each position has V scores, one for each token that could come next. These are the <dfn>logits</dfn> from lesson 3b, now computed by a model much bigger than the table W from chapter 5. For batch 2, window 4 and vocabulary 9, the logits have shape [2, 4, 9].</p>
+
+<h2>The penalty comes straight from the scores</h2>
+<p>To train, we compare each position’s scores with the right answer, which is one position to the right (chapter 7). The penalty is the same as in lesson 2b: −ln of the probability given to the right answer. The function that does this from the logits is called <dfn>cross-entropy</dfn>, and it already applies softmax internally.</p>
+<p>With numbers: scores [2, 0, 0] and the right answer is token 0. Softmax gives about 79%, 11% and 11%. The penalty is −ln 0.79 ≈ 0.24.</p>
+<p>A common mistake: applying softmax first and handing the probabilities to cross-entropy as if they were scores. It would apply softmax again. The probabilities [0.79, 0.11, 0.11], treated as scores, become about 50%, 25% and 25%, and the penalty rises to −ln 0.50 ≈ 0.70. The model would be trained for the wrong thing. Saying it again: cross-entropy takes scores, not probabilities.</p>
+<p>During generation, to draw the next ID, we use only the scores at the <strong>last</strong> position, with the softmax and the sampling from lesson 3a.</p>
+
+<h2>A deliberately easy test</h2>
+<p class="story">A student who memorizes the answers on a worksheet gets every one right on that same worksheet. That proves they can memorize, not that they understood the material. It’s still useful to know: a student who can’t even memorize has a more basic problem.</p>
+<p>The PR runs exactly that test. A vocabulary of 5 IDs, input [0, 1, 2, 3] and answers [1, 2, 3, 4]. The same batch is trained 60 times (here with a single block, width 16 and 2 heads). If the model guessed with equal probabilities among 5 options, the penalty would be ln 5 ≈ 1.61 (lesson 2b). The PR records 1.8341 at the start, a bit higher: the randomly drawn starting weights don’t give equal probabilities, and when the draw favors the wrong token, the penalty goes above the blind guess. At the end, 0.0005, with 4 out of 4 right.</p>
+<p>What does this prove? That the pieces work together: IDs become vectors, gradients reach every table, the penalty drops. What does it <strong>not</strong> prove? That the model learned to predict new text. The 4 targets were in the training data. As in lesson 2a, that can only be measured on an exam with texts the model has never seen, which is the subject of chapter 10.</p>
+
+<div class="recap"><strong>To sum up again.</strong> The mini-GPT adds the token embedding (who it is) to the position embedding (where it is), passes it through a few blocks, normalizes it and turns each vector into V scores: logits [B, T, V]. Cross-entropy computes the penalty from lesson 2b straight from the scores, with softmax built in. Getting 4 out of 4 on its own training batch proves the pieces work, not that the model generalizes.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Batch 3, window 5, vocabulary 7. What shape do the logits have?</p>
+<ol type="A"><li>[3, 7, 5]</li><li>[3, 5, 7]</li><li>[5, 7]</li></ol>
+<details><summary>Check</summary><p>B. For each of the 3 windows and each of the 5 positions, 7 scores.</p></details></li>
+<li><p>Without the position embedding, what can’t the first attention layer tell apart?</p>
+<ol type="A"><li>“abc” from “bac,” at position 2</li><li>“a” from “b”</li><li>Training from the exam</li></ol>
+<details><summary>Check</summary><p>A. In the first layer, the “c” at position 2 looks at the same trio {a, b, c} in both orders, and the weighted average comes out the same. The token embedding already tells “a” from “b.”</p></details></li>
+<li><p>After 60 steps on the same batch, the model gets 4 out of 4 right. What can you write in the PR review?</p>
+<ol type="A"><li>The model learned to predict text</li><li>The mask is no longer needed</li><li>The pieces can memorize the batch</li></ol>
+<details><summary>Check</summary><p>C. It’s a plumbing test. Generalization requires texts the model has never seen.</p></details></li>
+</ol>
+
+<h2>Review the chapter 9 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/9">PR #9</a>, in <code>llm_lab/transformer.py</code> and <code>tests/test_tiny_gpt.py</code>. You don’t need to write or run code.</p>
+<ol>
+<li>The <code>Block</code> class is lesson 9a: <code>norm_a</code> and <code>norm_m</code> are the normalizations before each step, and <code>mlp</code> is <code>Linear(width, 4*width)</code>, <code>GELU()</code>, <code>Linear(4*width, width)</code>: open, bend, close. In <code>forward</code>, follow x through the two <code>+</code> signs: that’s the residual shortcut.</li>
+<li>In <code>TinyGPT</code>, <code>self.token</code> and <code>self.pos</code> are the two embedding tables (<code>nn.Embedding</code> is a table where each ID picks a row). The line <code>x = self.token(ids) + self.pos(...)</code> is the ticket with a name and a seat. <code>self.head</code> is the matrix that goes from C to V.</li>
+<li>The <code>ValueError</code> in <code>forward</code> is the <code>context_len</code> rule: a window longer than the position table raises an error.</li>
+<li><code>test_residual_identity</code> zeroes both steps and checks that the block returns its input. <code>test_full_model_causality</code> is the 8a test on the whole model: it changes the IDs at positions 2 and 3 (3 and 4 become 8 and 7) and checks that the scores at positions 0 and 1 don’t change.</li>
+<li><code>test_overfit_one_batch_not_generalization</code> is the memorization test. <code>F.cross_entropy</code> takes the logits, not the probabilities. <code>AdamW</code> is a smarter way to take the gradient step, which a new chapter on optimizers will explain. Where do the 4 targets come from, and what’s missing before we can talk about generalization?</li>
+</ol>
+<details><summary>Answer</summary><p>The targets come from the training batch itself, <code>y = [[1,2,3,4]]</code>. What’s missing is measuring the penalty on texts the model has never seen, split off before training (lessons 2a and 7b).</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=4751s">Karpathy · Let's build GPT</a>, 1:19:11 to 1:37:49: the blocks stacked up into the full model.</li>
+<li><a href="https://www.youtube.com/watch?v=ptFiH_bHnJw">Stanford CS336 (2025) · Lecture 3: Architectures, Hyperparameters</a> (going deeper): pre-norm, RMSNorm and variants.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford et al. · Language Models are Unsupervised Multitask Learners</a>, section 2.3: GPT-2, which inspired this model (the mini-GPT is not the trained GPT-2).</p></details>
+<p><a href="0009-bloco-transformer.html">Previous: 9a</a> · <a href="../0010-mini-gpt-reproduzivel.html">Next: chapter 10 (Portuguese for now)</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

@@ -54,5 +54,11 @@
 <dt><strong>Matrix</strong> · <em lang="pt-BR">Matriz</em> · ch. 8b</dt><dd>A learned table of numbers that turns one vector into another through dot products with its columns.</dd>
 <dt><strong>Attention head</strong> · <em lang="pt-BR">Cabeça de atenção</em> · ch. 8c</dt><dd>An attention that uses only a slice of the width; several heads look for different things at the same time.</dd>
 <dt><strong>Output projection</strong> · <em lang="pt-BR">Projeção</em> · ch. 8c</dt><dd>The matrix that mixes the head outputs after they are concatenated.</dd>
+<dt><strong>Block</strong> · <em lang="pt-BR">Bloco</em> · ch. 9a</dt><dd>Attention followed by an MLP, each adding its correction to the vector; the model stacks a few blocks.</dd>
+<dt><strong>MLP and GELU</strong> · <em lang="pt-BR">MLP e GELU</em> · ch. 9a</dt><dd>A small network each position goes through alone: it opens up to 4 × C, bends with the GELU curve and closes back to C.</dd>
+<dt><strong>Residual connection</strong> · <em lang="pt-BR">Atalho residual</em> · ch. 9a</dt><dd>Adding each step&#x27;s correction to the vector instead of replacing it: if the step returns zero, the input passes through untouched.</dd>
+<dt><strong>Layer normalization (pre-norm)</strong> · <em lang="pt-BR">Normalização de camada (pre-norm)</em> · ch. 9a</dt><dd>Centering each vector&#x27;s numbers on 0 and dividing by the standard deviation, before each step of the block.</dd>
+<dt><strong>Position embedding</strong> · <em lang="pt-BR">Embedding de posição</em> · ch. 9b</dt><dd>A learned vector for each position in the window, added to the token embedding so the model knows where each token is.</dd>
+<dt><strong>Cross-entropy</strong> · <em lang="pt-BR">Cross-entropy</em> · ch. 9b</dt><dd>The penalty (−ln of the right answer&#x27;s probability) computed straight from the logits, with softmax built in.</dd>
 </dl>
 <p><a href="../../lessons/en/0001-proximo-token.html">Chapter 1</a> · <a href="../../ROADMAP.md">Roadmap</a></p></main></html>

@@ -1,22 +1,61 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>0009 · Do bloco de atenção aos logits de um mini-GPT</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 0009 · 24 min</p>
-<h1>Do bloco de atenção aos logits de um mini-GPT</h1><p>Você já sabe quem pode olhar para quem. Agora vamos montar o caminho completo de um ID até as pontuações do próximo token e descobrir o que quatro acertos realmente provam.</p>
-<h2>Reconstrua o caminho</h2><p>Um ID sozinho não informa posição. Somamos o embedding do token ao embedding de sua posição, ambos com largura C. Em cada camada, a atenção troca informação entre posições permitidas; a MLP transforma cada posição separadamente. Na saída, a normalização final e uma projeção linear dão V pontuações por posição: [lote, tempo, vocabulário].</p>
-<h2>O atalho residual</h2><p>Se x é a entrada, calculamos a = x + atenção(norm(x)); depois b = a + MLP(norm(a)). O segundo ramo recebe a, não x. Chamamos isso de pre-norm porque normalizamos a entrada de cada ramo antes de transformá-la. Zerar as duas transformações deve deixar b igual a x; isso não apaga o fluxo que percorre os atalhos.</p>
-<h2>Onde entra a probabilidade?</h2><p>Um logit é uma pontuação sem normalização. A cross-entropy recebe os logits e o ID correto da posição seguinte; ela já inclui a transformação log-softmax. Dar probabilidades a essa função como se fossem logits mudaria o objetivo. Na geração, quando queremos sortear um ID, usamos a distribuição da última posição (capítulo 03).</p>
-<h2>Um teste deliberadamente fácil</h2><p>Um lote tem entrada [0,1,2,3] e alvo [1,2,3,4]. Repetir o mesmo lote por 60 passos permite checar se parâmetros, gradientes e alvos conseguem cooperar. Como todo alvo também aparece no treino, acertar 4/4 é sinal de memorização. Esse teste não diz nada sobre qualidade em uma frase inédita; esse é o papel do próximo capítulo.</p>
-<p>Leitura primária: <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford et al.: Language Models are Unsupervised Multitask Learners, §2.3 (GPT-2)</a>.</p>
-<h2>Experimento do tutor</h2><p>Veja três detectores em vez de uma amostra bonita: zerar ramos deve preservar a entrada; trocar o sufixo mantém os logits anteriores; treinar no mesmo lote deve derrubar a perda. A configuração de memorização usa cinco IDs, uma camada, largura 16, duas cabeças e seed 19. O modelo é inspirado no estilo GPT-2, não é o checkpoint GPT-2.</p>
-<h2>Quiz</h2><p>Responda antes de conferir. Justifique a primeira previsão em uma frase.</p><ol><li><p>Se os dois ramos devolvem zero em um bloco, qual deve ser a saída desse bloco?</p><ol type="A"><li>Zero</li><li>A própria entrada</li><li>Só a posição</li></ol><details><summary>Conferir depois de responder</summary><p>A própria entrada Os ramos somam correções à representação; o caminho residual continua inteiro.</p></details></li><li><p>Para lote 2, janela 4 e vocabulário 9, que forma têm os logits?</p><ol type="A"><li>[2,4,9]</li><li>[4,9]</li><li>[2,9,4]</li></ol><details><summary>Conferir depois de responder</summary><p>[2,4,9] Há nove pontuações para cada uma das quatro posições de cada item. A última posição sozinha serve para gerar o próximo ID.</p></details></li><li><p>Após 60 passos obtivemos 4/4 no mesmo lote. Que conclusão cabe no PR?</p><ol type="A"><li>O modelo aprendeu português</li><li>A máscara é desnecessária</li><li>A tubulação consegue memorizar o lote</li></ol><details><summary>Conferir depois de responder</summary><p>A tubulação consegue memorizar o lote Generalização pede dados independentes. A invariância causal também é demonstrada por outro teste, não pelos quatro acertos.</p></details></li></ol>
-<h2>Revisão do PR</h2><p>No diff de llm_lab/transformer.py, siga x nos dois sinais de soma. No teste de memorização, identifique de onde vêm os quatro alvos. No parecer, diga o que os 4/4 sustentam e que evidência ainda falta para alegar generalização.</p><p>Você não precisa escrever ou rodar código. Peça uma pista ao tutor se uma hipótese ainda não estiver clara.</p>
+<title>9a · O bloco: conversar e depois pensar</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0009-bloco-transformer.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 9 · pílula 1 de 2 · 10 min</p>
+<h1>O bloco: conversar e depois pensar</h1>
+
+<p class="story">Numa reunião bem feita, cada pessoa chega com um rascunho. Primeiro todo mundo conversa: cada um ouve os outros (só quem falou antes, como no capítulo 8) e anota correções nas margens. Depois, cada um volta para a sua mesa e pensa sozinho sobre o que ouviu, anotando mais algumas correções. Ninguém joga o rascunho fora; as anotações vão sendo somadas a ele. Repita a reunião algumas vezes e o rascunho fica bom. Cada reunião é um <strong>bloco</strong>.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Um bloco tem dois passos: a <strong>atenção</strong>, em que as posições conversam, e a <strong>MLP</strong>, em que cada posição pensa sozinha; cada passo devolve uma correção que é <strong>somada</strong> ao vetor, nunca o substitui.</p>
+
+<h2>Primeiro passo: conversar</h2>
+<p>É a atenção causal do capítulo 8. Cada posição mistura informação das posições até ela. Entra [B, T, C], sai [B, T, C]. Nada de novo aqui.</p>
+
+<h2>Segundo passo: pensar sozinho</h2>
+<p>A atenção só faz médias. Média de coisas é sempre algo “no meio” delas; ela não consegue, sozinha, inventar uma combinação nova. Por isso, depois de conversar, cada posição passa por uma pequena rede só dela, a <dfn>MLP</dfn> (do inglês <em>multi-layer perceptron</em>).</p>
+<p>A MLP faz três coisas, em ordem:</p>
+<pre>1. Abre espaço: uma matriz leva o vetor de largura C para largura 4 × C.
+2. Dobra: uma curva chamada GELU deixa os números positivos passarem
+   e quase zera os negativos.
+3. Fecha de novo: outra matriz volta para largura C.</pre>
+<p>Com números, usando C = 1: x = 1, e a primeira matriz abre para [1, −1, 2, −2]. A GELU dobra: cerca de [0,84; −0,16; 1,95; −0,05]. Os positivos quase passam; os negativos encolhem para perto de zero. A segunda matriz junta esses 4 números de volta num só (se ela simplesmente somasse tudo, daria cerca de 2,59).</p>
+<p>A dobra é o que permite combinações novas: sem ela, abrir e fechar com duas matrizes daria no mesmo que uma única matriz de C para C, e a MLP não acrescentaria nada. Dizendo de novo: a atenção é a conversa entre posições; a MLP é cada posição pensando, uma de cada vez, sem olhar para as outras.</p>
+
+<h2>Somar, não substituir: o atalho residual</h2>
+<p class="story">Pense no rascunho da reunião. Se cada passo reescrevesse o rascunho do zero, um passo ruim apagaria tudo o que veio antes. Em vez disso, cada passo só escreve correções nas margens, e elas são somadas ao texto. Se um passo não tiver nada a dizer, o rascunho passa intacto.</p>
+<p>No código, é literalmente uma soma:</p>
+<pre>a = x + atenção(norm(x))
+b = a + MLP(norm(a))</pre>
+<p>Esse caminho em que x passa direto e só recebe somas se chama <dfn>atalho residual</dfn>. Repare que o segundo passo recebe a, não x: a conversa já entrou no rascunho antes de cada um pensar.</p>
+<p>Com números: x = [1, 2]. A atenção devolve a correção [0,5; −0,5], então a = [1,5; 1,5]. A MLP devolve [0; 1], então b = [1,5; 2,5].</p>
+<p>E se os dois passos devolverem zero? Então a = x + 0 = x e b = a + 0 = x. O bloco devolve a própria entrada. Esse é exatamente um dos testes do PR.</p>
+
+<h2>Acertar o volume: a normalização</h2>
+<p>Antes de cada passo aparece um <code>norm</code>. Ele é a <dfn>normalização de camada</dfn> (<em>LayerNorm</em>): ajusta os números de cada vetor para ficarem centrados em 0 e numa escala parecida, como acertar o volume de um microfone antes de falar. O rascunho continua acumulando somas e pode crescer; a normalização garante que cada passo receba um vetor de volume parecido, não importa o tamanho que o rascunho já tenha. Sem isso, o treino fica instável.</p>
+<p>A conta: tire a média do vetor e divida pelo desvio padrão. Para [2, 4, 6, 8], a média é 5; os desvios são −3, −1, 1 e 3; o desvio padrão é √((9 + 1 + 1 + 9) / 4) = √5 ≈ 2,24. O vetor vira cerca de [−1,34; −0,45; 0,45; 1,34]. (Depois disso, o modelo ainda multiplica por uma escala aprendida e soma um deslocamento aprendido, que aqui começam em 1 e 0.)</p>
+<p>Aqui a normalização vem <strong>antes</strong> de cada passo, por isso o nome <dfn>pre-norm</dfn>. Repare que ela normaliza o que entra no passo, não o atalho: x continua passando intacto pelo caminho residual.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Um bloco é uma reunião em dois passos. Na atenção, as posições conversam (só com o passado). Na MLP, cada posição pensa sozinha: abre para 4 × C, dobra com a GELU e fecha. Cada passo recebe a entrada normalizada e devolve uma correção que é somada ao vetor pelo atalho residual. Se os dois passos devolverem zero, o bloco devolve a própria entrada.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>x = [3, 1]. A atenção devolve [1, 1] e a MLP devolve [0, −2]. Quanto vale a saída do bloco?</p>
+<ol type="A"><li>[4, 0]</li><li>[1, −1]</li><li>[4, 2]</li></ol>
+<details><summary>Conferir</summary><p>A. a = [3, 1] + [1, 1] = [4, 2]; b = [4, 2] + [0, −2] = [4, 0].</p></details></li>
+<li><p>Normalize o vetor [1, 3].</p>
+<ol type="A"><li>[0,25; 0,75]</li><li>[0, 2]</li><li>[−1, 1]</li></ol>
+<details><summary>Conferir</summary><p>C. A média é 2, os desvios são −1 e 1, e o desvio padrão é √((1 + 1) / 2) = 1.</p></details></li>
+<li><p>Qual passo deixa uma posição usar informação de outras posições?</p>
+<ol type="A"><li>A MLP</li><li>A atenção</li><li>A normalização</li></ol>
+<details><summary>Conferir</summary><p>B. A MLP e a normalização trabalham em cada posição sozinha; só a atenção mistura posições.</p></details></li>
+</ol>
+
 <h2>Para assistir</h2>
 <ul>
 <li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=4751s">Karpathy · Let's build GPT</a>, de 1:19:11 a 1:37:49: o bloco peça por peça, com residual (1:26:48) e LayerNorm (1:32:51).</li>
-<li><a href="https://www.youtube.com/watch?v=9-Jl0dxWQs8">3Blue1Brown · How might LLMs store facts (cap. 7)</a>: intuição sobre a MLP do bloco.</li>
-<li><a href="https://www.youtube.com/watch?v=ptFiH_bHnJw">Stanford CS336 (2025) · Lecture 3: Architectures, Hyperparameters</a> (aprofundamento): pre-norm, RMSNorm e variantes.</li>
+<li><a href="https://www.youtube.com/watch?v=9-Jl0dxWQs8&amp;t=367s">3Blue1Brown · How might LLMs store facts (cap. 7)</a>, a partir de 6:07: o que acontece dentro da MLP.</li>
 </ul>
-<p>O código deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/9">PR #9</a>.</p>
-<p><a href="0008c-varias-cabecas.html">Capítulo anterior</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+<p><a href="0008c-varias-cabecas.html">Anterior: 8c</a> · <a href="0009b-mini-gpt.html">Próximo: 9b · Do ID às notas</a> · <a href="../reference/glossario.html">Glossário</a></p>
 </main></html>

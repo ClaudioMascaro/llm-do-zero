@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9a · The block: talk, then think</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0009-bloco-transformer.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 9 · part 1 of 2 · 10 min</p>
+<h1>The block: talk, then think</h1>
+
+<p class="story">In a well-run meeting, each person arrives with a draft. First everyone talks: each one listens to the others (only those who spoke before, as in chapter 8) and writes corrections in the margins. Then each person goes back to their desk and thinks alone about what they heard, adding a few more corrections. Nobody throws the draft away; the notes keep getting added to it. Repeat the meeting a few times and the draft gets good. Each meeting is a <strong>block</strong>.</p>
+
+<h2>The idea in one sentence</h2>
+<p>A block has two steps: <strong>attention</strong>, where the positions talk, and the <strong>MLP</strong>, where each position thinks alone; each step returns a correction that is <strong>added</strong> to the vector and never replaces it.</p>
+
+<h2>First step: talk</h2>
+<p>This is the causal attention from chapter 8. Each position mixes in information from the positions up to it. In goes [B, T, C], out comes [B, T, C]. Nothing new here.</p>
+
+<h2>Second step: think alone</h2>
+<p>Attention only takes averages. An average of things always lands somewhere “in between” them; on its own, it can’t invent a new combination. That’s why, after talking, each position goes through a small network of its own, the <dfn>MLP</dfn> (multi-layer perceptron).</p>
+<p>The MLP does three things, in order:</p>
+<pre>1. Make room: a matrix takes the width-C vector to width 4 × C.
+2. Bend: a curve called GELU lets positive numbers through
+   and nearly zeroes out negative ones.
+3. Close back up: another matrix brings it back to width C.</pre>
+<p>With numbers, using C = 1: x = 1, and the first matrix opens it up to [1, −1, 2, −2]. GELU bends it: about [0.84, −0.16, 1.95, −0.05]. Positive numbers nearly pass through; negative ones shrink close to zero. The second matrix combines those 4 numbers back into one (if it simply added them all up, you’d get about 2.59).</p>
+<p>The bend is what allows new combinations: without it, opening and closing with two matrices would be the same as a single matrix from C to C, and the MLP would add nothing. Saying it again: attention is the conversation between positions; the MLP is each position thinking, one at a time, without looking at the others.</p>
+
+<h2>Add, don’t replace: the residual shortcut</h2>
+<p class="story">Think about the meeting draft. If each step rewrote the draft from scratch, one bad step would erase everything that came before. Instead, each step only writes corrections in the margins, and they get added to the text. If a step has nothing to say, the draft passes through untouched.</p>
+<p>In the code, it’s literally an addition:</p>
+<pre>a = x + attention(norm(x))
+b = a + MLP(norm(a))</pre>
+<p>This path, where x goes straight through and only receives additions, is called the <dfn>residual shortcut</dfn> (or residual connection). Notice that the second step receives a, not x: the conversation is already in the draft before each person thinks.</p>
+<p>With numbers: x = [1, 2]. Attention returns the correction [0.5, −0.5], so a = [1.5, 1.5]. The MLP returns [0, 1], so b = [1.5, 2.5].</p>
+<p>And if both steps return zero? Then a = x + 0 = x and b = a + 0 = x. The block returns its own input. That’s exactly one of the PR’s tests.</p>
+
+<h2>Setting the volume: normalization</h2>
+<p>Before each step there’s a <code>norm</code>. It’s <dfn>layer normalization</dfn> (LayerNorm): it adjusts each vector’s numbers so they’re centered on 0 and on a similar scale, like setting a microphone’s volume before speaking. The draft keeps accumulating additions and can grow; normalization makes sure each step receives a vector at a similar volume, however big the draft has already become. Without it, training becomes unstable.</p>
+<p>The calculation: subtract the vector’s mean and divide by the standard deviation. For [2, 4, 6, 8], the mean is 5; the deviations are −3, −1, 1 and 3; the standard deviation is √((9 + 1 + 1 + 9) / 4) = √5 ≈ 2.24. The vector becomes about [−1.34, −0.45, 0.45, 1.34]. (After that, the model still multiplies by a learned scale and adds a learned shift, which here start at 1 and 0.)</p>
+<p>Here the normalization comes <strong>before</strong> each step, hence the name <dfn>pre-norm</dfn>. Notice that it normalizes what goes into the step, not the shortcut: x keeps passing untouched along the residual path.</p>
+
+<div class="recap"><strong>To sum up again.</strong> A block is a meeting in two steps. In attention, the positions talk (only with the past). In the MLP, each position thinks alone: it opens up to 4 × C, bends with GELU and closes back up. Each step receives the normalized input and returns a correction that is added to the vector through the residual shortcut. If both steps return zero, the block returns its own input.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>x = [3, 1]. Attention returns [1, 1] and the MLP returns [0, −2]. What is the block’s output?</p>
+<ol type="A"><li>[4, 0]</li><li>[1, −1]</li><li>[4, 2]</li></ol>
+<details><summary>Check</summary><p>A. a = [3, 1] + [1, 1] = [4, 2]; b = [4, 2] + [0, −2] = [4, 0].</p></details></li>
+<li><p>Normalize the vector [1, 3].</p>
+<ol type="A"><li>[0.25, 0.75]</li><li>[0, 2]</li><li>[−1, 1]</li></ol>
+<details><summary>Check</summary><p>C. The mean is 2, the deviations are −1 and 1, and the standard deviation is √((1 + 1) / 2) = 1.</p></details></li>
+<li><p>Which step lets a position use information from other positions?</p>
+<ol type="A"><li>The MLP</li><li>Attention</li><li>Normalization</li></ol>
+<details><summary>Check</summary><p>B. The MLP and normalization work on each position alone; only attention mixes positions.</p></details></li>
+</ol>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=4751s">Karpathy · Let's build GPT</a>, 1:19:11 to 1:37:49: the block piece by piece, with residual connections (1:26:48) and LayerNorm (1:32:51).</li>
+<li><a href="https://www.youtube.com/watch?v=9-Jl0dxWQs8&amp;t=367s">3Blue1Brown · How might LLMs store facts (ch. 7)</a>, from 6:07: what happens inside the MLP.</li>
+</ul>
+<p><a href="0008c-varias-cabecas.html">Previous: 8c</a> · <a href="0009b-mini-gpt.html">Next: 9b · From ID to scores</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

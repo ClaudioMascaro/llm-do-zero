@@ -21,7 +21,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0008a | [A média do que já passou](lessons/0008-atencao-causal.html) | Ver cada posição como vetor e a atenção como média do passado com máscara causal; testar com controle negativo. |
 | 0008b | [Quem presta atenção em quem](lessons/0008b-quem-olha-para-quem.html) | Consulta, chave e valor; notas por produto escalar, softmax sobre posições e −∞ no futuro. |
 | 0008c | [Várias cabeças](lessons/0008c-varias-cabecas.html) | Dividir por √d, repartir a largura entre cabeças, colar e projetar; revisar o PR da atenção causal. |
-| 0009 | [Bloco Transformer](lessons/0009-bloco-transformer.html) | Compor embeddings posicionais, atenção, MLP, residual e normalização; provar que um lote minúsculo pode ser memorizado. |
+| 0009a | [O bloco: conversar e depois pensar](lessons/0009-bloco-transformer.html) | Atenção e MLP com atalho residual e normalização antes de cada passo; zerar os ramos devolve a entrada. |
+| 0009b | [Do ID às notas](lessons/0009b-mini-gpt.html) | Embeddings de token e de posição até os logits [B, T, V]; cross-entropy a partir dos logits; decorar um lote não é generalizar. |
 | 0010 | [Mini-GPT reproduzível](lessons/0010-mini-gpt-reproduzivel.html) | Treinar pipeline CPU em corpus pequeno; comparar baseline e Transformer no mesmo split/tokenizer e registrar loss, amostras, seed, parâmetros e limitações. |
 | 0011 | [Projeto final: PT-BR + Python](lessons/0011-portugues-e-codigo.html) | Comparar prosa, código e mistura com o mesmo orçamento de treino; medir perda e estrutura em validação; reservar acerto funcional para uma rodada isolada. |
 
