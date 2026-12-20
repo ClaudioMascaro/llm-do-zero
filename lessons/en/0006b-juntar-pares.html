@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6b · Merging the most frequent pair</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0006b-juntar-pares.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 6 · part 2 of 2 · 10 min</p>
+<h1>Merging the most frequent pair</h1>
+
+<p class="story">Look at how people text. Nobody agreed on it in a meeting, but “you” became “u,” “thanks” became “thx,” “because” became “bc.” The abbreviations grew out of the combinations people repeat most: what we type all the time ends up with a shortcut. And readers understand, because they know how to expand “thx” back into “thanks.” This lesson teaches the model to create shortcuts the same way.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Starting from the 256 bytes, we find the <strong>most frequent pair of neighboring tokens</strong> in the training data, give it a new ID and repeat; the result is an ordered list of merges that shortens the text without losing anything.</p>
+
+<h2>The recipe</h2>
+<pre>1. Write the training text as bytes.
+2. Count the pairs of neighbors, within each text.
+3. Take the most frequent pair and give it a new ID (256, then 257…).
+4. Replace that pair with the new ID everywhere in the training text.
+5. Go back to step 2, until you reach the number of merges asked for
+   or until no pair appears at least 2 times.</pre>
+<p>This algorithm is called <dfn>BPE</dfn> (<em>byte pair encoding</em>). Each replacement is a <dfn>merge</dfn>. To repeat: BPE creates shortcuts for the pairs that appear most often, one at a time.</p>
+<p>One detail of step 2: pairs don’t cross from one text to another. If the training data has two copies of “banana,” the “a” at the end of the first and the “b” at the start of the second don’t form the pair “ab,” because they are separate texts.</p>
+
+<h2>Step by step with “banana”</h2>
+<p>The training data has two copies of <code>banana</code>. In bytes, each one is <code>98 97 110 97 110 97</code> (b a n a n a).</p>
+<p><strong>First merge.</strong> Counting the pairs in both copies: “ba” appears 2 times, “an” 4 times, “na” 4 times. A tie between “an” (97, 110) and “na” (110, 97). This lab’s tie-breaking rule is dictionary order: compare the first number; only if that ties, compare the second. The first number of (97, 110) is 97, smaller than 110, so “an” becomes ID <strong>256</strong>.</p>
+<pre>before: 98 97 110 97 110 97      (b a n a n a)
+after:  98 256 256 97            (b an an a)</pre>
+<p><strong>Second merge.</strong> Counting again: “b + an” appears 2 times, “an + an” 2 times, “an + a” 2 times. A three-way tie between (98, 256), (256, 256) and (256, 97). In dictionary order we look at the first number: 98 is the smallest, so (98, 256) wins. Careful: don’t add the numbers up, or (256, 97) would win, 353 to 354. The pair (98, 256) becomes ID <strong>257</strong>, which means “ban”.</p>
+<pre>before: 98 256 256 97            (b an an a)
+after:  257 256 97               (ban an a)</pre>
+<p>Result: “banana” went from 6 IDs to 3. The vocabulary grew from 256 to 258 entries. And the text is still “banana”: only the sequence of IDs got shorter.</p>
+
+<h2>Another way to see it: a dictionary of shortcuts</h2>
+<p class="story">Think of BPE as a little notebook of abbreviations, written in order. Line 1: “an” = 256. Line 2: “b” + 256 = 257. To abbreviate a new text, you go through the notebook from top to bottom, applying each line. To read it back, you expand each shortcut until only bytes are left.</p>
+<p>The notebook is learned <strong>from the training data only</strong> and then stays fixed. For a new text, we don’t count anything again: we apply the same merges, in the same order.</p>
+
+<h2>Three new texts, with the same notebook</h2>
+<table><thead><tr><th>Text</th><th>Bytes</th><th>After the merges</th><th>Reading back</th></tr></thead><tbody>
+<tr><td><code>banan</code></td><td>98 97 110 97 110</td><td>257 256</td><td>ban + an</td></tr>
+<tr><td><code>cabana</code></td><td>99 97 98 97 110 97</td><td>99 97 257 97</td><td>c + a + ban + a</td></tr>
+<tr><td><code>ação ☕</code></td><td>10 bytes</td><td>the same 10 bytes</td><td>no merge applies</td></tr>
+</tbody></table>
+<p>Look at the last one: training only saw “banana”, so no shortcut fits “ação ☕”. But nothing is lost: the text is still written with the basic bytes, and comes back whole. Saying it again: merges <strong>shorten</strong> what is frequent; bytes <strong>guarantee</strong> that anything can be written.</p>
+
+<h2>Shorter doesn’t mean better predictions</h2>
+<p>More merges make the sequence shorter, but that doesn’t mean the model will predict better. And be careful when comparing penalties: with different tokenizers, each exam question is about a piece of a different size.</p>
+<p class="story">It’s like comparing bakeries by the price of a bag, when one bag holds 6 rolls and the other holds 3. The fair comparison is the price per roll.</p>
+<p>With numbers: “banana” has 6 bytes. Tokenizer A uses 6 tokens and adds up a penalty of 6.0, that is, 1.0 per token. Tokenizer B uses 3 tokens and adds up a penalty of 4.5, that is, 1.5 per token, and looks worse. But dividing by the 6 bytes, A gets 1.0 and B gets 0.75: B is better. That’s why, to compare tokenizers, we divide the total penalty by the number of <strong>bytes</strong>, which is the same for both. Chapter 10 avoids the problem another way: both models use only the 256 bytes, so every exam question is already one byte.</p>
+
+<div class="recap"><strong>To sum up again.</strong> BPE starts from the 256 bytes and repeatedly gives a new ID to the most frequent pair of neighboring tokens in the training data: “an” becomes 256, “ban” becomes 257, and “banana” goes from 6 IDs to 3. The merges are learned on the training data only and applied in the same order to any new text. What is frequent gets short; what is rare stays as bytes; nothing is lost. It’s like “u” in a text message: a shortcut only appears for what people type all the time, while “otolaryngologist” is still spelled out, letter by letter.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>With this chapter’s two merges, what does <code>banan</code> become?</p>
+<ol type="A"><li>[256, 257]</li><li>[98, 256]</li><li>[257, 256]</li></ol>
+<details><summary>Check</summary><p>C. The first merge creates “an” twice: b an an. The second joins b to the first “an”: ban an.</p></details></li>
+<li><p>The symbol <code>☕</code> never appeared in training. When encoding and decoding:</p>
+<ol type="A"><li>It becomes an unknown ID</li><li>It comes back whole, through its bytes</li><li>The merges have to be redone</li></ol>
+<details><summary>Check</summary><p>B. Coverage comes from the bytes; an unseen text just uses more IDs.</p></details></li>
+<li><p>A PR chooses the merges by looking at all the texts, including the exam’s. What would you say?</p>
+<ol type="A"><li>Request changes: merges from training only</li><li>Request changes: fix the seed</li><li>Approve: the weights didn’t change</li></ol>
+<details><summary>Check</summary><p>A. The merges would already carry information from the exam, as if the student had seen the exam beforehand (lesson 2a).</p></details></li>
+</ol>
+
+<h2>Review the chapter 6 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/6">PR #6</a>, in <code>llm_lab/tokenizer.py</code> and <code>tests/test_byte_bpe.py</code>. You don’t need to write or run code.</p>
+<ol>
+<li>In <code>ByteBPE.train</code>, the line <code>pair = min(counts, key=lambda p: (-counts[p], p))</code> picks the most frequent pair and, on a tie, the one that comes first in dictionary order. Read it like this: of all the pairs, take the first one in a list sorted by count (the minus sign puts the most frequent first) and, on a tie, by the pair itself. It is the rule from this page’s step-by-step. The loop stops after <code>max_merges</code> merges or when no pair appears 2 times.</li>
+<li><code>_merge</code> is step 4 of the recipe: it replaces the pair with the new ID. <code>encode</code> applies the merges in order; <code>decode</code> expands everything into bytes and only then reads the UTF-8.</li>
+<li>The test <code>test_byte_round_trip</code> checks the two merges, <code>banana → [257, 256, 97]</code>, and that “ação ☕”, a combining accent and a snippet of code come back unchanged.</li>
+<li>The test <code>test_neither_cross_docs_nor_fit_holdout</code> starts by checking that pairs don’t cross texts: ten one-letter texts produce no merges at all. Then it deliberately trains with <code>§§§§</code>, in a separate model, to show the difference: if the exam gets into training, it gets merges it shouldn’t have. Why is that second model useless for evaluating anything?</li>
+</ol>
+<details><summary>Answer</summary><p>Because it saw the exam during training: any grade it got on the exam would be memorization, not learning.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=zduSFxRajkE&amp;t=896s">Karpathy · Let's build the GPT Tokenizer</a>, 14:56 to 57:36: BPE over UTF-8 bytes from scratch, with merges, encoding and decoding.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://aclanthology.org/P16-1162/">Sennrich et al. · Neural Machine Translation of Rare Words with Subword Units</a>: the paper that brought BPE to language models.</p></details>
+<p><a href="0006-tokenizacao-bpe.html">Previous: 6a</a> · <a href="../0007-lotes-e-janelas.html">Next: chapter 7 (Portuguese for now)</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

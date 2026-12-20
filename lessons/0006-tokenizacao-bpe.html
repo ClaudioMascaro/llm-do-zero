@@ -1,21 +1,59 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>0006 · Uma palavra, seis bytes, três tokens</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 0006 · 18 min</p>
-<h1>Uma palavra, seis bytes, três tokens</h1><p>Antes de a rede prever um ID, alguém precisa decidir o que esse ID representa. Você vai comparar duas representações de “banana” antes de definir o vocabulário do modelo.</p>
-<h2>Antes de ler</h2><p>Sem olhar o resultado, escolha: um símbolo nunca visto no treino exige um token de desconhecido? Pense no que o texto vira antes de o BPE agir.</p>
-<h2>Uma fusão de cada vez</h2><p>Começamos com os 256 valores possíveis de um byte. Em duas cópias de “banana”, os pares “an” e “na” aparecem quatro vezes cada. O menor par de IDs desempata: “an” vira 256. O treino reconta os vizinhos após a fusão; com o mesmo critério, “b” + 256 vira 257. O vocabulário cresce de 256 para 258 entradas, mas o texto não mudou.</p>
-<h2>O que é aprendido e o que fica fixo</h2><p>Aprendemos a lista ordenada de fusões só no treino, sem juntar documentos. Para codificar um texto novo, aplicamos aquela mesma lista aos bytes UTF-8; não recalculamos frequências. Para decodificar um texto codificado, expandimos todos os IDs em bytes e só então lemos UTF-8. Um ID isolado pode ser apenas metade de um caractere.</p>
-<h2>A comparação justa</h2><p>Mais fusões podem encurtar uma sequência; não demonstram melhor previsão. Uma perda por token de dois tokenizadores diferentes não é uma comparação direta. Este BPE de laboratório não reproduz o pré-processamento nem o vocabulário do GPT-2.</p>
-<p>Leitura primária: <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford et al.: GPT-2, §2.2, representação de texto em bytes com BPE</a>.</p>
-<h2>Experimento do tutor</h2><p>Compare o mesmo texto com zero e com duas fusões. Depois observe “ação ☕”: mesmo que o treino só tenha visto “banana”, a reconstrução preserva o espaço e o acento porque os bytes básicos já existiam.</p>
-<h2>Quiz</h2><p>Responda antes de conferir. Justifique a primeira previsão em uma frase.</p><ol><li><p>Sem reaprender as duas fusões, como fica “banan”?</p><ol type="A"><li>[257, 256]</li><li>[256, 257]</li><li>[98, 256]</li></ol><details><summary>Conferir depois de responder</summary><p>[257, 256] A primeira fusão cria “an” duas vezes; a segunda junta “b” ao primeiro “an”. Expandir 257 e 256 dá “ban” + “an”.</p></details></li><li><p>“☕” nunca apareceu no treino. O que deve acontecer ao codificar e decodificar?</p><ol type="A"><li>Vira sempre um ID desconhecido</li><li>Recuperamos o texto pelos bytes</li><li>É preciso refazer o vocabulário</li></ol><details><summary>Conferir depois de responder</summary><p>Recuperamos o texto pelos bytes Cobertura vem dos bytes; uma palavra inédita pode só precisar de mais IDs.</p></details></li><li><p>Um PR escolhe fusões olhando o corpus completo antes de separar validação. Seu parecer?</p><ol type="A"><li>Aprovar se a seed for fixa</li><li>Aprovar, pois os pesos não mudaram</li><li>Pedir treino do BPE só no treino</li></ol><details><summary>Conferir depois de responder</summary><p>Pedir treino do BPE só no treino A representação já incorporou frequências da validação. Fixar seed não desfaz esse acesso.</p></details></li></ol>
-<h2>Revisão do PR</h2><p>Abra llm_lab/tokenizer.py e tests/test_byte_bpe.py. Em que linha um empate é decidido? Por que o controle que treina também com “§§§§” é propositalmente inválido como avaliação? No parecer, explique como os dois testes distinguem cobertura de compressão.</p><p>Você não precisa escrever ou rodar código. Peça uma pista ao tutor se uma hipótese ainda não estiver clara.</p>
+<title>6a · Letras viram números</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0006-tokenizacao-bpe.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 6 · pílula 1 de 2 · 9 min</p>
+<h1>Letras viram números</h1>
+
+<p class="story">Imagine que você precisa mandar uma mensagem por um telégrafo antigo, que só transmite números de 0 a 255. Como mandar “ação”? Alguém inventou um código: as letras simples viram um número só, e as letras com acento viram dois números seguidos. Do outro lado, quem recebe sabe juntar os pares de volta. Nenhuma letra fica sem jeito de ser enviada, nem um emoji. Os computadores guardam texto exatamente assim.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Antes de prever qualquer coisa, o modelo transforma o texto em uma lista de <strong>números</strong>; usando os <strong>bytes</strong> do texto, qualquer coisa escrita vira números, sem nunca precisar da caixa “desconhecido”.</p>
+
+<h2>O modelo só entende números</h2>
+<p>Até agora fingimos que o modelo lia letras. Na verdade, a tabela W do capítulo 5 tem linhas numeradas: linha 0, linha 1… O código numerava as letras: a = 0, b = 1. Todo modelo de linguagem começa trocando o texto por números, chamados <dfn>IDs</dfn>. Cada ID é um <dfn>token</dfn>, e cada token tem sua linha na tabela. O conjunto de todos os IDs possíveis é o <dfn>vocabulário</dfn>; o programa que corta o texto em tokens é o <dfn>tokenizador</dfn>.</p>
+<p>A pergunta deste capítulo é: <strong>que pedaço de texto cada ID representa?</strong> Uma letra? Uma palavra inteira? Algo no meio?</p>
+
+<h2>O problema das letras novas</h2>
+<p>Lembra da pílula 2c? O treino nunca viu <code>z</code>, e precisamos de uma caixa “desconhecido” para ele. Num texto de verdade, o problema é muito maior: acentos, emojis, letras gregas, código de programação. Se o modelo só conhece as letras do treino, cada novidade cai no desconhecido, e o modelo não consegue nem escrevê-la de volta.</p>
+
+<h2>A saída: bytes</h2>
+<p>O computador guarda todo texto como uma sequência de <dfn>bytes</dfn>: números de 0 a 255, como no telégrafo. A regra que diz qual byte representa qual letra se chama <dfn>UTF-8</dfn>. Exemplos:</p>
+<table><thead><tr><th>Texto</th><th>Bytes UTF-8</th><th>Quantos</th></tr></thead><tbody>
+<tr><td><code>a</code></td><td>97</td><td>1</td></tr>
+<tr><td><code>banana</code></td><td>98 97 110 97 110 97</td><td>6</td></tr>
+<tr><td><code>ação</code></td><td>97 · 195 167 · 195 163 · 111</td><td>6 (4 letras)</td></tr>
+<tr><td><code>☕</code></td><td>226 152 149</td><td>3 (1 símbolo)</td></tr>
+</tbody></table>
+<p>Repare: letras simples gastam 1 byte; <code>ç</code> e <code>ã</code> gastam 2 cada; o cafezinho gasta 3. Mas todos cabem entre 0 e 255.</p>
+<p>Então, se o modelo tiver 256 IDs básicos, um para cada byte possível, <strong>qualquer texto do mundo</strong> pode ser escrito com eles. Nada é desconhecido. Dizendo de novo: com bytes, o vocabulário básico cobre tudo, desde o primeiro dia.</p>
+
+<h2>O preço dos bytes</h2>
+<p class="story">Voltando ao telégrafo: mandar letra por letra funciona, mas é lento. Uma mensagem longa vira uma fila enorme de números. Com o modelo é igual: com um ID por byte, cada byte vira uma pergunta que o modelo precisa responder. “Bom dia, ação!” tem 14 caracteres, mas 16 bytes: 16 previsões. Quanto mais longa a fila, mais trabalho o modelo tem para ler e para escrever.</p>
+<p>Seria ótimo ter IDs para pedaços maiores e frequentes, como “an” ou “ção”, sem perder a garantia de que tudo pode ser escrito. É exatamente isso que a pílula 6b ensina a construir.</p>
+
+<h2>Um ID pode ser meio caractere</h2>
+<p>Uma consequência curiosa: o <code>ç</code> vira dois bytes, 195 e 167. Cada um sozinho não é uma letra; só os dois juntos formam o <code>ç</code>. Por isso, para ler de volta, juntamos todos os bytes primeiro e só depois decodificamos o texto. Ler byte por byte, no meio de um <code>ç</code>, daria lixo.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O modelo só entende números (IDs). Usando os bytes do UTF-8, existem só 256 IDs básicos, e com eles qualquer texto, com acento, emoji ou código, pode ser escrito e lido de volta: nada cai no desconhecido. O preço é que o texto vira uma fila longa. A pílula 6b ensina a criar IDs para pedaços frequentes, encurtando a fila.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Quantos bytes UTF-8 tem a palavra <code>pão</code>?</p>
+<ol type="A"><li>3</li><li>4</li><li>6</li></ol>
+<details><summary>Conferir</summary><p>B. <code>p</code> e <code>o</code> gastam 1 byte cada; <code>ã</code> gasta 2. Total 4.</p></details></li>
+<li><p>Com os 256 IDs de byte, o símbolo <code>☕</code>, nunca visto no treino, precisa da caixa desconhecido?</p>
+<ol type="A"><li>Sim, sempre</li><li>Só se for o primeiro símbolo</li><li>Não, ele vira 3 bytes conhecidos</li></ol>
+<details><summary>Conferir</summary><p>C. Todo byte de 0 a 255 já tem ID; o cafezinho é escrito com três deles.</p></details></li>
+<li><p>Por que não decodificamos um byte de cada vez, ao ler de volta?</p>
+<ol type="A"><li>Porque um acento ocupa dois bytes</li><li>Porque seria mais lento</li><li>Porque os bytes vêm em ordem aleatória</li></ol>
+<details><summary>Conferir</summary><p>A. O byte 195 sozinho não é letra nenhuma; só com o 167 ele vira <code>ç</code>.</p></details></li>
+</ol>
+
 <h2>Para assistir</h2>
 <ul>
-<li><a href="https://www.youtube.com/watch?v=zduSFxRajkE&amp;t=896s">Karpathy · Let's build the GPT Tokenizer</a>, de 14:56 a 57:36: BPE sobre bytes UTF-8 do zero, com merges, codificação e decodificação.</li>
-<li><a href="https://www.youtube.com/watch?v=SQ3fZ1sAqXI">Stanford CS336 (2025) · Lecture 1: Overview and Tokenization</a> (aprofundamento): caractere, byte, palavra e BPE comparados.</li>
+<li><a href="https://www.youtube.com/watch?v=zduSFxRajkE&amp;t=896s">Karpathy · Let's build the GPT Tokenizer</a>, a partir de 14:56: Unicode, UTF-8 e por que trabalhar com bytes.</li>
+<li>Aprofundamento: <a href="https://www.youtube.com/watch?v=SQ3fZ1sAqXI">Stanford CS336 (2025) · Lecture 1: Overview and Tokenization</a>: caractere, byte, palavra e BPE comparados.</li>
 </ul>
-<p>O código deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/6">PR #6</a>.</p>
-<p><a href="0005b-a-tabela-aprende.html">Capítulo anterior</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+<p><a href="0005b-a-tabela-aprende.html">Anterior: 5b</a> · <a href="0006b-juntar-pares.html">Próximo: 6b · Juntar o par mais frequente</a> · <a href="../reference/glossario.html">Glossário</a></p>
 </main></html>

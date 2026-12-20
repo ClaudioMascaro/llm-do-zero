@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6a · Letters become numbers</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0006-tokenizacao-bpe.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 6 · part 1 of 2 · 9 min</p>
+<h1>Letters become numbers</h1>
+
+<p class="story">Imagine you have to send a message over an old telegraph that can only transmit numbers from 0 to 255. How do you send “ação” (Portuguese for “action”)? Someone invented a code: plain letters become a single number, and accented letters become two numbers in a row. On the other end, the receiver knows how to put the pairs back together. Every letter can be sent, even an emoji. Computers store text exactly like this.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Before predicting anything, the model turns the text into a list of <strong>numbers</strong>; using the text’s <strong>bytes</strong>, anything written becomes numbers, without ever needing the “unknown” box.</p>
+
+<h2>The model only understands numbers</h2>
+<p>Until now we pretended the model read letters. In fact, table W from chapter 5 has numbered rows: row 0, row 1… The code numbered the letters: a = 0, b = 1. Every language model starts by swapping the text for numbers, called <dfn>IDs</dfn> (token IDs). Each ID is a <dfn>token</dfn>, and each token has its own row in the table. The set of all possible IDs is the <dfn>vocabulary</dfn>; the program that cuts text into tokens is the <dfn>tokenizer</dfn>.</p>
+<p>This chapter’s question is: <strong>which piece of text does each ID stand for?</strong> A letter? A whole word? Something in between?</p>
+
+<h2>The problem with new letters</h2>
+<p>Remember lesson 2c? Training never saw <code>z</code>, and we needed an “unknown” box for it. In real text, the problem is much bigger: accents, emoji, Greek letters, source code. If the model only knows the letters from training, anything new falls into “unknown,” and the model can’t even write it back out.</p>
+
+<h2>The way out: bytes</h2>
+<p>The computer stores all text as a sequence of <dfn>bytes</dfn>: numbers from 0 to 255, like the telegraph. The rule that says which byte stands for which letter is called <dfn>UTF-8</dfn>. Examples:</p>
+<table><thead><tr><th>Text</th><th>UTF-8 bytes</th><th>How many</th></tr></thead><tbody>
+<tr><td><code>a</code></td><td>97</td><td>1</td></tr>
+<tr><td><code>banana</code></td><td>98 97 110 97 110 97</td><td>6</td></tr>
+<tr><td><code>ação</code></td><td>97 · 195 167 · 195 163 · 111</td><td>6 (4 letters)</td></tr>
+<tr><td><code>☕</code></td><td>226 152 149</td><td>3 (1 symbol)</td></tr>
+</tbody></table>
+<p>Notice: plain letters take 1 byte; <code>ç</code> and <code>ã</code> take 2 each; the coffee cup takes 3. But they all fit between 0 and 255.</p>
+<p>So if the model has 256 basic IDs, one for each possible byte, <strong>any text in the world</strong> can be written with them. Nothing is unknown. Saying it again: with bytes, the basic vocabulary covers everything, from day one.</p>
+
+<h2>The price of bytes</h2>
+<p class="story">Back to the telegraph: sending letter by letter works, but it’s slow. A long message turns into a very long sequence of numbers. It’s the same for the model: with one ID per byte, each byte becomes a question the model has to answer. “Bom dia, ação!” (“Good morning, action!”) has 14 characters but 16 bytes: 16 predictions. The longer the sequence, the more work it takes the model to read and write it.</p>
+<p>It would be great to have IDs for bigger, frequent pieces, like “an” or “ção”, without losing the guarantee that anything can be written. That is exactly what lesson 6b teaches you to build.</p>
+
+<h2>An ID can be half a character</h2>
+<p>A curious consequence: <code>ç</code> becomes two bytes, 195 and 167. Neither one alone is a letter; only the two together form <code>ç</code>. That’s why, to read the text back, we first join all the bytes and only then decode the text. Reading byte by byte, in the middle of a <code>ç</code>, would produce garbage.</p>
+
+<div class="recap"><strong>To sum up again.</strong> The model only understands numbers (IDs). Using UTF-8 bytes, there are just 256 basic IDs, and with them any text, with accents, emoji or code, can be written and read back: nothing falls into “unknown.” The price is that the text becomes a long sequence. Lesson 6b teaches how to create IDs for frequent pieces, shortening the sequence.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>How many UTF-8 bytes does the word <code>pão</code> (Portuguese for “bread”) have?</p>
+<ol type="A"><li>3</li><li>4</li><li>6</li></ol>
+<details><summary>Check</summary><p>B. <code>p</code> and <code>o</code> take 1 byte each; <code>ã</code> takes 2. Total 4.</p></details></li>
+<li><p>With the 256 byte IDs, does the symbol <code>☕</code>, never seen in training, need the unknown box?</p>
+<ol type="A"><li>Yes, always</li><li>Only if it is the first symbol</li><li>No, it becomes 3 known bytes</li></ol>
+<details><summary>Check</summary><p>C. Every byte from 0 to 255 already has an ID; the coffee cup is written with three of them.</p></details></li>
+<li><p>Why don’t we decode one byte at a time when reading back?</p>
+<ol type="A"><li>Because an accent takes two bytes</li><li>Because it would be slower</li><li>Because the bytes come in random order</li></ol>
+<details><summary>Check</summary><p>A. Byte 195 on its own isn’t a letter at all; only with 167 does it become <code>ç</code>.</p></details></li>
+</ol>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=zduSFxRajkE&amp;t=896s">Karpathy · Let's build the GPT Tokenizer</a>, from 14:56: Unicode, UTF-8 and why to work with bytes.</li>
+<li>Going further: <a href="https://www.youtube.com/watch?v=SQ3fZ1sAqXI">Stanford CS336 (2025) · Lecture 1: Overview and Tokenization</a>: character, byte, word and BPE tokenization compared.</li>
+</ul>
+<p><a href="0005b-a-tabela-aprende.html">Previous: 5b</a> · <a href="0006b-juntar-pares.html">Next: 6b · Merging the most frequent pair</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

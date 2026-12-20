@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6b · Juntar o par mais frequente</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0006b-juntar-pares.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 6 · pílula 2 de 2 · 10 min</p>
+<h1>Juntar o par mais frequente</h1>
+
+<p class="story">Repare como a gente escreve no celular. Ninguém combinou isso numa reunião, mas “você” virou “vc”, “também” virou “tb”, “porque” virou “pq”. As abreviações nasceram das combinações que mais se repetem: o que a gente digita o tempo todo acaba ganhando um atalho. E quem lê entende, porque sabe expandir “vc” de volta para “você”. Esta pílula ensina o modelo a criar atalhos do mesmo jeito.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Partindo dos 256 bytes, procuramos o <strong>par de vizinhos mais frequente</strong> no treino, damos a ele um ID novo e repetimos; o resultado é uma lista ordenada de fusões que encurta o texto sem perder nada.</p>
+
+<h2>A receita</h2>
+<pre>1. Escreva o treino como bytes.
+2. Conte os pares de vizinhos, dentro de cada texto.
+3. Pegue o par mais frequente e dê a ele um ID novo (256, depois 257…).
+4. Troque esse par pelo ID novo em todo o treino.
+5. Volte ao passo 2, até fazer o número de fusões pedido
+   ou até nenhum par aparecer pelo menos 2 vezes.</pre>
+<p>Esse algoritmo se chama <dfn>BPE</dfn> (do inglês <em>byte pair encoding</em>, “codificação por pares de bytes”). Cada troca é uma <dfn>fusão</dfn>. Repetindo: o BPE cria atalhos para os pares que mais aparecem, um por vez.</p>
+<p>Um detalhe do passo 2: os pares não atravessam de um texto para outro. Se o treino tem duas cópias de “banana”, o “a” do fim da primeira e o “b” do começo da segunda não formam o par “ab”, porque são textos separados.</p>
+
+<h2>Passo a passo com “banana”</h2>
+<p>O treino tem duas cópias de <code>banana</code>. Em bytes, cada uma é <code>98 97 110 97 110 97</code> (b a n a n a).</p>
+<p><strong>Primeira fusão.</strong> Contando os pares nas duas cópias: “ba” aparece 2 vezes, “an” 4 vezes, “na” 4 vezes. Empate entre “an” (97, 110) e “na” (110, 97). A regra deste laboratório para desempate é a ordem do dicionário: compare o primeiro número; só se empatar, compare o segundo. O primeiro número de (97, 110) é 97, menor que 110, então “an” vira o ID <strong>256</strong>.</p>
+<pre>antes:  98 97 110 97 110 97      (b a n a n a)
+depois: 98 256 256 97            (b an an a)</pre>
+<p><strong>Segunda fusão.</strong> Contando de novo: “b + an” aparece 2 vezes, “an + an” 2 vezes, “an + a” 2 vezes. Empate triplo entre (98, 256), (256, 256) e (256, 97). Pela ordem do dicionário, olhamos o primeiro número: 98 é o menor, então ganha (98, 256). Cuidado: não some os números, senão (256, 97) ganharia por 353 contra 354. O par (98, 256) vira o ID <strong>257</strong>, que significa “ban”.</p>
+<pre>antes:  98 256 256 97            (b an an a)
+depois: 257 256 97               (ban an a)</pre>
+<p>Resultado: “banana” passou de 6 IDs para 3. O vocabulário cresceu de 256 para 258 entradas. E o texto continua sendo “banana”: só a fila de IDs encurtou.</p>
+
+<h2>Outra forma de ver: um dicionário de atalhos</h2>
+<p class="story">Pense no BPE como um caderninho de abreviações, escrito em ordem. Linha 1: “an” = 256. Linha 2: “b” + 256 = 257. Para abreviar um texto novo, você percorre o caderninho de cima para baixo, aplicando cada linha. Para ler de volta, você expande cada atalho até sobrar só bytes.</p>
+<p>O caderninho é aprendido <strong>só com o treino</strong> e depois fica fixo. Para um texto novo, não recontamos nada: aplicamos as mesmas fusões, na mesma ordem.</p>
+
+<h2>Três textos novos, com o mesmo caderninho</h2>
+<table><thead><tr><th>Texto</th><th>Bytes</th><th>Depois das fusões</th><th>Lendo de volta</th></tr></thead><tbody>
+<tr><td><code>banan</code></td><td>98 97 110 97 110</td><td>257 256</td><td>ban + an</td></tr>
+<tr><td><code>cabana</code></td><td>99 97 98 97 110 97</td><td>99 97 257 97</td><td>c + a + ban + a</td></tr>
+<tr><td><code>ação ☕</code></td><td>10 bytes</td><td>os mesmos 10 bytes</td><td>nenhuma fusão se aplica</td></tr>
+</tbody></table>
+<p>Repare no último: o treino só viu “banana”, então nenhum atalho serve para “ação ☕”. Mas nada se perde: o texto continua escrito com os bytes básicos, e volta inteiro. Dizendo de novo: as fusões <strong>encurtam</strong> o que é frequente; os bytes <strong>garantem</strong> que tudo pode ser escrito.</p>
+
+<h2>Encurtar não é prever melhor</h2>
+<p>Mais fusões deixam a fila mais curta, mas isso não quer dizer que o modelo vai prever melhor. E cuidado ao comparar multas: com tokenizadores diferentes, cada pergunta da prova é sobre um pedaço de tamanho diferente.</p>
+<p class="story">É como comparar padarias pelo preço do pacote, quando um pacote tem 6 pães e o outro tem 3. O justo é comparar o preço por pão.</p>
+<p>Com números: “banana” tem 6 bytes. O tokenizador A usa 6 tokens e soma multa 6,0, ou seja, 1,0 por token. O tokenizador B usa 3 tokens e soma multa 4,5, ou seja, 1,5 por token, e parece pior. Mas, dividindo pelos 6 bytes, A dá 1,0 e B dá 0,75: o B é melhor. Por isso, para comparar tokenizadores, dividimos a multa total pelo número de <strong>bytes</strong>, que é o mesmo para os dois. O capítulo 10 evita o problema de outro jeito: os dois modelos usam só os 256 bytes, então cada pergunta da prova já é um byte.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O BPE começa com os 256 bytes e, repetidamente, dá um ID novo ao par de vizinhos mais frequente do treino: “an” vira 256, “ban” vira 257, e “banana” passa de 6 IDs para 3. As fusões são aprendidas só no treino e aplicadas na mesma ordem a qualquer texto novo. O que é frequente fica curto; o que é raro continua em bytes; nada se perde. É como o “vc” no celular: o atalho só nasce para o que se digita toda hora, e “otorrinolaringologista” continua escrito por extenso, letra por letra.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Com as duas fusões deste capítulo, como fica <code>banan</code>?</p>
+<ol type="A"><li>[256, 257]</li><li>[98, 256]</li><li>[257, 256]</li></ol>
+<details><summary>Conferir</summary><p>C. A primeira fusão cria “an” duas vezes: b an an. A segunda junta b ao primeiro “an”: ban an.</p></details></li>
+<li><p>O símbolo <code>☕</code> nunca apareceu no treino. Ao codificar e decodificar:</p>
+<ol type="A"><li>Ele vira um ID desconhecido</li><li>Ele volta inteiro, pelos bytes</li><li>É preciso refazer as fusões</li></ol>
+<details><summary>Conferir</summary><p>B. A cobertura vem dos bytes; um texto inédito só usa mais IDs.</p></details></li>
+<li><p>Um PR escolhe as fusões olhando todos os textos, inclusive os da prova. O que você diria?</p>
+<ol type="A"><li>Peço mudança: fusões só do treino</li><li>Peço mudança: fixar a seed</li><li>Aprovo: os pesos não mudaram</li></ol>
+<details><summary>Conferir</summary><p>A. As fusões já carregariam informação da prova, como se o aluno tivesse visto a prova antes (pílula 2a).</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 6</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/6">PR #6</a>, em <code>llm_lab/tokenizer.py</code> e <code>tests/test_byte_bpe.py</code>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>Em <code>ByteBPE.train</code>, a linha <code>pair = min(counts, key=lambda p: (-counts[p], p))</code> escolhe o par mais frequente e, no empate, o que vem antes na ordem do dicionário. Leia assim: entre todos os pares, pegue o primeiro de uma fila ordenada pela contagem (o sinal de menos põe o mais frequente na frente) e, no empate, pelo próprio par. É a regra do passo a passo desta página. O laço para em <code>max_merges</code> fusões ou quando nenhum par aparece 2 vezes.</li>
+<li><code>_merge</code> é o passo 4 da receita: troca o par pelo ID novo. <code>encode</code> aplica as fusões em ordem; <code>decode</code> expande tudo em bytes e só então lê o UTF-8.</li>
+<li>O teste <code>test_byte_round_trip</code> confere as duas fusões, <code>banana → [257, 256, 97]</code>, e que “ação ☕”, um acento combinado e um trecho de código voltam iguais.</li>
+<li>O teste <code>test_neither_cross_docs_nor_fit_holdout</code> começa conferindo que os pares não atravessam textos: dez textos de uma letra só não geram nenhuma fusão. Depois, ele treina com <code>§§§§</code> de propósito, num modelo separado, para mostrar a diferença: se a prova entra no treino, ela ganha fusões que não deveria ter. Por que esse segundo modelo não serve para avaliar nada?</li>
+</ol>
+<details><summary>Resposta</summary><p>Porque ele viu a prova durante o treino: qualquer nota que ele tirasse na prova seria decoreba, não aprendizado.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=zduSFxRajkE&amp;t=896s">Karpathy · Let's build the GPT Tokenizer</a>, de 14:56 a 57:36: BPE sobre bytes UTF-8 do zero, com fusões, codificação e decodificação.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://aclanthology.org/P16-1162/">Sennrich et al. · Neural Machine Translation of Rare Words with Subword Units</a>: o artigo que trouxe o BPE para modelos de linguagem.</p></details>
+<p><a href="0006-tokenizacao-bpe.html">Anterior: 6a</a> · <a href="0007-lotes-e-janelas.html">Próximo: capítulo 7</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>
