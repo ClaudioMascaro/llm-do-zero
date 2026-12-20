@@ -1,0 +1,401 @@
+{
+  "passos": 60,
+  "seeds": [
+    41,
+    42,
+    43
+  ],
+  "torch": "2.8.0+cu128",
+  "base": {
+    "multa_treino": 3.98761248588562,
+    "multa_reservado": 3.6866559982299805,
+    "multa_prosa": 2.929309507616523,
+    "acertos_treino": 0
+  },
+  "receitas": [
+    {
+      "metodo": "completo",
+      "taxa": 0.001,
+      "posto": null,
+      "multa_so_na_resposta": true,
+      "mediana": {
+        "treinaveis": 43648,
+        "multa_treino": 0.9764264822006226,
+        "multa_reservado": 3.514474868774414,
+        "acertos_treino": 2,
+        "multa_prosa": 3.5832840536727386
+      },
+      "rodadas": [
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.9764264822006226,
+          "multa_reservado": 3.514474868774414,
+          "acertos_treino": 2,
+          "multa_prosa": 3.5832840536727386,
+          "respostas_reservado": [
+            "O pai.",
+            "Lia."
+          ]
+        },
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.9764264822006226,
+          "multa_reservado": 3.514474868774414,
+          "acertos_treino": 2,
+          "multa_prosa": 3.5832840536727386,
+          "respostas_reservado": [
+            "O pai.",
+            "Lia."
+          ]
+        },
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.9764264822006226,
+          "multa_reservado": 3.514474868774414,
+          "acertos_treino": 2,
+          "multa_prosa": 3.5832840536727386,
+          "respostas_reservado": [
+            "O pai.",
+            "Lia."
+          ]
+        }
+      ]
+    },
+    {
+      "metodo": "completo",
+      "taxa": 0.002,
+      "posto": null,
+      "multa_so_na_resposta": true,
+      "mediana": {
+        "treinaveis": 43648,
+        "multa_treino": 0.23753733932971954,
+        "multa_reservado": 4.185760498046875,
+        "acertos_treino": 6,
+        "multa_prosa": 4.257742252479605
+      },
+      "rodadas": [
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.23753733932971954,
+          "multa_reservado": 4.185760498046875,
+          "acertos_treino": 6,
+          "multa_prosa": 4.257742252479605,
+          "respostas_reservado": [
+            "a.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.23753733932971954,
+          "multa_reservado": 4.185760498046875,
+          "acertos_treino": 6,
+          "multa_prosa": 4.257742252479605,
+          "respostas_reservado": [
+            "a.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.23753733932971954,
+          "multa_reservado": 4.185760498046875,
+          "acertos_treino": 6,
+          "multa_prosa": 4.257742252479605,
+          "respostas_reservado": [
+            "a.",
+            "Em casa."
+          ]
+        }
+      ]
+    },
+    {
+      "metodo": "completo",
+      "taxa": 0.003,
+      "posto": null,
+      "multa_so_na_resposta": true,
+      "mediana": {
+        "treinaveis": 43648,
+        "multa_treino": 0.07394750416278839,
+        "multa_reservado": 4.939840316772461,
+        "acertos_treino": 6,
+        "multa_prosa": 4.85749406879451
+      },
+      "rodadas": [
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.07394750416278839,
+          "multa_reservado": 4.939840316772461,
+          "acertos_treino": 6,
+          "multa_prosa": 4.85749406879451,
+          "respostas_reservado": [
+            "a.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.07394750416278839,
+          "multa_reservado": 4.939840316772461,
+          "acertos_treino": 6,
+          "multa_prosa": 4.85749406879451,
+          "respostas_reservado": [
+            "a.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.07394750416278839,
+          "multa_reservado": 4.939840316772461,
+          "acertos_treino": 6,
+          "multa_prosa": 4.85749406879451,
+          "respostas_reservado": [
+            "a.",
+            "Em casa."
+          ]
+        }
+      ]
+    },
+    {
+      "metodo": "lora",
+      "taxa": 0.03,
+      "posto": 2,
+      "multa_so_na_resposta": true,
+      "mediana": {
+        "treinaveis": 2048,
+        "multa_treino": 1.6968475580215454,
+        "multa_reservado": 3.8392608165740967,
+        "acertos_treino": 3,
+        "multa_prosa": 3.5946625949574167
+      },
+      "rodadas": [
+        {
+          "treinaveis": 2048,
+          "multa_treino": 1.6891168355941772,
+          "multa_reservado": 3.975525379180908,
+          "acertos_treino": 4,
+          "multa_prosa": 3.5946625949574167,
+          "respostas_reservado": [
+            "o pai.",
+            ""
+          ]
+        },
+        {
+          "treinaveis": 2048,
+          "multa_treino": 1.6968475580215454,
+          "multa_reservado": 3.755387544631958,
+          "acertos_treino": 3,
+          "multa_prosa": 3.6616478485315023,
+          "respostas_reservado": [
+            "O A pe..f e a.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 2048,
+          "multa_treino": 1.7282054424285889,
+          "multa_reservado": 3.8392608165740967,
+          "acertos_treino": 2,
+          "multa_prosa": 3.5730600421931467,
+          "respostas_reservado": [
+            "O pai.",
+            "Lia ooi."
+          ]
+        }
+      ]
+    },
+    {
+      "metodo": "lora",
+      "taxa": 0.01,
+      "posto": 8,
+      "multa_so_na_resposta": true,
+      "mediana": {
+        "treinaveis": 8192,
+        "multa_treino": 1.4787580966949463,
+        "multa_reservado": 3.9292314052581787,
+        "acertos_treino": 6,
+        "multa_prosa": 3.7225850942183514
+      },
+      "rodadas": [
+        {
+          "treinaveis": 8192,
+          "multa_treino": 1.5227704048156738,
+          "multa_reservado": 3.9292314052581787,
+          "acertos_treino": 4,
+          "multa_prosa": 3.5473882454593166,
+          "respostas_reservado": [
+            "a pai.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 8192,
+          "multa_treino": 1.4787580966949463,
+          "multa_reservado": 4.022647857666016,
+          "acertos_treino": 6,
+          "multa_prosa": 3.7225850942183514,
+          "respostas_reservado": [
+            "O pai.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 8192,
+          "multa_treino": 1.4710311889648438,
+          "multa_reservado": 3.7383687496185303,
+          "acertos_treino": 6,
+          "multa_prosa": 3.7506729177877207,
+          "respostas_reservado": [
+            "O pai.",
+            "Ea casa."
+          ]
+        }
+      ]
+    },
+    {
+      "metodo": "lora",
+      "taxa": 0.03,
+      "posto": 8,
+      "multa_so_na_resposta": true,
+      "mediana": {
+        "treinaveis": 8192,
+        "multa_treino": 1.3687399625778198,
+        "multa_reservado": 3.963853597640991,
+        "acertos_treino": 6,
+        "multa_prosa": 3.6931663046077805
+      },
+      "rodadas": [
+        {
+          "treinaveis": 8192,
+          "multa_treino": 1.3756139278411865,
+          "multa_reservado": 3.963853597640991,
+          "acertos_treino": 6,
+          "multa_prosa": 3.6931663046077805,
+          "respostas_reservado": [
+            "sa io.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 8192,
+          "multa_treino": 1.3641777038574219,
+          "multa_reservado": 4.155877590179443,
+          "acertos_treino": 6,
+          "multa_prosa": 3.6816728812496677,
+          "respostas_reservado": [
+            "o pai.",
+            "Beto."
+          ]
+        },
+        {
+          "treinaveis": 8192,
+          "multa_treino": 1.3687399625778198,
+          "multa_reservado": 3.7919423580169678,
+          "acertos_treino": 6,
+          "multa_prosa": 3.698158056557584,
+          "respostas_reservado": [
+            "a pai.",
+            "Em casa."
+          ]
+        }
+      ]
+    },
+    {
+      "metodo": "lora",
+      "taxa": 0.1,
+      "posto": 8,
+      "multa_so_na_resposta": true,
+      "mediana": {
+        "treinaveis": 8192,
+        "multa_treino": 3.19266939163208,
+        "multa_reservado": 3.9085757732391357,
+        "acertos_treino": 0,
+        "multa_prosa": 3.4803452005191726
+      },
+      "rodadas": [
+        {
+          "treinaveis": 8192,
+          "multa_treino": 3.2511024475097656,
+          "multa_reservado": 3.7699642181396484,
+          "acertos_treino": 0,
+          "multa_prosa": 3.4803452005191726,
+          "respostas_reservado": [
+            "c c a c c c c c ",
+            "ca a c c c c c c"
+          ]
+        },
+        {
+          "treinaveis": 8192,
+          "multa_treino": 3.19266939163208,
+          "multa_reservado": 3.9085757732391357,
+          "acertos_treino": 0,
+          "multa_prosa": 3.401629233846859,
+          "respostas_reservado": [
+            "ca caaaaaaaaaaaa",
+            "caaaa aaaaaaaaaa"
+          ]
+        },
+        {
+          "treinaveis": 8192,
+          "multa_treino": 2.7303338050842285,
+          "multa_reservado": 4.144082546234131,
+          "acertos_treino": 0,
+          "multa_prosa": 3.754365700442775,
+          "respostas_reservado": [
+            " eeaa.",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "metodo": "completo",
+      "taxa": 0.002,
+      "posto": null,
+      "multa_so_na_resposta": false,
+      "mediana": {
+        "treinaveis": 43648,
+        "multa_treino": 0.7639001607894897,
+        "multa_reservado": 3.594186782836914,
+        "acertos_treino": 3,
+        "multa_prosa": 3.824070158458891
+      },
+      "rodadas": [
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.7639001607894897,
+          "multa_reservado": 3.594186782836914,
+          "acertos_treino": 3,
+          "multa_prosa": 3.824070158458891,
+          "respostas_reservado": [
+            "O pai.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.7639001607894897,
+          "multa_reservado": 3.594186782836914,
+          "acertos_treino": 3,
+          "multa_prosa": 3.824070158458891,
+          "respostas_reservado": [
+            "O pai.",
+            "Em casa."
+          ]
+        },
+        {
+          "treinaveis": 43648,
+          "multa_treino": 0.7639001607894897,
+          "multa_reservado": 3.594186782836914,
+          "acertos_treino": 3,
+          "multa_prosa": 3.824070158458891,
+          "respostas_reservado": [
+            "O pai.",
+            "Em casa."
+          ]
+        }
+      ]
+    }
+  ]
+}
