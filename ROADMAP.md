@@ -8,7 +8,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0002a | [Treino e prova](lessons/0002a-treino-e-prova.html) | Separar os textos antes de contar; transformar uma palavra da prova em várias perguntas. |
 | 0002b | [A multa (NLL)](lessons/0002b-a-multa.html) | Transformar chances em multas e tirar a média por resposta; ler a perplexidade. |
 | 0002c | [O zero e a ficha extra](lessons/0002c-o-zero-e-a-ficha-extra.html) | Provocar um zero, aplicar a suavização de Laplace e comparar unigrama e bigrama na mesma prova. |
-| 0003 | [Amostragem](lessons/0003-amostragem.html) | Gerar em loop com seed e comparar escolha gulosa com amostragem; medir diversidade sem confundir com qualidade. |
+| 0003a | [Gerar é prever de novo](lessons/0003-amostragem.html) | Gerar em laço com seed e comparar escolha gulosa com sorteio; medir variedade sem confundir com qualidade. |
+| 0003b | [Logit, softmax e temperatura](lessons/0003b-logit-softmax-temperatura.html) | Transformar pontuações em chances e ver a temperatura mudar a confiança sem mudar a ordem. |
 | 0004 | [Gradiente](lessons/0004-gradiente.html) | Derivar e checar por diferença finita o gradiente de um parâmetro num preditor simples. |
 | 0005 | [Bigramas neurais](lessons/0005-bigramas-neurais.html) | Treinar uma tabela de logits em PyTorch e comparar com o baseline de contagem, mantendo dados e vocabulário. |
 | 0006 | [Tokenização](lessons/0006-tokenizacao-bpe.html) | Implementar os primeiros merges de BPE em bytes e testar round-trip, inclusive para acentos; não comparar perplexidade por token entre tokenizers distintos. |

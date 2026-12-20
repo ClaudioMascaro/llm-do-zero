@@ -16,5 +16,12 @@
 <dt><strong>Desconhecido (UNK)</strong> · cap. 2c</dt><dd>Caixa reservada para tokens que o treino nunca viu.</dd>
 <dt><strong>Suavização de Laplace</strong> · cap. 2c</dt><dd>Dar uma ficha extra a cada caixa antes de calcular as chances, para que nada fique com chance zero. No código, a quantidade se chama <code>alpha</code>.</dd>
 <dt><strong>Unigrama</strong> · cap. 2c</dt><dd>Modelo que ignora o contexto e usa só a frequência geral de cada token.</dd>
+<dt><strong>Geração</strong> · cap. 3a</dt><dd>Escolher um token, colar no fim do texto e repetir; a escolha vira a próxima pista.</dd>
+<dt><strong>Guloso</strong> · cap. 3a</dt><dd>Modo de escolher que pega sempre o token de maior chance.</dd>
+<dt><strong>Amostragem (sorteio)</strong> · cap. 3a</dt><dd>Modo de escolher que tira o token na sorte, respeitando as chances.</dd>
+<dt><strong>Seed</strong> · cap. 3a</dt><dd>Ponto de partida do gerador de números aleatórios. Mesma seed, mesmos sorteios.</dd>
+<dt><strong>Logit</strong> · cap. 3b</dt><dd>Pontuação que o modelo dá a um token antes de virar chance. Pode ser qualquer número.</dd>
+<dt><strong>Softmax</strong> · cap. 3b</dt><dd>Receita que transforma logits em chances: e elevado a cada logit, dividido pela soma. Só a diferença entre logits importa.</dd>
+<dt><strong>Temperatura</strong> · cap. 3b</dt><dd>Número que divide os logits antes da softmax. Menor que 1 deixa o favorito mais forte; maior que 1 aproxima as chances.</dd>
 </dl>
-<p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../lessons/0002-validacao-e-perplexidade.html">Capítulo 2</a> · <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Fonte: Jurafsky &amp; Martin, cap. 3</a></p></main></html>
+<p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../lessons/0002-validacao-e-perplexidade.html">Capítulo 2</a> · <a href="../lessons/0003-amostragem.html">Capítulo 3</a> · <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Fonte: Jurafsky &amp; Martin, cap. 3</a></p></main></html>

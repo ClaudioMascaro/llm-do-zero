@@ -1,20 +1,68 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>0003 · Quem escolhe o próximo token?</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 0003 · 10 min</p>
-<h1>Quem escolhe o próximo token?</h1><p>Dois geradores recebem a mesma linha de probabilidades. Um sempre responde a; o outro às vezes responde b. Descubra o que mudou sem atribuir a diferença ao treino.</p>
-<h2>Geração é previsão repetida</h2><p>Na validação, o próximo contexto vinha do texto real. Na geração, a própria escolha entra no prefixo. Começando em a, P(a|a)=0,75 e P(b|a)=0,25. Se sair b, o próximo sorteio usa outra linha, P(a|b)=0,40 e P(b|b)=0,60. Neste bigrama só o último token importa; um Transformer poderá usar um prefixo maior.</p>
-<h2>Escolher o favorito não é sortear</h2><p>O modo guloso sempre escolhe a maior pontuação; ao começar em a, ele não sai dali. Amostrar significa sortear com as probabilidades da linha. A seed fixa a sequência de sorteios para repetir o experimento no mesmo ambiente. Ela não altera a tabela nem garante que seeds diferentes produzam textos diferentes.</p>
-<h2>Temperatura mexe na confiança</h2><p>Logits são pontuações antes da normalização. Primeiro dividimos os logits por uma temperatura T positiva. Depois a softmax transforma as pontuações em probabilidades. Se as probabilidades eram 3:1 e T cai de 1 para 0,5, a razão vira 9:1 e o favorito sobe de 75% para 90%. A ordem dos favoritos não muda. Neste experimento T=1 é fixo para isolar guloso versus sorteio.</p>
-<p>Leitura primária: <a href="https://arxiv.org/abs/1904.09751">Holtzman et al. · The Curious Case of Neural Text Degeneration</a>.</p>
-<h2>Experimento do tutor</h2><p>Faça a previsão: repetindo o mesmo prefixo a para 32 seeds, qual método pode produzir mais de uma continuação? A comparação mantém o modelo e os oito passos constantes. Depois confira as contagens, sem usar uma amostra favorita como se fosse uma avaliação de qualidade.</p>
-<h2>Quiz</h2><p>Responda antes de conferir. Justifique a primeira previsão em uma frase.</p><ol><li><p>Em outra tabela, a escolha gulosa após x é y e após y é z. Começando em x, o texto após dois passos será…</p><ol type="A"><li>xyz</li><li>xyy</li><li>xzz</li></ol><details><summary>Conferir depois de responder</summary><p>xyz Após o primeiro y, a segunda consulta usa y como contexto. xyy seria repetir a distribuição inicial; xzz pulou a primeira escolha.</p></details></li><li><p>Com logits fixos, T cai de 1 para 0,5. Duas opções empatavam como favoritas. O que acontece ao empate?</p><ol type="A"><li>O primeiro token passa a ter maior probabilidade.</li><li>A seed altera os logits.</li><li>As probabilidades das duas continuam iguais.</li></ol><details><summary>Conferir depois de responder</summary><p>As probabilidades das duas continuam iguais. Dividir dois valores iguais pela mesma temperatura preserva a igualdade. Uma regra de desempate pode escolher só um sem mudar as probabilidades.</p></details></li><li><p>Dois decodificadores geram 7 e 19 textos distintos nos mesmos prompts e seeds. Qual afirmação você aceitaria no PR sem medir mais nada?</p><ol type="A"><li>O primeiro modelo aprendeu menos.</li><li>O segundo acertou mais respostas.</li><li>O segundo foi mais diverso por essa contagem.</li></ol><details><summary>Conferir depois de responder</summary><p>O segundo foi mais diverso por essa contagem. A contagem só mede variedade nesse protocolo. Para afirmar qualidade é preciso outro critério, como correção de uma tarefa. Nada aqui mudou o treino.</p></details></li></ol>
-<h2>Revisão do PR</h2><p>Em decoding.py encontre a linha que consulta o último token de texto a cada passo. Em test_contexto_atualizado, descubra por que começar com a e alternar as melhores escolhas precisa produzir ababa. Se a consulta sempre usasse o prefixo inicial, que resultado reprovaria o PR?</p><p>Você não precisa escrever ou rodar código. Peça uma pista ao tutor se uma hipótese ainda não estiver clara.</p>
+<title>3a · Gerar é prever de novo</title><link rel="stylesheet" href="../assets/lesson.css">
+<main><p class="eyebrow">LLM do zero · capítulo 3 · pílula 1 de 2 · 6 min</p>
+<h1>Gerar é prever de novo</h1>
+<p>Até aqui o modelo só deu chances. Agora ele vai escrever: escolher uma letra, colar no texto e repetir.</p>
+
+<h2>O laço da geração</h2>
+<pre>1. Olhe a última letra do texto.
+2. Pegue a linha de chances dessa letra.
+3. Escolha uma letra.
+4. Cole no fim do texto e volte ao passo 1.</pre>
+<p>Na prova do capítulo 2, a letra seguinte vinha do texto real. Na geração, vem da escolha do próprio modelo: o que ele escreveu vira a próxima pista.</p>
+
+<h2>A tabela deste capítulo</h2>
+<p>Usamos uma tabela pronta, sem treino, com só duas letras:</p>
+<table><thead><tr><th>Depois de…</th><th>chance de a</th><th>chance de b</th></tr></thead><tbody>
+<tr><td>a</td><td>0,75</td><td>0,25</td></tr>
+<tr><td>b</td><td>0,40</td><td>0,60</td></tr>
+</tbody></table>
+
+<h2>Duas maneiras de escolher</h2>
+<p><strong>Guloso:</strong> sempre a letra com maior chance. Começando em <code>a</code>, o favorito é <code>a</code>; depois de <code>a</code>, de novo <code>a</code>. O texto fica <code>aaaaaaaaa</code> para sempre.</p>
+<p><strong>Sorteio (amostragem):</strong> no código, <code>modo="amostra"</code>. Consiste em tirar a letra na sorte, respeitando as chances. Depois de <code>a</code>, sai <code>a</code> em 75% das vezes e <code>b</code> em 25%. Se sair <code>b</code>, o próximo sorteio usa a linha de <code>b</code>.</p>
+
+<h2>A seed: repetir o mesmo sorteio</h2>
+<p>O sorteio do computador vem de um gerador de números aleatórios. A <strong>seed</strong> é o ponto de partida desse gerador: com a mesma seed, sai a mesma sequência de sorteios. É a mesma ideia do <code>random.seed()</code> que se usa para deixar um teste repetível; o código cria o gerador com <code>Random(seed)</code>. A seed não muda a tabela.</p>
+
+<h2>O experimento do PR</h2>
+<p>O PR gera 8 letras a partir de <code>a</code>, com 32 seeds diferentes, nos dois modos:</p>
+<table><thead><tr><th>Modo</th><th>Seed 0</th><th>Textos diferentes em 32</th></tr></thead><tbody>
+<tr><td>Guloso</td><td>aaaaaaaaa</td><td>1</td></tr>
+<tr><td>Sorteio</td><td>abbbaaaba</td><td>24</td></tr>
+</tbody></table>
+<p>Cada texto tem 9 letras: o <code>a</code> inicial mais as 8 geradas. O guloso nunca varia: a seed nem é usada. O sorteio produz 24 textos diferentes, e não 32, porque seeds diferentes às vezes sorteiam o mesmo texto por acaso.</p>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Em outra tabela, a escolha gulosa depois de x é y, e depois de y é z. Começando em x, que texto sai em dois passos?</p>
+<ol type="A"><li>xyy</li><li>xzz</li><li>xyz</li></ol>
+<details><summary>Conferir</summary><p>C. O primeiro passo cola y; o segundo olha para y e cola z.</p></details></li>
+<li><p>Na tabela deste capítulo, você sorteia 100 vezes a letra que vem depois de <code>a</code>. Mais ou menos quantas vezes sai <code>b</code>?</p>
+<ol type="A"><li>Nenhuma</li><li>Umas 25</li><li>Umas 75</li></ol>
+<details><summary>Conferir</summary><p>B. A chance de b depois de a é 0,25. O guloso nunca escolheria b, mas o sorteio escolhe de vez em quando.</p></details></li>
+<li><p>Você roda o sorteio duas vezes com a mesma seed, o mesmo início e o mesmo número de passos. O que acontece?</p>
+<ol type="A"><li>Sai um texto diferente</li><li>A tabela muda</li><li>Sai o mesmo texto</li></ol>
+<details><summary>Conferir</summary><p>C. Mesma seed, mesmo início e mesmo número de passos: mesmos sorteios, mesmo texto.</p></details></li>
+</ol>
+
+<details><summary>Olhar de revisor (opcional)</summary>
+<p>24 textos diferentes contra 1 mede variedade, não qualidade. Um PR que dissesse “o sorteio gera textos melhores” só com esse número deveria ouvir um pedido de mudança: para falar de qualidade, é preciso outro critério, como acertar uma tarefa.</p>
+</details>
+
+<h2>Revise o PR do capítulo 3</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/3">PR #3</a>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>Em <code>exercises/0003/decoding.py</code>, na função <code>gerar</code>, ache a linha <code>linha = logits[texto[-1]]</code>: é o passo 1 do laço, olhar a última letra.</li>
+<li>No teste <code>test_contexto_atualizado</code>, a tabela manda trocar de letra a cada passo, e o resultado esperado é <code>ababa</code>. Se o código olhasse sempre a primeira letra em vez da última, que texto sairia?</li>
+</ol>
+<details><summary>Resposta</summary><p><code>abbbb</code>: olhando sempre o <code>a</code> inicial, o código cola <code>b</code> em todo passo, e o teste reprovaria.</p></details>
+
 <h2>Para assistir</h2>
 <ul>
-<li><a href="https://www.youtube.com/watch?v=wjZofJX0v4M">3Blue1Brown · Transformers, the tech behind LLMs (Deep Learning, cap. 5)</a>: do início (“prever, sortear, repetir”) e, a partir de 22:22, a softmax com temperatura.</li>
+<li><a href="https://www.youtube.com/watch?v=wjZofJX0v4M">3Blue1Brown · Transformers, the tech behind LLMs (Deep Learning, cap. 5)</a>, do início: prever, sortear, repetir.</li>
 <li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=1442s">Karpathy · building makemore</a>, a partir de 24:02: sortear o próximo caractere a partir da tabela de bigramas.</li>
 </ul>
-<p>O código deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/3">PR #3</a>.</p>
-<p><a href="0002c-o-zero-e-a-ficha-extra.html">Capítulo anterior</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+<p><a href="0002c-o-zero-e-a-ficha-extra.html">Anterior: 2c</a> · <a href="0003b-logit-softmax-temperatura.html">Próximo: 3b · Logit, softmax e temperatura</a> · <a href="../reference/glossario.html">Glossário</a></p>
 </main></html>
