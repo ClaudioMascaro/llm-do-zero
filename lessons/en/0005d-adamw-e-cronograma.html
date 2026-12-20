@@ -45,7 +45,7 @@
 <tr><td>AdamW without weight decay, peak 0.1, 10-step warmup and cosine</td><td>0.00000042</td></tr>
 </tbody></table>
 <p>With a fixed rate, AdamW gets close to the bottom and keeps bouncing around it: each step can still move up to about 0.1 in each direction. With the schedule, the final steps are tiny, and the penalty drops by another factor of about a thousand. Saying it again: the optimizer picks the gear for each direction; the schedule picks when to speed up and when to brake.</p>
-<p>A caution: this is a two-weight valley, chosen to fit on paper. The “AdamW with warmup and cosine” recipe is the standard for language models, but which recipe wins depends on the problem and the tuning. Comparing optimizers fairly is hard, and it’s the subject of a later chapter.</p>
+<p>A caution: this is a two-weight valley, chosen to fit on paper. The “AdamW with warmup and cosine” recipe is the standard for language models, but which recipe wins depends on the problem and the tuning. Comparing optimizers fairly is hard, and it’s the subject of lesson 10d.</p>
 
 <div class="recap"><strong>To sum up again.</strong> For each direction, Adam keeps the average of the gradient (m) and the average of the squared gradient (v), and moves rate × m / √v: directions with big gradients take smaller steps, and directions with small gradients, bigger ones. The W shrinks the weights a little at every step, separately from the gradient. The schedule warms up at the start and decays along a cosine to zero. In the valley, AdamW with the schedule reached a penalty a thousand times lower than with a fixed rate.</div>
 

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10c · Muon: the same step in every direction</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0010c-muon.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 10 · part 3 of 4 · 12 min</p>
+<h1>Muon: the same step in every direction</h1>
+
+<p class="story">Picture a mixing board with several volume knobs. After a rehearsal, the sound engineer jots down what to change: “guitar much louder, bass a touch louder.” If they follow the note to the letter, the guitar blows out and the bass is still buried. An experienced engineer does it differently: they keep the direction of each request (guitar up, bass up), but turn every knob by the same amount. Muon does this with the gradient of a matrix.</p>
+
+<h2>The idea in one sentence</h2>
+<p><strong>Muon</strong> takes the gradient of one of the model’s matrices, keeps the <strong>directions</strong> it pushes in and evens out the <strong>strength</strong> of all of them, so no dominant direction drowns out the others.</p>
+
+<h2>From Adam to Muon</h2>
+<p>In lesson 5d, Adam evened out the step of each <strong>number</strong>: the wall and the floor of the valley moved at the same pace. That works when the hard directions are the numbers themselves. But in a matrix, the direction that matters can be a <strong>combination</strong> of numbers, like “raise this weight and lower that one together.” Adam looks at one number at a time and doesn’t see combinations. Muon looks at the whole matrix.</p>
+<p>A word of caution: in 5d, each direction was a single number; here, a direction can mix several numbers.</p>
+
+<h2>A matrix’s directions and volumes</h2>
+<p>Any matrix can be read as a set of directions, each with its own volume. The volumes are called <dfn>singular values</dfn>. The full calculation that finds the directions and volumes has a name, singular value decomposition (SVD), but here the idea is enough.</p>
+<p>With numbers: the gradient G = [[3, 0], [0, 0.1]] pushes the first direction with strength 3 and the second with strength 0.1, thirty times less. Muon replaces both volumes with 1: G becomes [[1, 0], [0, 1]]. The directions are the same; the strength is now equal.</p>
+<p>Another one: G = [[2, 2], [1, −1]]. The two rows point in perpendicular directions, with sizes 2.83 and 1.41. Muon gives both size 1: [[0.71, 0.71], [0.71, −0.71]]. Notice that here the directions mix the two numbers in each row.</p>
+<p>Now a case where Adam and Muon disagree: G = [[3, 1], [1, 3]]. It pushes the direction (1, 1) with strength 4, because G × (1, 1) = (4, 4), and the direction (1, −1) with strength 2, because G × (1, −1) = (2, −2). Muon evens the two out and returns [[1, 0], [0, 1]]. Adam, on its first step, gives ±1 to each number (lesson 5d): [[1, 1], [1, 1]]. That matrix pushes only the direction (1, 1) and zeroes out the direction (1, −1). Adam missed the weak direction; Muon caught it.</p>
+<p>Saying it again: Muon keeps where the gradient points and forgets how hard it pushes in each direction. A matrix whose volumes are all 1 is called <dfn>orthogonal</dfn>, which is why the operation is called orthogonalizing.</p>
+
+<h2>Getting to 1 without the full calculation</h2>
+<p>Finding the directions and volumes exactly is expensive. Muon uses a trick: repeating a short formula, made only of multiplications, that pushes each volume close to 1. You can see the trick on a single number, which is a 1 × 1 matrix:</p>
+<pre>new x = 1.5 × x − 0.5 × x³</pre>
+<p>Starting from 0.5: 0.6875, then 0.869, 0.975, 0.999 and 1. Every volume between 0 and 1 rises to 1. But starting from 2, the formula goes to −1, the wrong side. That’s why Muon first divides the gradient by its total size, so all volumes are below 1, and only then repeats the formula. The total size is the square root of the sum of the squares of all the numbers: for [[3, 0], [0, 0.1]], √(9 + 0.01) ≈ 3.0017, and the volumes become about 0.999 and 0.033, both below 1. This repetition is called the <dfn>Newton–Schulz iteration</dfn>.</p>
+<p>The real Muon uses a fifth-degree formula with tuned numbers, repeated 5 times. It’s faster, but it doesn’t land exactly on 1: on a single number, it takes 1 to 0.70, then 1.11, 0.72, 1.09 and 0.70, swinging around 1 instead of settling on it. That’s why, in the code, the example [[3, 0], [0, 0.1]] ends up as about [[0.70, 0], [0, 1.13]]. In the PR’s test, volumes where the biggest was more than a thousand times the smallest end up between about 0.2 and 1.2. The volumes don’t come out equal, but they come out similar, and that’s what mattered: no direction drowns out the others.</p>
+
+<h2>Muon’s step</h2>
+<p>Putting the pieces together, for each matrix and at each step:</p>
+<pre>1. Update the velocity with the gradient (the momentum from lesson 5c).
+2. Orthogonalize: replace all the volumes with something close to 1.
+3. Move: new weight = weight − rate × result.</pre>
+<p>One consequence: the step size doesn’t depend on the gradient’s size. A gradient a thousand times bigger, with the same directions, gives the same step. One of the PR’s tests, reviewed in lesson 10d, checks that.</p>
+
+<h2>Only for the matrices inside the blocks</h2>
+<p>In the mini-GPT, Muon handles the 8 matrices inside the blocks: in each of the 2 blocks, the query-key-value matrix, the output projection and the MLP’s two matrices. That’s 24,576 numbers. The rest, 19,072 numbers, stays with AdamW:</p>
+<ul>
+<li><strong>Embeddings and the final head:</strong> the original Muon recipe leaves these tables with AdamW because it works better in practice. One intuition: each row is a separate token, and evening out the volumes would make one token’s step depend on the other tokens that showed up in the same batch.</li>
+<li><strong>Normalizations and biases:</strong> they are vectors, not matrices. There are no directions to even out.</li>
+</ul>
+
+<div class="recap"><strong>To sum up again.</strong> A matrix’s gradient pushes in a few directions, each with its own volume (singular value), and sometimes one direction dominates. Muon keeps the directions and replaces all the volumes with something close to 1, by repeating a short formula after dividing by the total size. With momentum, that becomes the step for each matrix inside the blocks; embeddings, the head, normalizations and biases stay with AdamW. The step size doesn’t depend on the gradient’s size.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>The gradient is [[5, 0], [0, 0.5]]. After orthogonalizing, what is it?</p>
+<ol type="A"><li>[[1, 0], [0, 1]]</li><li>[[1, 0], [0, 0.1]]</li><li>[[5, 0], [0, 5]]</li></ol>
+<details><summary>Check</summary><p>A. The directions stay the same, and both volumes become 1.</p></details></li>
+<li><p>Why does Muon divide the gradient by its total size before repeating the formula?</p>
+<ol type="A"><li>To make the step bigger</li><li>So the volumes start below 1</li><li>So the directions change</li></ol>
+<details><summary>Check</summary><p>B. Starting from a volume above 1, like 2, the formula goes the wrong way.</p></details></li>
+<li><p>Why does the embedding table stay with AdamW?</p>
+<ol type="A"><li>Because it’s too small</li><li>Because Muon only takes square ones</li><li>Because each row is a separate token</li></ol>
+<details><summary>Check</summary><p>C. It works better that way in practice. Evening out volumes would make one token’s step depend on the other tokens in the batch.</p></details></li>
+</ol>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://ocw.mit.edu/courses/6-7960-deep-learning-fall-2024/resources/mit6_7960f24_lec07_mp4/">MIT 6.7960 (2024) · Lecture 7: Scaling Rules for Optimization</a>, with Jeremy Bernstein: steepest descent measured a different way, the idea that becomes Muon.</li>
+<li>Going deeper: <a href="https://ocw.mit.edu/courses/6-7960-deep-learning-fall-2024/resources/mit6_7960f24_lec23_mp4/">MIT 6.7960 (2024) · Lecture 23: Metrized Deep Learning</a>, the theory behind Muon (the lecture doesn’t use the name Muon).</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://github.com/KellerJordan/Muon">Keller Jordan · Muon</a>: the repository that introduced Muon, with the fifth-degree formula and links to the original write-up.</p></details>
+<p><a href="0010b-o-que-o-placar-nao-diz.html">Previous: 10b</a> · <a href="0010d-comparacao-justa.html">Next: 10d · A fair comparison of optimizers</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

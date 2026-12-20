@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10c · Muon: o mesmo passo em todas as direções</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0010c-muon.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 10 · pílula 3 de 4 · 12 min</p>
+<h1>Muon: o mesmo passo em todas as direções</h1>
+
+<p class="story">Imagine uma mesa de som com vários botões de volume. Depois de um ensaio, o técnico anota o que mudar: “guitarra muito mais alto, baixo um tiquinho mais alto”. Se ele seguir a anotação ao pé da letra, a guitarra estoura e o baixo continua sumido. Um técnico experiente faz diferente: mantém o rumo de cada pedido (subir a guitarra, subir o baixo), mas gira todos os botões a mesma quantidade. O Muon faz isso com o gradiente de uma matriz.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O <strong>Muon</strong> pega o gradiente de uma matriz do modelo, mantém as <strong>direções</strong> em que ele empurra e iguala a <strong>força</strong> de todas elas, para que nenhuma direção dominante engula as outras.</p>
+
+<h2>Do Adam ao Muon</h2>
+<p>Na pílula 5d, o Adam igualava o passo de cada <strong>número</strong>: a parede e o chão do vale andavam no mesmo ritmo. Isso funciona quando as direções difíceis são os próprios números. Mas, numa matriz, a direção que importa pode ser uma <strong>combinação</strong> de números, como “subir este peso e descer aquele junto”. O Adam olha um número de cada vez e não enxerga combinações. O Muon olha a matriz inteira.</p>
+<p>Atenção a uma palavra: na 5d, cada direção era um número; aqui, uma direção pode misturar vários números.</p>
+
+<h2>Direções e volumes de uma matriz</h2>
+<p>Toda matriz pode ser lida como um conjunto de direções, cada uma com seu volume. Os volumes se chamam <dfn>valores singulares</dfn>. A conta completa que encontra direções e volumes tem nome, decomposição em valores singulares (SVD), mas aqui basta a ideia.</p>
+<p>Com números: o gradiente G = [[3, 0], [0, 0,1]] empurra a primeira direção com força 3 e a segunda com força 0,1, trinta vezes menos. O Muon troca os dois volumes por 1: G vira [[1, 0], [0, 1]]. As direções são as mesmas; a força agora é igual.</p>
+<p>Outro: G = [[2, 2], [1, −1]]. As duas linhas apontam para lados perpendiculares, com tamanhos 2,83 e 1,41. O Muon deixa as duas com tamanho 1: [[0,71; 0,71], [0,71; −0,71]]. Repare que aqui as direções misturam os dois números de cada linha.</p>
+<p>Agora um caso em que o Adam e o Muon discordam: G = [[3, 1], [1, 3]]. Ele empurra a direção (1, 1) com força 4, porque G × (1, 1) = (4, 4), e a direção (1, −1) com força 2, porque G × (1, −1) = (2, −2). O Muon iguala as duas e devolve [[1, 0], [0, 1]]. Já o Adam, no primeiro passo, dá ±1 para cada número (pílula 5d): [[1, 1], [1, 1]]. Essa matriz empurra só a direção (1, 1) e zera a direção (1, −1). O Adam não enxergou a direção fraca; o Muon enxergou.</p>
+<p>Dizendo de novo: o Muon mantém para onde o gradiente aponta e esquece quão forte ele empurra em cada direção. Uma matriz com todos os volumes iguais a 1 se chama <dfn>ortogonal</dfn>, e por isso a operação se chama ortogonalizar.</p>
+
+<h2>Como chegar em 1 sem a conta completa</h2>
+<p>Achar direções e volumes exatamente é caro. O Muon usa um truque: repetir uma fórmula curta, só com multiplicações, que empurra cada volume para perto de 1. Dá para ver o truque num número só, que é uma matriz 1 × 1:</p>
+<pre>x novo = 1,5 × x − 0,5 × x³</pre>
+<p>Partindo de 0,5: 0,6875, depois 0,869, 0,975, 0,999 e 1. Cada volume entre 0 e 1 sobe para 1. Mas, partindo de 2, a fórmula vai para −1, o lado errado. Por isso o Muon primeiro divide o gradiente pelo tamanho total dele, para todos os volumes ficarem abaixo de 1, e só então repete a fórmula. O tamanho total é a raiz da soma dos quadrados de todos os números: para [[3, 0], [0, 0,1]], √(9 + 0,01) ≈ 3,0017, e os volumes viram cerca de 0,999 e 0,033, os dois abaixo de 1. Essa repetição se chama <dfn>iteração de Newton–Schulz</dfn>.</p>
+<p>O Muon de verdade usa uma fórmula de quinto grau, com números ajustados, repetida 5 vezes. Ela é mais rápida, mas não chega exatamente em 1: num número só, ela leva 1 para 0,70, depois 1,11, 0,72, 1,09 e 0,70, balançando em volta de 1 em vez de parar nele. Por isso, no código, o exemplo [[3, 0], [0, 0,1]] termina como cerca de [[0,70; 0], [0; 1,13]]. No teste do PR, volumes em que o maior era mais de mil vezes o menor terminam entre cerca de 0,2 e 1,2. Os volumes não ficam iguais, mas ficam parecidos, e era isso que importava: nenhuma direção engole as outras.</p>
+
+<h2>O passo do Muon</h2>
+<p>Juntando as peças, para cada matriz e a cada passo:</p>
+<pre>1. Atualize a velocidade com o gradiente (o momento da pílula 5c).
+2. Ortogonalize: troque todos os volumes por perto de 1.
+3. Ande: peso novo = peso − taxa × resultado.</pre>
+<p>Uma consequência: o tamanho do passo não depende do tamanho do gradiente. Um gradiente mil vezes maior, com as mesmas direções, dá o mesmo passo. Um dos testes do PR, revisado na pílula 10d, confere isso.</p>
+
+<h2>Só nas matrizes dos blocos</h2>
+<p>No mini-GPT, o Muon cuida das 8 matrizes de dentro dos blocos: em cada um dos 2 blocos, a de consulta, chave e valor, a projeção e as duas da MLP. São 24.576 números. O resto, 19.072 números, continua com o AdamW:</p>
+<ul>
+<li><strong>Embeddings e a cabeça final:</strong> a receita original do Muon deixa essas tabelas com o AdamW porque funciona melhor na prática. Uma intuição: cada linha é um token separado, e igualar volumes faria o passo de um token depender dos outros tokens que apareceram no mesmo lote.</li>
+<li><strong>Normalizações e vieses:</strong> são vetores, não matrizes. Não há direções para igualar.</li>
+</ul>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O gradiente de uma matriz empurra em algumas direções, cada uma com seu volume (valor singular), e às vezes uma direção domina. O Muon mantém as direções e troca todos os volumes por perto de 1, repetindo uma fórmula curta depois de dividir pelo tamanho total. Com momento, isso vira o passo de cada matriz de dentro dos blocos; embeddings, cabeça, normalizações e vieses continuam com o AdamW. O tamanho do passo não depende do tamanho do gradiente.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>O gradiente é [[5, 0], [0, 0,5]]. Depois de ortogonalizar, como fica?</p>
+<ol type="A"><li>[[1, 0], [0, 1]]</li><li>[[1, 0], [0, 0,1]]</li><li>[[5, 0], [0, 5]]</li></ol>
+<details><summary>Conferir</summary><p>A. As direções continuam as mesmas, e os dois volumes viram 1.</p></details></li>
+<li><p>Por que o Muon divide o gradiente pelo tamanho total antes de repetir a fórmula?</p>
+<ol type="A"><li>Para o passo ficar maior</li><li>Para os volumes começarem abaixo de 1</li><li>Para as direções mudarem</li></ol>
+<details><summary>Conferir</summary><p>B. Partindo de um volume acima de 1, como 2, a fórmula vai para o lado errado.</p></details></li>
+<li><p>Por que a tabela de embeddings fica com o AdamW?</p>
+<ol type="A"><li>Porque ela é pequena demais</li><li>Porque o Muon só aceita quadradas</li><li>Porque cada linha é um token separado</li></ol>
+<details><summary>Conferir</summary><p>C. Na prática funciona melhor assim. Igualar volumes faria o passo de um token depender dos outros tokens do lote.</p></details></li>
+</ol>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://ocw.mit.edu/courses/6-7960-deep-learning-fall-2024/resources/mit6_7960f24_lec07_mp4/">MIT 6.7960 (2024) · Lecture 7: Scaling Rules for Optimization</a>, com Jeremy Bernstein: o passo mais íngreme medido de outro jeito, a ideia que vira o Muon.</li>
+<li>Aprofundamento: <a href="https://ocw.mit.edu/courses/6-7960-deep-learning-fall-2024/resources/mit6_7960f24_lec23_mp4/">MIT 6.7960 (2024) · Lecture 23: Metrized Deep Learning</a>, a teoria por trás do Muon (a aula não usa o nome Muon).</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://github.com/KellerJordan/Muon">Keller Jordan · Muon</a>: o repositório que apresentou o Muon, com a fórmula de quinto grau e links para o texto original.</p></details>
+<p><a href="0010b-o-que-o-placar-nao-diz.html">Anterior: 10b</a> · <a href="0010d-comparacao-justa.html">Próximo: 10d · Uma comparação justa de otimizadores</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>
