@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3b · Logits, softmax and temperature</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0003b-logit-softmax-temperatura.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 3 · part 2 of 2 · 10 min</p>
+<h1>Logits, softmax and temperature</h1>
+
+<p class="story">Imagine a talent show with two singers and a panel of judges. Each judge gives a score, and the scores can be anything: 7, 9.5, even −2 if the performance was a disaster. At the end, the host has to announce “who is more likely to win,” as a percentage. They need a recipe to turn raw scores into percentages that add up to 100%. Language models face exactly this problem.</p>
+
+<h2>The idea in one sentence</h2>
+<p>The model gives each token a <strong>score</strong> (a logit); the <strong>softmax</strong> turns the scores into probabilities that add up to 1; the <strong>temperature</strong> makes those probabilities more or less decisive.</p>
+
+<h2>Logit: just a score</h2>
+<p>A <dfn>logit</dfn> is the score the model gives each possible token. It can be any number: negative, zero, large. The bigger it is, the more the model likes that token. To repeat, because it matters: a logit on its own is <strong>not</strong> a probability. It is like a judge’s score: it only becomes a percentage after the recipe.</p>
+<p>I told a small lie in lesson 3a: the 0.75/0.25 table was not stored as probabilities. The code stores <strong>scores</strong>, and the probabilities come out of them on the fly. From here on, every model works this way.</p>
+
+<h2>Softmax: the probability recipe</h2>
+<p>The <dfn>softmax</dfn> turns a list of logits into probabilities that add up to 1, in two steps:</p>
+<pre>1. Replace each logit x with e^x (always positive).
+2. Divide each result by the sum of all of them.</pre>
+<p>Why not just divide each score by the sum, as in chapter 1? Try it with scores 2 and 0: you get 2/2 = 100% and 0/2 = 0%, so the underdog gets no chance at all. Now try −1 and 1: the sum is 0, and dividing by zero breaks the math. e^ fixes both problems: everything becomes positive and nobody drops to zero.</p>
+<p><em>e</em> is a fixed number, like π: it is about <strong>2.72</strong>. Raising e to any number always gives something positive: e⁻¹ ≈ 0.37 · e⁰ = 1 · e¹ ≈ 2.72 · e² ≈ 7.4. A negative score becomes a small number, a zero score becomes 1, and a large score becomes a large number. <em>ln</em> goes the other way: ln 7.4 ≈ 2.</p>
+<p>Step 1 gets rid of negatives: e^x is always above zero, and it grows as x grows. Step 2 is the same division as in chapter 1: each part divided by the total.</p>
+
+<h2>An example with round numbers</h2>
+<p>Two singers, logits 2 and 0. Since e² ≈ 7.4 and e⁰ = 1:</p>
+<pre>logits:      2       0
+e^logit:     7.4     1        sum 8.4
+probability: 88%     12%</pre>
+<p>Now the example from the chapter 3 PR. After <code>a</code>, the logits are ln 3 for <code>a</code> and 0 for <code>b</code>. Reminder: ln 3 (about 1.10) is the number whose e^ is 3. ln and e^ undo each other, so e^(ln 3) = 3, and e^0 = 1.</p>
+<pre>logits:        ln 3      0
+e^logit:       3         1        sum 4
+probability:   3/4       1/4</pre>
+<p>That is how the table in lesson 3a got 0.75 and 0.25. The <code>b</code> row uses logits ln 4 and ln 6: e^ gives 4 and 6, the sum is 10, and the probabilities are 0.40 and 0.60.</p>
+
+<h2>What matters is the distance between scores</h2>
+<p class="story">If every judge decided to add 5 points to every singer’s score, the singer most likely to win wouldn’t change. What decides is the difference between the singers.</p>
+<p>It is the same with the softmax. Adding the same number to all the logits doesn’t change the probabilities: each e^x gets multiplied by the same factor, and dividing by the sum cancels it. Logits [1, 2] and [5, 6] give the same probabilities, because in both cases the difference is 1. Saying it again: what counts is the distance between the logits, not their size.</p>
+
+<h2>Temperature: the boldness knob</h2>
+<p class="story">Imagine a knob on the host’s panel. Turned one way, it exaggerates the differences: the favorite becomes almost certain. Turned the other way, it brings everyone closer: even the underdog gets a decent chance.</p>
+<p>That knob is the <dfn>temperature</dfn> T: before the softmax, we divide all the logits by T. With the PR’s logits (ln 3 and 0):</p>
+<table><thead><tr><th>T</th><th>probability of a</th><th>probability of b</th><th>effect</th></tr></thead><tbody>
+<tr><td>2</td><td>63%</td><td>37%</td><td>bolder: probabilities closer together</td></tr>
+<tr><td>1</td><td>75%</td><td>25%</td><td>the model’s own probabilities</td></tr>
+<tr><td>0.5</td><td>90%</td><td>10%</td><td>more conservative: the favorite gets stronger</td></tr>
+</tbody></table>
+<p>The math: with T = 0.5, ln 3 becomes 2 × ln 3, and e^(2 × ln 3) = 3 × 3 = 9; the probability of <code>a</code> becomes 9/(9+1) = 90%. With T = 2, ln 3 is halved, and e^(ln 3 / 2) = √3 ≈ 1.73; the probability becomes 1.73/2.73 ≈ 63%.</p>
+<p>Back to the singers with scores 2 and 0, which gave 88%. With T = 0.5, the scores become 4 and 0, and the favorite goes up to 98%. With T = 2, they become 1 and 0, and it drops to 73%. Same knob.</p>
+<p>The order never changes: the favorite stays the favorite. With T very close to zero, the sampling from lesson 3a turns into greedy decoding; with a very large T, it becomes a draw among almost equal options. Put another way: low temperature, a cautious and repetitive model; high temperature, a creative and sometimes nonsensical one.</p>
+
+<div class="recap"><strong>To sum up again.</strong> A logit is the raw score the model gives each token. The softmax turns scores into probabilities: e^ of each score, divided by the sum. Only the distance between scores matters: adding the same number to all of them changes nothing. The temperature divides the scores before the softmax: below 1 the favorite gets stronger, above 1 the probabilities get closer, and the order never changes.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Logits [2, 2]. What are the probabilities?</p>
+<ol type="A"><li>50% and 50%</li><li>100% and 0%</li><li>It depends on the seed</li></ol>
+<details><summary>Check</summary><p>A. Equal logits give equal probabilities.</p></details></li>
+<li><p>Logits [1, 2] become [5, 6]. What happens to the probabilities?</p>
+<ol type="A"><li>The second becomes much more likely</li><li>Nothing</li><li>Both become more likely</li></ol>
+<details><summary>Check</summary><p>B. The difference is still 1, and the difference is what counts.</p></details></li>
+<li><p>T goes up from 1 to 2. What happens to the probability of the favorite <code>a</code>?</p>
+<ol type="A"><li>It rises, from 75% to 90%</li><li>It stays the same, at 75%</li><li>It drops, from 75% to 63%</li></ol>
+<details><summary>Check</summary><p>C. A higher temperature brings the probabilities closer: the favorite loses strength, but stays the favorite.</p></details></li>
+</ol>
+
+<h2>Review the chapter 3 PR</h2>
+<p>In <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/3">PR #3</a>, the <code>probabilidades</code> (“probabilities”) function in <code>exercises/0003/decoding.py</code> is the softmax with temperature. The test <code>test_esfriar_sem_trocar_ordem</code> (“cool down without changing the order”) checks this page’s 75% and 90%. The line <code>maior = max(logits)</code> (“largest”) finds the largest logit, and the next line subtracts it from each logit before the exponential. By the distance rule, this doesn’t change the probabilities, and it avoids numbers that are too big: the test checks logits (10000, 10000), and e^10000 would overflow without that subtraction. Do it by hand: (10000, 10000) minus 10000 gives (0, 0); since e⁰ = 1 for both, the probabilities are 1/2 and 1/2. The test <code>test_temperatura_invalida</code> (“invalid temperature”) checks that T = 0 raises an error (<code>ValueError</code>), because dividing by zero makes no sense.</p>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=wjZofJX0v4M&amp;t=1342s">3Blue1Brown · Transformers, the tech behind LLMs (Deep Learning, ch. 5)</a>, from 22:22: softmax with temperature.</li>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=4726s">Karpathy · building makemore</a>, from 1:18:46: the softmax in code.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/1904.09751">Holtzman et al. · The Curious Case of Neural Text Degeneration</a>: why greedy decoding repeats itself and how to sample better.</p></details>
+<p><a href="0003-amostragem.html">Previous: 3a</a> · <a href="0004-gradiente.html">Next: 4a · A knob and a slope</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

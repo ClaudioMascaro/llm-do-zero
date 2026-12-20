@@ -1,16 +1,21 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3a · Gerar é prever de novo</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 3 · pílula 1 de 2 · 6 min</p>
+<a class="lang" href="en/0003-amostragem.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 3 · pílula 1 de 2 · 9 min</p>
 <h1>Gerar é prever de novo</h1>
-<p>Até aqui o modelo só deu chances. Agora ele vai escrever: escolher uma letra, colar no texto e repetir.</p>
+
+<p class="story">Já brincou de história em roda? Alguém começa: “Era uma vez…”. O próximo acrescenta uma palavra, o seguinte mais uma, e a história vai crescendo sem ninguém ter planejado o fim. Cada pessoa só precisa responder: “o que vem agora?”. Um modelo de linguagem escreve exatamente assim, só que ele joga sozinho: acrescenta um token, olha o que ficou, acrescenta outro.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Gerar texto é <strong>prever o próximo token, colar no fim e repetir</strong>; o que o modelo escreveu vira a pista da próxima previsão.</p>
 
 <h2>O laço da geração</h2>
 <pre>1. Olhe a última letra do texto.
 2. Pegue a linha de chances dessa letra.
 3. Escolha uma letra.
 4. Cole no fim do texto e volte ao passo 1.</pre>
-<p>Na prova do capítulo 2, a letra seguinte vinha do texto real. Na geração, vem da escolha do próprio modelo: o que ele escreveu vira a próxima pista.</p>
+<p>Compare com a prova do capítulo 2a. Lá, depois de cada pergunta, revelávamos a letra <strong>real</strong> e ela virava a próxima pista. Aqui não há letra real: a próxima pista é a letra que o <strong>próprio modelo</strong> escolheu. Dizendo de novo: na prova, o texto vem de fora; na geração, o texto vem do modelo.</p>
 
 <h2>A tabela deste capítulo</h2>
 <p>Usamos uma tabela pronta, sem treino, com só duas letras:</p>
@@ -18,13 +23,31 @@
 <tr><td>a</td><td>0,75</td><td>0,25</td></tr>
 <tr><td>b</td><td>0,40</td><td>0,60</td></tr>
 </tbody></table>
+<p>Em palavras: depois de <code>a</code>, o modelo prefere repetir <code>a</code> (3 em 4 vezes). Depois de <code>b</code>, prefere repetir <code>b</code> (3 em 5 vezes).</p>
 
-<h2>Duas maneiras de escolher</h2>
-<p><strong>Guloso:</strong> sempre a letra com maior chance. Começando em <code>a</code>, o favorito é <code>a</code>; depois de <code>a</code>, de novo <code>a</code>. O texto fica <code>aaaaaaaaa</code> para sempre.</p>
-<p><strong>Sorteio (amostragem):</strong> no código, <code>modo="amostra"</code>. Consiste em tirar a letra na sorte, respeitando as chances. Depois de <code>a</code>, sai <code>a</code> em 75% das vezes e <code>b</code> em 25%. Se sair <code>b</code>, o próximo sorteio usa a linha de <code>b</code>.</p>
+<h2>Primeira forma de escolher: o guloso</h2>
+<p class="story">Imagine um jogador de história em roda que sempre diz a palavra mais óbvia. “Era uma vez uma… princesa.” “A princesa morava num… castelo.” Previsível, sempre. Às vezes ele entra num ciclo e não sai mais.</p>
+<p>O modo <dfn>guloso</dfn> faz isso: escolhe sempre a letra com maior chance. Começando em <code>a</code>, a maior chance é de <code>a</code> (0,75). Cola <code>a</code>. A última letra continua sendo <code>a</code>, então escolhe <code>a</code> de novo. E de novo. O texto fica <code>aaaaaaaaa</code> para sempre. O guloso nunca vai dar uma chance para o <code>b</code>, mesmo que <code>b</code> tenha 25%.</p>
+
+<h2>Segunda forma de escolher: o sorteio</h2>
+<p class="story">Agora imagine outro jogador, que tem um saquinho de bolinhas para cada palavra anterior. Depois de <code>a</code>, o saquinho tem 3 bolinhas <code>a</code> e 1 bolinha <code>b</code>. Ele tira uma sem olhar. Na maioria das vezes sai <code>a</code>, mas de vez em quando sai <code>b</code>, e a história muda de rumo.</p>
+<p>O modo <dfn>sorteio</dfn>, ou <dfn>amostragem</dfn> (no código, <code>modo="amostra"</code>), faz isso: tira a letra na sorte, respeitando as chances. Depois de <code>a</code>, sai <code>a</code> em 75% das vezes e <code>b</code> em 25%. Se sair <code>b</code>, a próxima pista é <code>b</code>, e o próximo sorteio usa a linha de <code>b</code>: 40% <code>a</code>, 60% <code>b</code>.</p>
+<p>O computador não tem saquinho. Ele sorteia um número entre 0 e 1. Depois de <code>a</code>: se saiu menos de 0,75, escolhe <code>a</code>; se saiu 0,75 ou mais, escolhe <code>b</code>. Saiu 0,31? Escolhe <code>a</code>. Saiu 0,92? Escolhe <code>b</code>. A faixa de cada letra tem o tamanho da chance dela.</p>
+<p>Repetindo a diferença: o guloso pega sempre o favorito; o sorteio respeita as chances, então o favorito sai mais, mas não sempre.</p>
+
+<h2>Um passeio passo a passo</h2>
+<p>Uma possível geração por sorteio, começando em <code>a</code>:</p>
+<table><thead><tr><th>Passo</th><th>Última letra</th><th>Chances</th><th>Sorteio deu</th><th>Texto</th></tr></thead><tbody>
+<tr><td>1</td><td>a</td><td>a 75% · b 25%</td><td>b</td><td>ab</td></tr>
+<tr><td>2</td><td>b</td><td>a 40% · b 60%</td><td>b</td><td>abb</td></tr>
+<tr><td>3</td><td>b</td><td>a 40% · b 60%</td><td>b</td><td>abbb</td></tr>
+<tr><td>4</td><td>b</td><td>a 40% · b 60%</td><td>a</td><td>abbba</td></tr>
+</tbody></table>
+<p>Repare como cada linha consulta a letra que o passo anterior acabou de escolher. Esse é o laço inteiro.</p>
 
 <h2>A seed: repetir o mesmo sorteio</h2>
-<p>O sorteio do computador vem de um gerador de números aleatórios. A <strong>seed</strong> é o ponto de partida desse gerador: com a mesma seed, sai a mesma sequência de sorteios. É a mesma ideia do <code>random.seed()</code> que se usa para deixar um teste repetível; o código cria o gerador com <code>Random(seed)</code>. A seed não muda a tabela.</p>
+<p>O sorteio do computador vem de um gerador de números aleatórios. A <dfn>seed</dfn> é o ponto de partida desse gerador: com a mesma seed, saem os mesmos sorteios, na mesma ordem. É a mesma ideia do <code>random.seed()</code> que se usa para deixar um teste repetível; o código cria o gerador com <code>Random(seed)</code>.</p>
+<p class="story">Pense numa gravação do saquinho: com a seed, você consegue rebobinar e tirar exatamente as mesmas bolinhas. A seed não muda o que tem dentro do saquinho (a tabela), só a ordem em que as bolinhas saem.</p>
 
 <h2>O experimento do PR</h2>
 <p>O PR gera 8 letras a partir de <code>a</code>, com 32 seeds diferentes, nos dois modos:</p>
@@ -32,7 +55,9 @@
 <tr><td>Guloso</td><td>aaaaaaaaa</td><td>1</td></tr>
 <tr><td>Sorteio</td><td>abbbaaaba</td><td>24</td></tr>
 </tbody></table>
-<p>Cada texto tem 9 letras: o <code>a</code> inicial mais as 8 geradas. O guloso nunca varia: a seed nem é usada. O sorteio produz 24 textos diferentes, e não 32, porque seeds diferentes às vezes sorteiam o mesmo texto por acaso.</p>
+<p>Cada texto tem 9 letras: o <code>a</code> inicial mais as 8 geradas. O guloso nunca varia: a seed nem é usada. O sorteio produz 24 textos diferentes, e não 32, porque seeds diferentes às vezes sorteiam o mesmo texto por acaso. Com 8 letras, cada uma a ou b, existem 2⁸ = 256 textos possíveis; as 32 seeds caíram em 24 deles.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Gerar é jogar história em roda sozinho: prever o próximo token, colar no fim e repetir, usando a própria escolha como pista. Há duas formas de escolher. O guloso pega sempre o favorito e pode ficar preso repetindo <code>aaaa</code>. O sorteio tira na sorte respeitando as chances, e varia. A seed deixa o sorteio repetível, sem mudar as chances.</div>
 
 <h2>Quiz</h2>
 <ol>
@@ -43,8 +68,8 @@
 <ol type="A"><li>Nenhuma</li><li>Umas 25</li><li>Umas 75</li></ol>
 <details><summary>Conferir</summary><p>B. A chance de b depois de a é 0,25. O guloso nunca escolheria b, mas o sorteio escolhe de vez em quando.</p></details></li>
 <li><p>Você roda o sorteio duas vezes com a mesma seed, o mesmo início e o mesmo número de passos. O que acontece?</p>
-<ol type="A"><li>Sai um texto diferente</li><li>A tabela muda</li><li>Sai o mesmo texto</li></ol>
-<details><summary>Conferir</summary><p>C. Mesma seed, mesmo início e mesmo número de passos: mesmos sorteios, mesmo texto.</p></details></li>
+<ol type="A"><li>Sai o mesmo texto</li><li>Sai um texto diferente</li><li>A tabela muda</li></ol>
+<details><summary>Conferir</summary><p>A. Mesma seed, mesmos sorteios, mesmo texto.</p></details></li>
 </ol>
 
 <details><summary>Olhar de revisor (opcional)</summary>
@@ -54,7 +79,7 @@
 <h2>Revise o PR do capítulo 3</h2>
 <p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/3">PR #3</a>. Você não precisa escrever nem rodar código.</p>
 <ol>
-<li>Em <code>exercises/0003/decoding.py</code>, na função <code>gerar</code>, ache a linha <code>linha = logits[texto[-1]]</code>: é o passo 1 do laço, olhar a última letra.</li>
+<li>Em <code>exercises/0003/decoding.py</code>, na função <code>gerar</code>, ache a linha <code>linha = logits[texto[-1]]</code>: é o passo 1 do laço, olhar a última letra. <code>texto[-1]</code> é a última letra do texto. No código, a tabela se chama <code>logits</code>, porque ela guarda notas que viram chances; a pílula 3b mostra como. Por ora, leia como “pegue a linha da última letra”.</li>
 <li>No teste <code>test_contexto_atualizado</code>, a tabela manda trocar de letra a cada passo, e o resultado esperado é <code>ababa</code>. Se o código olhasse sempre a primeira letra em vez da última, que texto sairia?</li>
 </ol>
 <details><summary>Resposta</summary><p><code>abbbb</code>: olhando sempre o <code>a</code> inicial, o código cola <code>b</code> em todo passo, e o teste reprovaria.</p></details>
