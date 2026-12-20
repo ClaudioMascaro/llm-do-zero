@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>14a · Tentar, conferir, reforçar: o GRPO</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0014-grpo.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 14 · pílula 1 de 2 · 12 min</p>
+<h1>Tentar, conferir, reforçar: o GRPO</h1>
+
+<p class="story">Uma criança treina tabuada sozinha, com um caderno de respostas no fim do livro. Ela não tem professor para escrever a resposta certa por ela, nem para comparar duas respostas. Mas tem como conferir. Então ela tenta várias vezes a mesma conta, confere cada tentativa no fim do livro e repete o jeito que deu certo. É assim que o GRPO ensina: o modelo tenta, um programa confere, e o modelo reforça o que deu certo.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O <dfn>GRPO</dfn> (<em>Group Relative Policy Optimization</em>, otimização de política relativa ao grupo) sorteia um <strong>grupo</strong> de respostas para a mesma pergunta, dá uma nota a cada uma com uma conferência automática (“política” é o nome que o aprendizado por reforço dá ao modelo que escolhe o que fazer; aqui, o próprio mini-GPT), e empurra para cima as respostas que ficaram <strong>acima da média do grupo</strong> e para baixo as que ficaram abaixo.</p>
+
+<h2>Três jeitos de ensinar</h2>
+<p>Até aqui, o mini-GPT aprendeu de dois jeitos:</p>
+<ul>
+<li><strong>SFT (capítulo 12):</strong> alguém escreve a resposta certa, e o modelo imita.</li>
+<li><strong>DPO (capítulo 13):</strong> alguém compara duas respostas, e o modelo aprende qual é melhor.</li>
+<li><strong>GRPO (este capítulo):</strong> ninguém escreve nem compara. O modelo escreve sozinho, e um programa diz se está certo.</li>
+</ul>
+<p>O terceiro jeito é <dfn>aprendizado por reforço</dfn>: aprender por tentativa e nota. O modelo tenta, recebe uma nota (a <dfn>recompensa</dfn>) e reforça o que teve nota alta.</p>
+
+<h2>Uma recompensa que dá para conferir</h2>
+<p>No capítulo 13, a nota vinha de pessoas ou de um juiz treinado, e um juiz pode ser enganado. Aqui a nota vem de um programa que confere a resposta. Isso se chama <dfn>recompensa verificável</dfn>. Em matemática, o programa compara com o resultado certo. Em código, roda os testes (lembre da pílula 11b). No nosso laboratório, a regra é a mais simples possível:</p>
+<pre>recompensa = 1 se a resposta é exatamente a do texto, senão 0</pre>
+<p>Para “Quem leva a cesta?”, “Lia.” vale 1. “Lio.”, “Ana.” ou um rabisco valem 0. O programa não dá meio ponto.</p>
+
+<h2>Sortear um grupo</h2>
+<p>Para ter o que conferir, o modelo precisa tentar. Em vez de pegar sempre o byte mais provável, ele <strong>sorteia</strong> cada byte de acordo com as chances, com temperatura 0,5 (pílula 3b), para não sortear bytes muito improváveis. Cada sorteio dá uma resposta diferente. Para a mesma pergunta, ele sorteia um grupo de G respostas: G = 8, por exemplo.</p>
+
+<h2>A vantagem: comparar com o próprio grupo</h2>
+<p>Agora vem a ideia que dá nome ao método. Cada resposta recebe uma <dfn>vantagem</dfn>: quanto ela foi melhor que a média do seu grupo, dividido pelo desvio do grupo (a medida de quão espalhadas estão as notas).</p>
+<p><strong>vantagem = (recompensa − média do grupo) ÷ desvio do grupo</strong></p>
+<p>Uma conta à mão, com um grupo de 4 respostas para “Quem leva a cesta?”: “Lia.”, “Lio.”, “Ana.” e “Li a.”. As recompensas são 1, 0, 0 e 0.</p>
+<ul>
+<li><strong>Média:</strong> (1 + 0 + 0 + 0) ÷ 4 = 0,25.</li>
+<li><strong>Desvio:</strong> a mesma conta do desvio padrão da LayerNorm, na pílula 9a: a média dos quadrados das distâncias à média, depois a raiz. As distâncias são 0,75, −0,25, −0,25 e −0,25; os quadrados somam 0,5625 + 3 × 0,0625 = 0,75; a média é 0,1875; a raiz é cerca de 0,433.</li>
+<li><strong>Vantagem da certa:</strong> 0,75 ÷ 0,433 ≈ 1,73.</li>
+<li><strong>Vantagem de cada errada:</strong> −0,25 ÷ 0,433 ≈ −0,58.</li>
+</ul>
+<p>As vantagens somam zero: o que uma ganha, as outras perdem. O treino então sobe a chance de “Lia.” com força 1,73 e baixa a chance de cada errada com força 0,58. A multa de cada resposta sorteada é −vantagem × ln(chance dela), dividida pelo número de bytes.</p>
+<p>Por que o sinal de menos? ln(chance) é sempre negativo. Para a certa, com vantagem +1,73, a multa é −1,73 × ln(p). Se p = 0,2, ln 0,2 ≈ −1,61 e a multa ≈ 2,78. Se p sobe para 0,5, ln 0,5 ≈ −0,69 e a multa cai para ≈ 1,20. A multa diminui quando a chance sobe, então o treino sobe a chance da certa. Para uma errada, com vantagem −0,58, a conta se inverte: a multa diminui quando a chance desce. Dividir pelo número de bytes (a quebra de linha conta) impede que uma resposta pese mais só por ser longa.</p>
+<p>Agora o contrário: 3 certas e 1 errada. A média é 0,75 e o desvio é o mesmo 0,433. Cada certa ganha +0,58, e a errada leva −1,73. Quando quase todos acertam, o empurrão forte vai para baixo, na resposta rara que errou. A vantagem sempre dá mais força ao que é diferente do grupo.</p>
+<p>Dizendo de novo: o GRPO não pergunta “essa resposta é boa?”. Ele pergunta “essa resposta foi melhor do que as irmãs dela?”.</p>
+
+<h2>Quando o grupo é todo igual</h2>
+<p>Agora imagine que as 8 respostas erraram. Todas têm recompensa 0, a média é 0, e toda vantagem é 0. Ninguém sobe, ninguém desce: esse grupo não ensina nada. O mesmo vale se as 8 acertaram.</p>
+<p class="story">A criança que erra a conta oito vezes seguidas, e não tem ninguém para mostrar o caminho, não aprende nada com essas oito tentativas. Ela só aprende quando, por sorte, acerta uma vez e pode comparar com as que errou.</p>
+<p>Essa é a regra mais importante do capítulo: <strong>o GRPO só aprende com perguntas em que o modelo às vezes acerta e às vezes erra</strong>. Se o modelo nunca acerta, o grupo nunca tem uma resposta acima da média.</p>
+
+<h2>Onde o GRPO fica na família</h2>
+<p>O GRPO nasceu como uma variante do PPO, o algoritmo do RLHF (pílula 13a). O PPO precisa de um segundo modelo, o <dfn>crítico</dfn>, que tenta adivinhar a nota que cada pergunta costuma tirar. O GRPO troca o crítico pela média do grupo: a média das notas das irmãs já diz o que é “normal” para aquela pergunta. Um modelo a menos para treinar e guardar.</p>
+<p>A versão completa ainda tem dois freios: um <dfn>recorte</dfn> (<em>clipping</em>), que limita quanto a chance de cada resposta pode mudar num passo, para o caso de o modelo reaproveitar as mesmas respostas em várias atualizações, e uma multa por se afastar da referência, como no DPO. No nosso laboratório, cada lote de respostas é usado uma vez só, então o recorte não age; e não usamos a multa de afastamento.</p>
+
+<p>Volte à criança da tabuada: ela não precisou de professor, só do caderno de respostas e de acertar de vez em quando. O GRPO é isso: tentar várias vezes, conferir, e repetir o jeito que deu certo.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> No GRPO, o modelo sorteia um grupo de respostas para a mesma pergunta, um programa confere cada uma (recompensa verificável, aqui 1 ou 0), e a vantagem de cada resposta é a distância até a média do grupo, dividida pelo desvio. As respostas acima da média sobem; as abaixo, descem. Num grupo de 4 com uma certa, a certa recebe +1,73 e cada errada −0,58. Se o grupo inteiro erra (ou acerta), toda vantagem é zero e nada se aprende.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Um grupo de 8 respostas tem recompensas 1, 1, 0, 0, 0, 0, 0, 0. Qual resposta recebe vantagem positiva?</p>
+<ol type="A"><li>As duas certas, que ficaram acima da média 0,25</li><li>Todas, porque a média é positiva</li><li>Nenhuma, porque a maioria errou</li></ol>
+<details><summary>Conferir</summary><p>A. A média é 2 ÷ 8 = 0,25. As certas ficam acima dela, com vantagem positiva; as erradas, abaixo, com vantagem negativa.</p></details></li>
+<li><p>O modelo errou as 8 respostas de um grupo. O que esse grupo ensina?</p>
+<ol type="A"><li>Que todas as 8 respostas devem descer</li><li>Nada: toda vantagem é zero</li><li>Que a resposta certa deve subir</li></ol>
+<details><summary>Conferir</summary><p>B. Todas têm recompensa 0, igual à média; nenhuma fica acima nem abaixo. E a resposta certa nem apareceu no grupo para subir.</p></details></li>
+<li><p>O que o GRPO usa no lugar do crítico do PPO?</p>
+<ol type="A"><li>Um juiz treinado com pares</li><li>O modelo de referência congelado</li><li>A média das notas do próprio grupo</li></ol>
+<details><summary>Conferir</summary><p>C. A média do grupo diz o que é normal para aquela pergunta, sem treinar um segundo modelo.</p></details></li>
+</ol>
+
+<p>O código das duas pílulas deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/21">PR #21</a>; o roteiro de revisão fica no fim da pílula 14b.</p>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=46f2QTDB08Q">Stanford CS336 (2025) · Lecture 16: Alignment, RL</a>: recompensa verificável a partir de 9:06, PPO a partir de 14:31 e GRPO a partir de 27:33.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/2402.03300">Shao et al. · DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</a>: o artigo que apresentou o GRPO, como uma variante do PPO que gasta menos memória.</p></details>
+<p><a href="0013b-dpo-na-pratica.html">Anterior: 13b</a> · <a href="0014b-grpo-na-pratica.html">Próximo: 14b · GRPO na prática</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

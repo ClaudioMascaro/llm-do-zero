@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>14b · GRPO na prática: afiar o que o modelo já às vezes sabe</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0014b-grpo-na-pratica.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 14 · pílula 2 de 2 · 13 min</p>
+<h1>GRPO na prática: afiar o que o modelo já às vezes sabe</h1>
+
+<p class="story">Um arqueiro treina sozinho. Em alguns alvos, ele acerta de vez em quando; em outros, nunca. Depois de um mês treinando só com o placar (acertou ou não), ele quase não erra os alvos em que já acertava às vezes. Mas o alvo que ele nunca tinha acertado continua intacto. O placar só diz “errou”, e “errou” não mostra para onde mirar.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>O GRPO <strong>afia</strong> o que o modelo já acerta às vezes, e não ensina o que ele nunca acerta, porque um grupo em que todos erram não tem ninguém acima da média.</p>
+
+<h2>O laboratório</h2>
+<p>O ponto de partida é um SFT fraco do capítulo 12: o ajuste completo com taxa 0,001, que respondia certo só 2 das 6 perguntas no modo guloso. Usamos esse, e não o SFT que acertava tudo, porque o GRPO precisa de espaço para melhorar.</p>
+<p>A cada passo, para cada uma das 6 perguntas de treino, o modelo sorteia um grupo de G respostas, com temperatura 0,5. O programa confere cada uma (1 se é exatamente a do texto, 0 se não), calcula as vantagens e dá um passo de AdamW com taxa 0,001. São 40 passos, três tamanhos de grupo (G = 2, 8 e 16) e três sementes. Aqui as sementes importam, porque o sorteio muda de uma para outra; os números abaixo são medianas.</p>
+<p>A medida principal é a <strong>taxa de acerto nos sorteios</strong>: para cada pergunta, o modelo sorteia 32 respostas, e contamos a fração certa. É o pass@1 da pílula 11b, medido em 32 tentativas.</p>
+
+<h2>O resultado, pergunta por pergunta</h2>
+<table><thead><tr><th>Pergunta (resposta certa)</th><th>Início</th><th>G = 2</th><th>G = 8</th><th>G = 16</th></tr></thead><tbody>
+<tr><td>Quem leva a cesta? (Lia.)</td><td>0,19</td><td>0,78</td><td>0,91</td><td>0,84</td></tr>
+<tr><td>Quem olha pela janela? (Ana.)</td><td>0,28</td><td>0,88</td><td>1,00</td><td>0,97</td></tr>
+<tr><td>Quem prepara o chá? (O pai.)</td><td>0,28</td><td>0,56</td><td>0,94</td><td>0,97</td></tr>
+<tr><td>Quem seca a porta? (Beto.)</td><td>0,03</td><td>0</td><td>0</td><td>0,50</td></tr>
+<tr><td>Onde o gato entra? (Em casa.)</td><td>0,06</td><td>0</td><td>0</td><td>0,22</td></tr>
+<tr><td>Onde a canoa passa? (No rio.)</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>As duas reservadas</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</tbody></table>
+<p>A tabela tem três grupos de perguntas. Leia um de cada vez.</p>
+
+<h2>O que ele às vezes acertava, ele afiou</h2>
+<p>As três primeiras perguntas começaram com 19% a 28% de acerto. Com G = 8, terminaram entre 91% e 100%. Isso é o GRPO funcionando: em quase todo grupo havia uma ou duas respostas certas, elas ficaram acima da média, e subiram. Com G = 8 e semente 41, “Lia.” foi de 0,19 para 0,56 no passo 10, 0,88 no passo 20, oscilou para 0,81 no passo 30 e fechou em 0,91.</p>
+<p>Dizendo de novo: o modelo não aprendeu nenhuma resposta nova nessas perguntas. Ele já sabia dizer “Lia.”, uma vez em cada cinco. O GRPO fez a resposta que ele já sabia virar a resposta que ele dá.</p>
+
+<h2>O que ele nunca acertava, ficou em zero</h2>
+<p>“Onde a canoa passa?” começou com 0 em 32 sorteios. Terminou em zero em todas as 9 rodadas. As duas perguntas reservadas, que o treino nunca sorteou, também. É o grupo todo errado da pílula 14a: toda vantagem vale zero, e o modelo não tem para onde ir.</p>
+<p>O laboratório conta esses grupos. De 240 grupos (40 passos × 6 perguntas), quantos não tiveram nenhum sinal, porque todas as respostas tiveram a mesma nota? Com G = 8, 130 (mediana). Mais da metade do trabalho de sortear e conferir não ensinou nada. Atenção: “sem sinal” inclui os grupos em que todas as respostas acertaram. A canoa sozinha dá 40 grupos todos errados por rodada, um por passo; e, perto do fim, as perguntas fáceis, quase em 100%, dão grupos todos certos.</p>
+
+<h2>O que ele raramente acertava depende do tamanho do grupo</h2>
+<p>“Quem seca a porta?” acertava 3% das vezes, e “Onde o gato entra?”, 6%. Com G = 2 e G = 8, as duas foram para zero: em vez de melhorar, pioraram. Uma hipótese, que não medimos: o modelo concentrou a chance nas respostas que estava reforçando nas outras perguntas, e o acerto raro sumiu.</p>
+<p>Com G = 16, elas foram resgatadas em parte das sementes: “Beto.” chegou a 0,50 e 0,72 em duas das três. A conta explica. Pegue “Onde o gato entra?”, que acertava 6% das vezes. A chance de um grupo inteiro errar é 0,94 elevado ao tamanho do grupo:</p>
+<ul>
+<li><strong>G = 2:</strong> 0,94² ≈ 0,88. Quase todo grupo fica sem sinal.</li>
+<li><strong>G = 8:</strong> 0,94⁸ ≈ 0,61.</li>
+<li><strong>G = 16:</strong> 0,94¹⁶ ≈ 0,37. Quase dois terços dos grupos têm pelo menos uma certa.</li>
+</ul>
+<p>Para “Quem seca a porta?” (3%), é pior: 0,97² ≈ 0,94, 0,97⁸ ≈ 0,78 e 0,97¹⁶ ≈ 0,61. Mesmo com G = 16, só uns quatro em cada dez grupos tinham uma certa, e isso bastou para resgatar “Beto.” em duas sementes. A conta vale para o começo do treino; quando o acerto de uma pergunta muda, a chance de um grupo sem sinal muda junto.</p>
+<p>Os grupos sem sinal vão na mesma direção: 184, 130 e 83, de 240, para G = 2, 8 e 16. Grupo maior acha mais acertos raros. O preço é sortear mais: o dobro do G = 8 e oito vezes o G = 2.</p>
+
+<h2>E o esquecimento?</h2>
+<p>A multa na prosa foi de 3,58 para 3,88, 3,99 e 4,05 (G = 2, 8 e 16). O modelo esqueceu um pouco de português, como em todo ajuste que puxa para outro tipo de texto (pílula 11a). Os modelos grandes usam a multa de afastamento da referência, citada na pílula 14a, para segurar isso.</p>
+
+<h2>A lição dos modelos grandes</h2>
+<p>O DeepSeek-R1, em 2025, mostrou que treinar com GRPO e recompensas verificáveis em matemática e código melhora muito o raciocínio de um modelo. Um estudo do mesmo ano olhou mais de perto: o modelo treinado acerta mais na primeira tentativa, mas, com muitas tentativas, o modelo de antes do treino resolve tantos problemas quanto, ou mais. A conclusão deles é a do nosso arqueiro: o treino com recompensa afia o que o modelo já conseguia fazer às vezes, e o limite vem do modelo de partida.</p>
+<p>No nosso laboratório em miniatura, você viu exatamente isso: 0,19 virou 0,91, e 0 continuou 0.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O GRPO subiu as perguntas que o modelo acertava às vezes (de 19–28% para 91–100% com G = 8) e deixou em zero a que ele nunca acertava, e também as reservadas. Grupos em que todos erram não ensinam nada: foram 130 de 240 com G = 8. Acertos raros (3–6%) só sobreviveram com grupos grandes, G = 16, em parte das sementes. O treino com recompensa afia; não cria do nada.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>“Onde a canoa passa?” acertava 0 em 32 sorteios no início. Por que o GRPO não melhorou essa pergunta?</p>
+<ol type="A"><li>Porque a taxa de aprendizado era pequena demais</li><li>Porque a temperatura 0,5 era alta demais</li><li>Porque todo grupo errava, e toda vantagem era zero</li></ol>
+<details><summary>Conferir</summary><p>C. Sem nenhuma resposta certa no grupo, nenhuma fica acima da média, e não há o que reforçar.</p></details></li>
+<li><p>Uma pergunta acerta 6% das vezes. Com G = 16, qual a chance de um grupo inteiro errar?</p>
+<ol type="A"><li>0,94¹⁶ ≈ 0,37</li><li>0,06 × 16 ≈ 0,96</li><li>0,94 × 16 ≈ 15</li></ol>
+<details><summary>Conferir</summary><p>A. Cada resposta erra com chance 0,94, e os 16 sorteios são independentes: 0,94 multiplicado 16 vezes.</p></details></li>
+<li><p>Qual frase a tabela sustenta?</p>
+<ol type="A"><li>O GRPO ensinou o modelo a responder perguntas novas</li><li>O GRPO afiou o que o modelo já acertava às vezes</li><li>Grupos menores aprendem melhor os casos raros</li></ol>
+<details><summary>Conferir</summary><p>B. Com G = 8, as perguntas com 19–28% de acerto subiram para 91–100%; as reservadas e a que nunca acertava ficaram em zero; e os casos raros só melhoraram com o grupo maior.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 14</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/21">PR #21</a>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>Em <code>llm_lab/grpo.py</code>, <code>amostrar</code> sorteia byte a byte com temperatura e para na quebra de linha; <code>vantagens</code> faz (r − média) ÷ desvio e devolve tudo zero quando o grupo é todo igual.</li>
+<li>Em <code>tests/test_grpo.py</code>, <code>test_vantagens_conta_a_mao</code> é a conta da pílula 14a (grupo de 4 com uma certa) e <code>test_grupo_todo_igual_nao_ensina_nada</code> confere o grupo sem sinal.</li>
+<li>Em <code>experiments/0014-grpo/run.py</code>, <code>verificar</code> é a recompensa: 1 se a resposta é exatamente a do texto. Em <code>treinar</code>, procure <code>if not a.any()</code>: é onde um grupo sem sinal é pulado e contado em <code>sem_sinal</code>.</li>
+<li>Em <code>evidencia.json</code>, compare <code>grupos_sem_sinal</code> e o <code>acerto_sorteado</code> de “Quem seca a porta?” entre G = 8 e G = 16, semente por semente. Escreva uma frase que esses números sustentam e uma que você recusaria.</li>
+</ol>
+<details><summary>Resposta</summary><p>Sustentada: “com G = 16, houve menos grupos sem sinal, e em duas de três sementes o modelo passou a acertar ‘Beto.’”. Recusada: “G = 16 sempre resgata os casos raros”: na semente 41, “Beto.” ficou em zero mesmo com G = 16.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=46f2QTDB08Q">Stanford CS336 (2025) · Lecture 16: Alignment, RL</a>: a análise do GRPO e o DeepSeek-R1 a partir de 35:57.</li>
+</ul>
+<details><summary>Leitura original</summary>
+<p><a href="https://arxiv.org/abs/2501.12948">DeepSeek-AI · DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</a>: raciocínio melhorado com aprendizado por reforço e recompensas que dá para conferir.</p>
+<p><a href="https://arxiv.org/abs/2504.13837">Yue et al. · Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?</a>: o treino com recompensa melhora a primeira tentativa, mas com muitas tentativas o modelo de partida resolve tanto ou mais.</p>
+</details>
+<p><a href="0014-grpo.html">Anterior: 14a</a> · <a href="../ROADMAP.md">Trilha</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>
