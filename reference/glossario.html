@@ -1,37 +1,41 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LLM do zero · Glossário</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/glossario.html" hreflang="en">EN</a>
 <main><h1>Glossário de bolso</h1>
-<p>Cada termo diz em que capítulo aparece pela primeira vez. O glossário cresce junto com os capítulos.</p>
+<p>Cada termo traz o nome em inglês e o capítulo onde aparece pela primeira vez. O glossário cresce junto com os capítulos.</p>
 <dl>
-<dt><strong>Token</strong> · cap. 1</dt><dd>Unidade que o modelo lê e prevê. Nos primeiros capítulos é um caractere; mais adiante, um byte ou um pedaço de palavra.</dd>
-<dt><strong>Bigrama</strong> · cap. 1</dt><dd>Par de tokens vizinhos. O modelo de bigramas usa só o token anterior para prever o próximo.</dd>
-<dt><strong>Probabilidade condicional, P(b | a)</strong> · cap. 1</dt><dd>Lê-se “a chance de vir b, sabendo que veio a”. No modelo de contagem, é quantas vezes a → b apareceu, dividido por quantas transições saíram de a.</dd>
-<dt><strong>Baseline</strong> · cap. 1</dt><dd>Modelo simples usado como referência para comparar um modelo melhor nas mesmas condições.</dd>
-<dt><strong>Treino</strong> · cap. 2a</dt><dd>Os textos que o modelo usa para aprender (aqui, para contar).</dd>
-<dt><strong>Validação</strong> · cap. 2a</dt><dd>Textos guardados fora do treino, usados como prova para medir o modelo em texto novo.</dd>
-<dt><strong>Multa, NLL ou loss</strong> · cap. 2b</dt><dd>Para cada resposta real, −ln(chance que o modelo deu a ela). A nota do modelo é a média dessas multas, uma por resposta. Menor é melhor.</dd>
-<dt><strong>Nat</strong> · cap. 2b</dt><dd>Unidade da multa quando se usa o logaritmo natural.</dd>
-<dt><strong>Perplexidade</strong> · cap. 2b</dt><dd>exp(NLL). Diz entre quantas opções igualmente prováveis o modelo parece estar escolhendo. Perplexidade 2 é como sortear entre duas.</dd>
-<dt><strong>Desconhecido (UNK)</strong> · cap. 2c</dt><dd>Caixa reservada para tokens que o treino nunca viu.</dd>
-<dt><strong>Suavização de Laplace</strong> · cap. 2c</dt><dd>Dar uma ficha extra a cada caixa antes de calcular as chances, para que nada fique com chance zero. No código, a quantidade se chama <code>alpha</code>.</dd>
-<dt><strong>Unigrama</strong> · cap. 2c</dt><dd>Modelo que ignora o contexto e usa só a frequência geral de cada token.</dd>
-<dt><strong>Geração</strong> · cap. 3a</dt><dd>Escolher um token, colar no fim do texto e repetir; a escolha vira a próxima pista.</dd>
-<dt><strong>Guloso</strong> · cap. 3a</dt><dd>Modo de escolher que pega sempre o token de maior chance.</dd>
-<dt><strong>Amostragem (sorteio)</strong> · cap. 3a</dt><dd>Modo de escolher que tira o token na sorte, respeitando as chances.</dd>
-<dt><strong>Seed</strong> · cap. 3a</dt><dd>Ponto de partida do gerador de números aleatórios. Mesma seed, mesmos sorteios.</dd>
-<dt><strong>Logit</strong> · cap. 3b</dt><dd>Pontuação que o modelo dá a um token antes de virar chance. Pode ser qualquer número.</dd>
-<dt><strong>Softmax</strong> · cap. 3b</dt><dd>Receita que transforma logits em chances: e elevado a cada logit, dividido pela soma. Só a diferença entre logits importa.</dd>
-<dt><strong>Temperatura</strong> · cap. 3b</dt><dd>Número que divide os logits antes da softmax. Menor que 1 deixa o favorito mais forte; maior que 1 aproxima as chances.</dd>
-<dt><strong>Peso</strong> · cap. 4a</dt><dd>Número ajustável do modelo. Treinar é encontrar bons valores para os pesos.</dd>
-<dt><strong>Sigmoide</strong> · cap. 4a</dt><dd>1 / (1 + e^−w): a softmax de dois logits quando um deles é 0. Devolve uma chance entre 0 e 1.</dd>
-<dt><strong>Gradiente (inclinação)</strong> · cap. 4a</dt><dd>Quanto e para que lado a multa muda quando um peso muda um pouquinho. Negativo: aumentar o peso baixa a multa.</dd>
-<dt><strong>Diferença finita</strong> · cap. 4a</dt><dd>Medir o gradiente dando um passinho para cada lado e comparando as multas.</dd>
-<dt><strong>Taxa de aprendizado</strong> · cap. 4a</dt><dd>Tamanho do passo: w novo = w antigo − taxa × gradiente.</dd>
-<dt><strong>p − y</strong> · cap. 4b</dt><dd>Gradiente exato da multa em relação ao logit: chance dada menos a resposta certa (1 ou 0).</dd>
-<dt><strong>Tabela de logits (W)</strong> · cap. 5a</dt><dd>Uma linha de pontuações por token anterior. Prever é pegar a linha e passar pela softmax.</dd>
-<dt><strong>Embedding</strong> · cap. 5a (nome), cap. 9 (uso)</dt><dd>A linha de números que o modelo guarda para cada token. Pegar a linha da letra é o primeiro passo de todo modelo de linguagem.</dd>
-<dt><strong>Lote</strong> · cap. 5b</dt><dd>Grupo de exemplos tratados juntos num passo: o gradiente é a média dos gradientes de cada um.</dd>
-<dt><strong>PyTorch e autograd</strong> · cap. 5b</dt><dd>Biblioteca de redes neurais; autograd é a parte que calcula os gradientes sozinha.</dd>
+<dt><strong>Token</strong> · <em lang="en">Token</em> · cap. 1</dt><dd>Unidade que o modelo lê e prevê. Nos primeiros capítulos é uma letra; mais adiante, um byte ou um pedaço de palavra.</dd>
+<dt><strong>Bigrama (modelo de bigramas)</strong> · <em lang="en">Bigram model</em> · cap. 1</dt><dd>Modelo que usa só o token anterior para prever o próximo. Bigrama é um par de tokens vizinhos.</dd>
+<dt><strong>Probabilidade condicional, P(b | a)</strong> · <em lang="en">Conditional probability, P(b | a)</em> · cap. 1</dt><dd>Lê-se “a chance de vir b, sabendo que veio a”. No modelo de contagem: quantas vezes a → b apareceu, dividido por quantas vezes algo veio depois de a.</dd>
+<dt><strong>Distribuição</strong> · <em lang="en">Distribution</em> · cap. 1</dt><dd>Conjunto de chances, uma para cada token possível, que soma 1.</dd>
+<dt><strong>Baseline</strong> · <em lang="en">Baseline</em> · cap. 1</dt><dd>Modelo simples usado como referência para comparar um modelo melhor nas mesmas condições.</dd>
+<dt><strong>Treino</strong> · <em lang="en">Training set</em> · cap. 2a</dt><dd>Os textos que o modelo usa para aprender (aqui, para contar).</dd>
+<dt><strong>Validação</strong> · <em lang="en">Validation set</em> · cap. 2a</dt><dd>Textos guardados fora do treino, usados como prova para medir o modelo em texto novo.</dd>
+<dt><strong>Teste</strong> · <em lang="en">Test set</em> · cap. 2a</dt><dd>Terceira pilha, aberta só no fim de tudo, para a nota final.</dd>
+<dt><strong>Letra real (alvo)</strong> · <em lang="en">Target</em> · cap. 2a</dt><dd>A resposta certa de cada pergunta: o token que de fato veio a seguir. No código, “alvo”.</dd>
+<dt><strong>Multa, NLL ou loss</strong> · <em lang="en">Penalty, NLL (negative log-likelihood) or loss</em> · cap. 2b</dt><dd>−ln(chance que o modelo deu à letra real). A nota é a média, uma pergunta valendo um voto. Menor é melhor.</dd>
+<dt><strong>Nat</strong> · <em lang="en">Nat</em> · cap. 2b</dt><dd>Unidade da multa quando se usa o logaritmo natural.</dd>
+<dt><strong>Perplexidade</strong> · <em lang="en">Perplexity</em> · cap. 2b</dt><dd>exp(NLL): entre quantas opções igualmente prováveis o modelo parece estar escolhendo. Perplexidade 2 é como uma moeda.</dd>
+<dt><strong>Desconhecido (UNK)</strong> · <em lang="en">Unknown token (UNK)</em> · cap. 2c</dt><dd>Caixa reservada para tokens que o treino nunca viu.</dd>
+<dt><strong>Suavização de Laplace</strong> · <em lang="en">Laplace (add-one) smoothing</em> · cap. 2c</dt><dd>Dar uma ficha extra a cada caixa antes de calcular as chances, para que nada fique com chance zero. No código, alpha.</dd>
+<dt><strong>Unigrama</strong> · <em lang="en">Unigram model</em> · cap. 2c</dt><dd>Modelo que ignora o contexto e usa só a frequência de cada token como resposta.</dd>
+<dt><strong>Geração</strong> · <em lang="en">Generation</em> · cap. 3a</dt><dd>Escolher um token, colar no fim do texto e repetir; a escolha vira a próxima pista.</dd>
+<dt><strong>Guloso</strong> · <em lang="en">Greedy decoding</em> · cap. 3a</dt><dd>Escolher sempre o token de maior chance.</dd>
+<dt><strong>Amostragem (sorteio)</strong> · <em lang="en">Sampling</em> · cap. 3a</dt><dd>Tirar o token na sorte, respeitando as chances.</dd>
+<dt><strong>Seed</strong> · <em lang="en">Seed</em> · cap. 3a</dt><dd>Ponto de partida do gerador de números aleatórios. Mesma seed, mesmos sorteios.</dd>
+<dt><strong>Logit</strong> · <em lang="en">Logit</em> · cap. 3b</dt><dd>Pontuação que o modelo dá a um token antes de virar chance. Pode ser qualquer número.</dd>
+<dt><strong>Softmax</strong> · <em lang="en">Softmax</em> · cap. 3b</dt><dd>Receita que transforma logits em chances: e elevado a cada logit, dividido pela soma. Só a diferença entre logits importa.</dd>
+<dt><strong>Temperatura</strong> · <em lang="en">Temperature</em> · cap. 3b</dt><dd>Número que divide os logits antes da softmax. Menor que 1 deixa o favorito mais forte; maior que 1 aproxima as chances.</dd>
+<dt><strong>Peso</strong> · <em lang="en">Weight (parameter)</em> · cap. 4a</dt><dd>Número ajustável do modelo. Treinar é encontrar bons valores para os pesos.</dd>
+<dt><strong>Sigmoide</strong> · <em lang="en">Sigmoid</em> · cap. 4a</dt><dd>1 / (1 + e^−w): a softmax de dois logits quando um deles é 0. Devolve uma chance entre 0 e 1.</dd>
+<dt><strong>Gradiente (inclinação)</strong> · <em lang="en">Gradient (slope)</em> · cap. 4a</dt><dd>Quanto e para que lado a multa muda quando um peso muda um pouquinho. Negativo: aumentar o peso baixa a multa.</dd>
+<dt><strong>Diferença finita</strong> · <em lang="en">Finite difference</em> · cap. 4a</dt><dd>Medir o gradiente dando um passinho para cada lado e comparando as multas.</dd>
+<dt><strong>Taxa de aprendizado</strong> · <em lang="en">Learning rate</em> · cap. 4a</dt><dd>Tamanho do passo: w novo = w antigo − taxa × gradiente.</dd>
+<dt><strong>p − y</strong> · <em lang="en">p − y</em> · cap. 4b</dt><dd>Gradiente exato da multa em relação ao logit: chance dada menos a resposta certa (1 ou 0).</dd>
+<dt><strong>Tabela de logits (W)</strong> · <em lang="en">Logit table (W)</em> · cap. 5a</dt><dd>Uma linha de pontuações por token anterior. Prever é pegar a linha e passar pela softmax.</dd>
+<dt><strong>Embedding</strong> · <em lang="en">Embedding</em> · cap. 5a</dt><dd>A linha de números que o modelo guarda para cada token, ponto de partida das contas seguintes.</dd>
+<dt><strong>Lote</strong> · <em lang="en">Batch</em> · cap. 5b</dt><dd>Grupo de exemplos tratados juntos num passo: o gradiente é a média dos gradientes de cada um.</dd>
+<dt><strong>PyTorch e autograd</strong> · <em lang="en">PyTorch and autograd</em> · cap. 5b</dt><dd>Biblioteca de redes neurais; autograd é a parte que calcula os gradientes sozinha.</dd>
 </dl>
-<p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../lessons/0002-validacao-e-perplexidade.html">Capítulo 2</a> · <a href="../lessons/0003-amostragem.html">Capítulo 3</a> · <a href="../lessons/0004-gradiente.html">Capítulo 4</a> · <a href="../lessons/0005-bigramas-neurais.html">Capítulo 5</a> · <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Fonte: Jurafsky &amp; Martin, cap. 3</a></p></main></html>
+<p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../ROADMAP.md">Trilha</a></p></main></html>

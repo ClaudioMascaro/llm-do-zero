@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM from scratch · Glossary</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../glossario.html" hreflang="pt-BR">PT</a>
+<main><h1>Pocket glossary</h1>
+<p>Each term shows its Portuguese name and the chapter where it first appears. The glossary grows with the chapters.</p>
+<dl>
+<dt><strong>Token</strong> · <em lang="pt-BR">Token</em> · ch. 1</dt><dd>The unit the model reads and predicts. In the first chapters it is a letter; later, a byte or a piece of a word (subword).</dd>
+<dt><strong>Bigram model</strong> · <em lang="pt-BR">Bigrama (modelo de bigramas)</em> · ch. 1</dt><dd>A model that uses only the previous token to predict the next one. A bigram is a pair of neighboring tokens.</dd>
+<dt><strong>Conditional probability, P(b | a)</strong> · <em lang="pt-BR">Probabilidade condicional, P(b | a)</em> · ch. 1</dt><dd>Read as “the probability of b, given a”. In the counting model: how many times a → b appeared, divided by how many times something came after a.</dd>
+<dt><strong>Distribution</strong> · <em lang="pt-BR">Distribuição</em> · ch. 1</dt><dd>A set of probabilities, one for each possible token, that adds up to 1.</dd>
+<dt><strong>Baseline</strong> · <em lang="pt-BR">Baseline</em> · ch. 1</dt><dd>A simple model used as a reference to compare a better model under the same conditions.</dd>
+<dt><strong>Training set</strong> · <em lang="pt-BR">Treino</em> · ch. 2a</dt><dd>The texts the model learns from (here, by counting).</dd>
+<dt><strong>Validation set</strong> · <em lang="pt-BR">Validação</em> · ch. 2a</dt><dd>Texts kept out of training and used as an exam to measure the model on new text.</dd>
+<dt><strong>Test set</strong> · <em lang="pt-BR">Teste</em> · ch. 2a</dt><dd>A third pile, opened only at the very end, for the final grade.</dd>
+<dt><strong>Target</strong> · <em lang="pt-BR">Letra real (alvo)</em> · ch. 2a</dt><dd>The right answer to each question: the token that actually came next.</dd>
+<dt><strong>Penalty, NLL (negative log-likelihood) or loss</strong> · <em lang="pt-BR">Multa, NLL ou loss</em> · ch. 2b</dt><dd>−ln(probability the model gave to the target). The grade is the average, one question, one vote. Lower is better.</dd>
+<dt><strong>Nat</strong> · <em lang="pt-BR">Nat</em> · ch. 2b</dt><dd>The unit of the penalty when using the natural logarithm.</dd>
+<dt><strong>Perplexity</strong> · <em lang="pt-BR">Perplexidade</em> · ch. 2b</dt><dd>exp(NLL): how many equally likely options the model seems torn between. Perplexity 2 is like a coin flip.</dd>
+<dt><strong>Unknown token (UNK)</strong> · <em lang="pt-BR">Desconhecido (UNK)</em> · ch. 2c</dt><dd>A box reserved for tokens never seen in training.</dd>
+<dt><strong>Laplace (add-one) smoothing</strong> · <em lang="pt-BR">Suavização de Laplace</em> · ch. 2c</dt><dd>Adding one extra count to every box before computing probabilities, so nothing gets zero probability. In the code, alpha.</dd>
+<dt><strong>Unigram model</strong> · <em lang="pt-BR">Unigrama</em> · ch. 2c</dt><dd>A model that ignores context and only uses how often each token appears as an answer.</dd>
+<dt><strong>Generation</strong> · <em lang="pt-BR">Geração</em> · ch. 3a</dt><dd>Pick a token, append it to the text and repeat; the choice becomes the next clue.</dd>
+<dt><strong>Greedy decoding</strong> · <em lang="pt-BR">Guloso</em> · ch. 3a</dt><dd>Always picking the most probable token.</dd>
+<dt><strong>Sampling</strong> · <em lang="pt-BR">Amostragem (sorteio)</em> · ch. 3a</dt><dd>Drawing the token at random, following the probabilities.</dd>
+<dt><strong>Seed</strong> · <em lang="pt-BR">Seed</em> · ch. 3a</dt><dd>The starting point of the random number generator. Same seed, same draws.</dd>
+<dt><strong>Logit</strong> · <em lang="pt-BR">Logit</em> · ch. 3b</dt><dd>The score a model gives a token before it becomes a probability. It can be any number.</dd>
+<dt><strong>Softmax</strong> · <em lang="pt-BR">Softmax</em> · ch. 3b</dt><dd>The recipe that turns logits into probabilities: e to the power of each logit, divided by the sum. Only differences between logits matter.</dd>
+<dt><strong>Temperature</strong> · <em lang="pt-BR">Temperatura</em> · ch. 3b</dt><dd>A number that divides the logits before the softmax. Below 1 makes the favorite stronger; above 1 evens out the probabilities.</dd>
+<dt><strong>Weight (parameter)</strong> · <em lang="pt-BR">Peso</em> · ch. 4a</dt><dd>An adjustable number in the model. Training means finding good values for the weights.</dd>
+<dt><strong>Sigmoid</strong> · <em lang="pt-BR">Sigmoide</em> · ch. 4a</dt><dd>1 / (1 + e^−w): the softmax of two logits when one of them is 0. Returns a probability between 0 and 1.</dd>
+<dt><strong>Gradient (slope)</strong> · <em lang="pt-BR">Gradiente (inclinação)</em> · ch. 4a</dt><dd>How much, and in which direction, the loss changes when a weight changes a tiny bit. Negative: increasing the weight lowers the loss.</dd>
+<dt><strong>Finite difference</strong> · <em lang="pt-BR">Diferença finita</em> · ch. 4a</dt><dd>Measuring the gradient by taking a tiny step each way and comparing the losses.</dd>
+<dt><strong>Learning rate</strong> · <em lang="pt-BR">Taxa de aprendizado</em> · ch. 4a</dt><dd>The step size: new w = old w − rate × gradient.</dd>
+<dt><strong>p − y</strong> · <em lang="pt-BR">p − y</em> · ch. 4b</dt><dd>The exact gradient of the loss with respect to the logit: predicted probability minus the target (1 or 0).</dd>
+<dt><strong>Logit table (W)</strong> · <em lang="pt-BR">Tabela de logits (W)</em> · ch. 5a</dt><dd>One row of scores per previous token. Predicting means taking the row and passing it through the softmax.</dd>
+<dt><strong>Embedding</strong> · <em lang="pt-BR">Embedding</em> · ch. 5a</dt><dd>The row of numbers the model keeps for each token, the starting point of the next computations.</dd>
+<dt><strong>Batch</strong> · <em lang="pt-BR">Lote</em> · ch. 5b</dt><dd>A group of examples processed together in one step: the gradient is the average of their gradients.</dd>
+<dt><strong>PyTorch and autograd</strong> · <em lang="pt-BR">PyTorch e autograd</em> · ch. 5b</dt><dd>A neural network library; autograd is the part that computes gradients automatically.</dd>
+</dl>
+<p><a href="../../lessons/en/0001-proximo-token.html">Chapter 1</a> · <a href="../../ROADMAP.md">Roadmap</a></p></main></html>

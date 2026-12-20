@@ -1,49 +1,70 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>2b · A multa</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 2 · pílula 2 de 3 · 6 min</p>
+<a class="lang" href="en/0002b-a-multa.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 2 · pílula 2 de 3 · 9 min</p>
 <h1>A multa</h1>
-<p>No capítulo 2a, cada pergunta da prova virou uma chance anotada. Agora transformamos essas chances numa nota única, para comparar modelos.</p>
 
-<h2>Uma multa por resposta</h2>
-<p>A regra é simples: se o modelo deu chance alta à letra real, a multa é baixa. Se deu chance baixa, a multa é alta. Se deu zero, a multa é infinita.</p>
-<table><thead><tr><th>Chance dada à letra real</th><th>Multa</th></tr></thead><tbody>
-<tr><td>1 (certeza, e acertou)</td><td>0</td></tr>
-<tr><td>1/2</td><td>0,69</td></tr>
-<tr><td>1/3</td><td>1,10</td></tr>
-<tr><td>1/10</td><td>2,30</td></tr>
-<tr><td>1/100</td><td>4,61</td></tr>
-<tr><td>0</td><td>infinita</td></tr>
+<p class="story">Pense na moça da previsão do tempo. Na segunda, ela diz “90% de chance de sol”, e faz sol: ninguém reclama. Na terça, diz de novo “90% de chance de sol”, e cai um temporal: todo mundo lembra. Na quarta, diz “50% de sol, 50% de chuva”, e chove: dá para perdoar, ela avisou que não sabia. O que a gente cobra dela não é só acertar. É <strong>quanta confiança ela deu ao que de fato aconteceu</strong>.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Para cada pergunta da prova, damos ao modelo uma <strong>multa</strong> que depende da chance que ele deu à letra real: chance alta, multa pequena; chance baixa, multa grande; chance zero, multa infinita.</p>
+
+<h2>A tabela da multa</h2>
+<table><thead><tr><th>Chance dada à letra real</th><th>Multa</th><th>Como a moça do tempo se sente</th></tr></thead><tbody>
+<tr><td>1 (certeza, e acertou)</td><td>0</td><td>tranquila</td></tr>
+<tr><td>9/10</td><td>0,11</td><td>tudo certo</td></tr>
+<tr><td>2/3</td><td>0,41</td><td>quase acertou</td></tr>
+<tr><td>1/2</td><td>0,69</td><td>“eu avisei que não sabia”</td></tr>
+<tr><td>1/3</td><td>1,10</td><td>meio sem graça</td></tr>
+<tr><td>1/10</td><td>2,30</td><td>envergonhada</td></tr>
+<tr><td>1/100</td><td>4,61</td><td>muito envergonhada</td></tr>
+<tr><td>0 (“impossível”, e aconteceu)</td><td>infinita</td><td>perde o emprego</td></tr>
 </tbody></table>
-<p>A conta por trás da tabela é <code>multa = −ln(chance)</code>, com o logaritmo natural. Você não precisa calcular: basta ler a tabela. Repare que a multa cresce depressa quando a chance fica pequena.</p>
-<p>Por que logaritmo? Porque, para saber a chance de um texto inteiro, as chances de cada letra se multiplicam. Com logaritmo, multiplicar vira somar, e a nota pode ser uma média simples.</p>
+<p>Leia a tabela de cima para baixo e repare: quanto menos chance o modelo deu à letra certa, maior a multa. E a multa cresce depressa quando a chance fica muito pequena.</p>
+<p class="story">Na língua da multa: na segunda, a moça do tempo deu 90% ao sol que veio, multa 0,11. Na quarta, deu 50% à chuva que caiu, multa 0,69. Na terça, deu só 10% à chuva que caiu, multa 2,30. A terça é o dia de que todo mundo lembra, e é também a maior multa.</p>
+<p>A conta por trás da tabela é <code>multa = −ln(chance)</code>, com o logaritmo natural. Você não precisa calcular: a tabela basta. Por que logaritmo? Veja <code>abaca</code>: a chance da palavra inteira é 2/3 × 1 × 1/3 × 1 = 2/9. Com textos longos, essa multiplicação vira um número minúsculo, difícil de comparar. A multa troca a multiplicação por soma: 0,41 + 0 + 1,10 + 0 ≈ 1,5, que é exatamente −ln(2/9). A informação é a mesma, e a conta fica mais fácil.</p>
 
 <h2>A nota é a média das multas</h2>
-<p>Em <code>abaca</code>, as chances anotadas eram 2/3, 1, 1/3 e 1. As multas são 0,41, 0, 1,10 e 0. Somando, dá cerca de 1,5; dividindo pelas 4 respostas, a média é 0,38.</p>
-<p>Essa multa média tem um nome técnico: <strong>NLL</strong> (do inglês <em>negative log-likelihood</em>). Muitos códigos a chamam de <strong>loss</strong>. A unidade se chama <strong>nat</strong> (vem do logaritmo natural); pense nela como os “pontos” da multa. Menor é melhor.</p>
+<p>Voltando à prova da pílula 2a. Em <code>abaca</code>, as chances anotadas eram 2/3, 1, 1/3 e 1. Olhando a tabela, as multas são:</p>
+<table><thead><tr><th>Pergunta</th><th>Chance</th><th>Multa</th></tr></thead><tbody>
+<tr><td>a → b</td><td>2/3</td><td>0,41</td></tr>
+<tr><td>b → a</td><td>1</td><td>0</td></tr>
+<tr><td>a → c</td><td>1/3</td><td>1,10</td></tr>
+<tr><td>c → a</td><td>1</td><td>0</td></tr>
+</tbody></table>
+<p>Somando, dá cerca de 1,5; dividindo pelas 4 perguntas, a nota é <strong>0,38</strong>.</p>
+<p>Essa multa média tem um nome técnico: <dfn>NLL</dfn> (do inglês <em>negative log-likelihood</em>). Muitos códigos a chamam de <dfn>loss</dfn>, “perda”. A unidade se chama <dfn>nat</dfn> (vem do logaritmo natural); pense nela como os “pontos” da multa. Repetindo: NLL, loss e multa média são a mesma coisa, e <strong>menor é melhor</strong>.</p>
 
-<h2>Cada resposta vale um voto</h2>
-<p>A prova tem dois textos: <code>abaca</code> com 4 respostas e <code>az</code> com 1. A média junta as 5 respostas, não os 2 textos.</p>
-<p>Com números inventados para facilitar a conta:</p>
+<h2>Cada pergunta vale um voto</h2>
+<p class="story">Imagine uma turma com duas provas: uma de quatro questões e outra de uma questão só. Se você tirar a média das duas notas finais, a prova de uma questão pesa tanto quanto a de quatro. Não parece justo: cada questão deveria valer o mesmo.</p>
+<p>Na nossa prova, <code>abaca</code> tem 4 perguntas e <code>az</code> tem 1. A média junta as 5 perguntas, não os 2 textos. Com números inventados para facilitar a conta:</p>
 <pre>Multas: 1, 1, 1, 1 (abaca) e 3 (az)
 Certo:  (1 + 1 + 1 + 1 + 3) ÷ 5 = 1,4
 Errado: (média de abaca + média de az) ÷ 2 = (1 + 3) ÷ 2 = 2,0</pre>
-<p>A conta errada dá à única resposta de <code>az</code> o mesmo peso das quatro de <code>abaca</code> juntas.</p>
+<p>A conta errada dá à única pergunta de <code>az</code> o peso das quatro de <code>abaca</code> juntas. Dizendo de novo: <strong>cada pergunta, um voto</strong>.</p>
 
 <h2>Perplexidade: a mesma nota, outra leitura</h2>
-<p>Às vezes a nota aparece como <strong>perplexidade</strong>. Ela responde: o modelo está tão indeciso quanto alguém escolhendo entre quantas opções iguais? Na tabela acima, 0,69 é a multa de chance 1/2. Por isso NLL de 0,69 dá perplexidade 2: como sortear entre duas letras. Quanto menor, melhor. A conta é <code>exp(NLL)</code>.</p>
+<p>Às vezes a nota aparece como <dfn>perplexidade</dfn>. Ela responde: o modelo está tão indeciso quanto alguém escolhendo entre quantas opções iguais?</p>
+<p>Na tabela, 0,69 é a multa de chance 1/2. Por isso uma NLL de 0,69 dá perplexidade 2: como jogar uma moeda entre duas letras. Uma NLL de 1,10 (chance 1/3) dá perplexidade 3: como um dado de três lados. A conta é <code>exp(NLL)</code>, e de novo, quanto menor, melhor.</p>
+<p><code>exp</code> é a conta que desfaz o ln. Um atalho: se todas as perguntas tiverem a mesma chance, a perplexidade é só 1 ÷ chance. Chance 1/2 dá 2 opções; chance 1/3 dá 3. Na nossa prova, <code>abaca</code> tirou NLL 0,38, que dá perplexidade 1,46: o modelo estava quase decidido, entre 1 e 2 opções.</p>
+
+<h2>E aquele zero?</h2>
+<p>Na prova inteira, a pergunta de <code>az</code> teve chance 0, e a multa de chance 0 é infinita. Uma única multa infinita deixa a média infinita, não importa o quanto as outras foram boas. É como a moça do tempo dizer “impossível chover” e cair um dilúvio. A pílula 2c mostra como evitar isso.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Cada pergunta da prova ganha uma multa: −ln(chance que o modelo deu à letra real). Chance alta, multa pequena; chance zero, multa infinita. A nota do modelo é a média das multas, uma pergunta valendo um voto. Essa nota se chama NLL ou loss, e menor é melhor. Perplexidade é a mesma nota lida como “entre quantas opções o modelo está indeciso”.</div>
 
 <h2>Quiz</h2>
 <ol>
 <li><p>Um modelo deu chance 1/2 à letra real. Outro deu 1/10. Qual leva a multa menor?</p>
-<ol type="A"><li>O de 1/2</li><li>O de 1/10</li><li>Empatam</li></ol>
-<details><summary>Conferir</summary><p>A. 0,69 contra 2,30: mais chance na letra certa, menos multa.</p></details></li>
-<li><p>Um texto tem 9 respostas com multa média 1. Outro tem 1 resposta com multa 3. Qual é a nota das dez juntas?</p>
-<ol type="A"><li>2,0</li><li>1,2</li><li>3,0</li></ol>
-<details><summary>Conferir</summary><p>B. (9 × 1 + 3) ÷ 10 = 1,2. Cada resposta vale um voto.</p></details></li>
-<li><p>Na prova inteira, a resposta de <code>az</code> teve chance 0. Qual fica sendo a nota?</p>
-<ol type="A"><li>0,38, a mesma de abaca</li><li>Infinita</li><li>Zero</li></ol>
-<details><summary>Conferir</summary><p>B. Uma única multa infinita deixa a média infinita. O capítulo 2c mostra como evitar isso.</p></details></li>
+<ol type="A"><li>O de 1/10</li><li>O de 1/2</li><li>Empatam</li></ol>
+<details><summary>Conferir</summary><p>B. 0,69 contra 2,30: mais chance na letra certa, menos multa.</p></details></li>
+<li><p>Um texto tem 9 perguntas com multa média 1. Outro tem 1 pergunta com multa 3. Qual é a nota das dez juntas?</p>
+<ol type="A"><li>2,0</li><li>3,0</li><li>1,2</li></ol>
+<details><summary>Conferir</summary><p>C. (9 × 1 + 3) ÷ 10 = 1,2. Cada pergunta vale um voto.</p></details></li>
+<li><p>Na prova inteira, a pergunta de <code>az</code> teve chance 0. Qual fica sendo a nota?</p>
+<ol type="A"><li>Infinita</li><li>0,38, a mesma de abaca</li><li>Zero</li></ol>
+<details><summary>Conferir</summary><p>A. Uma única multa infinita deixa a média infinita. A pílula 2c mostra como evitar isso.</p></details></li>
 </ol>
 
 <h2>Para assistir</h2>

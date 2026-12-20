@@ -1,30 +1,42 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>2c · O zero e a ficha extra</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 2 · pílula 3 de 3 · 7 min</p>
+<a class="lang" href="en/0002c-o-zero-e-a-ficha-extra.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 2 · pílula 3 de 3 · 10 min</p>
 <h1>O zero e a ficha extra</h1>
-<p>No capítulo 2b, uma única resposta com chance 0 deixou a nota infinita. Isso aconteceu com <code>az</code>: o treino nunca viu <code>z</code>. Hoje vemos o conserto mais simples.</p>
 
-<h2>Uma caixa para o desconhecido</h2>
-<p>Pense em cada letra do treino como uma caixa onde guardamos fichas: uma ficha por vez que a letra apareceu. Depois de <code>a</code>, o treino guardou 2 fichas na caixa <code>b</code> e 1 na caixa <code>c</code>.</p>
-<p>Além das letras do treino, o modelo tem uma caixa chamada <strong>desconhecido</strong>. Toda letra que o treino nunca viu, como <code>z</code>, cai nela. A lista de caixas é montada só com o treino.</p>
+<p class="story">Um amigo seu só conhece cachorros pretos e brancos. Um dia você pergunta: “e se aparecer um cachorro caramelo?”. Ele responde: “impossível, isso não existe”. No dia seguinte, um vira-lata caramelo atravessa a rua. Seu amigo não errou por pouco: errou feio, porque disse “impossível”. Uma pessoa sensata diria “nunca vi, mas pode acontecer”. Esta pílula ensina o modelo a ser essa pessoa sensata.</p>
 
-<h2>A ficha extra</h2>
-<p>O conserto: antes de calcular as chances, damos <strong>uma ficha extra a cada caixa</strong>. Depois de <code>a</code>, fica assim:</p>
+<h2>A ideia em uma frase</h2>
+<p>Antes de calcular as chances, damos <strong>uma ficha extra a cada caixa</strong>; assim nenhuma letra fica com chance zero, e nenhuma multa fica infinita.</p>
+
+<h2>O problema, de novo</h2>
+<p>Na pílula 2b, a pergunta de <code>az</code> teve chance 0, porque o treino nunca viu <code>z</code>. A multa de chance 0 é infinita, e uma multa infinita deixa a nota da prova inteira infinita. O modelo agiu como o amigo dos cachorros: disse “impossível” para algo que aconteceu.</p>
+
+<h2>Primeiro: uma caixa para o desconhecido</h2>
+<p>Lembra das caixas de bolinhas do capítulo 1? Vamos chamar as bolinhas de <strong>fichas</strong>. Depois de <code>a</code>, o treino guardou 2 fichas na caixa <code>b</code> e 1 na caixa <code>c</code>.</p>
+<p>Além das letras do treino, o modelo ganha uma caixa chamada <dfn>desconhecido</dfn>. Toda letra que o treino nunca viu, como <code>z</code>, cai nela. A lista de caixas é montada só com o treino: <code>a</code>, <code>b</code>, <code>c</code> e desconhecido. Quatro caixas.</p>
+
+<h2>Depois: uma ficha extra em cada caixa</h2>
+<p>Agora o conserto. Antes de calcular as chances, colocamos <strong>uma ficha extra em cada uma das quatro caixas</strong>. Depois de <code>a</code>, fica assim:</p>
 <pre>Caixa         fichas reais + extra = total
 a                  0       +   1   =   1
 b                  2       +   1   =   3
 c                  1       +   1   =   2
 desconhecido       0       +   1   =   1
                                   soma 7</pre>
-<p>Repare na caixa <code>a</code>: o zero não vem só de letra nova. Depois de <code>a</code>, o treino nunca viu outro <code>a</code>, e a ficha extra também conserta esse par nunca visto.</p>
-<p>Agora <code>z</code> recebe 1/7 em vez de 0, e a multa deixa de ser infinita. Esse truque tem nome técnico: <strong>suavização de Laplace</strong>. No código, a quantidade de fichas extras se chama <code>alpha</code>: aqui, <code>alpha = 1</code>.</p>
+<p>Agora <code>z</code>, que cai na caixa desconhecido, recebe 1/7 em vez de 0. A multa deixa de ser infinita. O modelo passou a dizer “nunca vi, mas pode acontecer”.</p>
+<p>Repare na caixa <code>a</code>: o zero não vinha só de letra nova. Depois de <code>a</code>, o treino nunca viu outro <code>a</code>, e a ficha extra também conserta esse par nunca visto.</p>
+<p>Esse truque tem nome técnico: <dfn>suavização de Laplace</dfn>. No código, a quantidade de fichas extras se chama <code>alpha</code>; aqui, <code>alpha = 1</code>.</p>
+
+<h2>Outra forma de ver: dividir o bolo</h2>
+<p class="story">Pense nas chances como um bolo que precisa ser dividido inteiro. Sem a ficha extra, <code>b</code> ficava com 2/3 do bolo e <code>c</code> com 1/3, e não sobrava nem uma migalha para o resto. Com a ficha extra, cada caixa garante uma fatia mínima antes da divisão. Ninguém fica de fora, mas as fatias grandes encolhem um pouco.</p>
 
 <h2>A ficha extra tem um preço</h2>
-<p>As letras frequentes perdem um pouco de chance: <code>b</code> depois de <code>a</code> caiu de 2/3 para 3/7. A suavização evita o infinito, mas não garante nota melhor.</p>
+<p>As letras frequentes perdem um pouco de chance: <code>b</code> depois de <code>a</code> caiu de 2/3 (cerca de 67%) para 3/7 (cerca de 43%). Dizendo de novo: a suavização evita o infinito, mas não garante nota melhor. Se a prova só tivesse letras comuns, a nota poderia até piorar.</p>
 
 <h2>A prova inteira, de novo</h2>
-<p>Com uma ficha extra em cada caixa, as cinco respostas da prova ficam assim. Depois de <code>b</code>, o treino guardou 2 fichas (2 + 4 extras = 6); depois de <code>c</code>, 1 ficha (1 + 4 extras = 5).</p>
+<p>Com uma ficha extra em cada caixa, as cinco perguntas da prova ficam assim. Depois de <code>b</code>, o treino guardou 2 fichas (2 + 4 extras = 6); depois de <code>c</code>, 1 ficha (1 + 4 extras = 5).</p>
 <table><thead><tr><th>Pista → letra real</th><th>Chance</th><th>Multa</th></tr></thead><tbody>
 <tr><td>a → b</td><td>3/7</td><td>0,85</td></tr>
 <tr><td>b → a</td><td>3/6</td><td>0,69</td></tr>
@@ -32,10 +44,15 @@ desconhecido       0       +   1   =   1
 <tr><td>c → a</td><td>2/5</td><td>0,92</td></tr>
 <tr><td>a → z (desconhecido)</td><td>1/7</td><td>1,95</td></tr>
 </tbody></table>
-<p>A média das cinco multas é <strong>1,13</strong>, que dá perplexidade 3,1: indeciso como quem sorteia entre três letras. Esse é o placar do modelo de bigramas no PR.</p>
+<p>Não precisa calcular essas multas à mão: cada uma é −ln da chance, numa calculadora. Mas confira uma: 3/6 é 1/2, e a tabela da pílula 2b diz que chance 1/2 dá multa 0,69. E 1/7 é menor que 1/3, por isso a multa de <code>z</code> (1,95) é maior que a de 1/3 (1,10).</p>
+<p>A média das cinco multas é <strong>1,13</strong>, que dá perplexidade 3,1: indeciso como quem sorteia entre três letras. Esse é o placar do modelo de bigramas no PR. Não é infinito, e é isso que a ficha extra comprou.</p>
 
-<h2>Comparar com um modelo mais simples</h2>
-<p>Um modelo ainda mais simples, o <strong>unigrama</strong>, ignora a pista e conta só as letras que vieram depois de outra no treino: <code>a</code> 3 vezes, <code>b</code> 2, <code>c</code> 1. Com a mesma ficha extra nas 4 caixas (total 10), ele tira <strong>1,39</strong> na mesma prova. O bigrama ganhou: olhar a letra anterior ajudou, ao menos nesta prova pequena.</p>
+<details><summary>Para ir além (opcional): comparar com um modelo mais simples</summary>
+<p>Um modelo ainda mais simples, o <dfn>unigrama</dfn>, ignora a pista: olha só quantas vezes cada letra apareceu como <strong>resposta</strong> no treino. A primeira letra de cada palavra nunca é resposta, só pista, como na pílula 2a. Nos pares ab, ba, ab, ba, ac, ca, as respostas são b, a, b, a, c, a: <code>a</code> 3 vezes, <code>b</code> 2, <code>c</code> 1. Com uma ficha extra em cada uma das 4 caixas, o total vira 6 + 4 = 10. Para <code>a → b</code> ele dá 3/10, seja qual for a pista.</p>
+<p>Na mesma prova, o unigrama tira <strong>1,39</strong>. O bigrama, com 1,13, ganhou: olhar a letra anterior ajudou, ao menos nesta prova pequena.</p>
+</details>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Chance zero dá multa infinita, e uma multa infinita estraga a nota. O conserto tem dois passos: uma caixa “desconhecido” para letras novas, e uma ficha extra em cada caixa antes de calcular as chances (suavização de Laplace). Assim nada fica impossível. O preço: as letras frequentes perdem um pouco de chance. Na nossa prova, o bigrama suavizado tira 1,13. (Extra: o unigrama, que ignora a pista, tira 1,39.)</div>
 
 <h2>Quiz</h2>
 <ol>
@@ -43,8 +60,11 @@ desconhecido       0       +   1   =   1
 <ol type="A"><li>0</li><li>1/6</li><li>1/9</li></ol>
 <details><summary>Conferir</summary><p>C. A caixa <code>y</code> fica com 1 ficha; o total vai de 6 para 9, porque entraram 3 fichas, uma por caixa.</p></details></li>
 <li><p>A ficha extra sempre melhora a nota?</p>
-<ol type="A"><li>Sim, sempre</li><li>Não: ela tira chance das letras frequentes</li><li>Só quando há letras novas</li></ol>
+<ol type="A"><li>Sim, em qualquer prova</li><li>Não, às vezes ela piora</li><li>Só se houver letra nova</li></ol>
 <details><summary>Conferir</summary><p>B. Ela evita o zero, mas espalha chance; se a prova só tiver letras comuns, a nota pode piorar. E ela não ajuda só com letras novas: ajuda também com pares nunca vistos, como a → a.</p></details></li>
+<li><p>Em que caixa cai a letra <code>w</code>, que nunca apareceu no treino?</p>
+<ol type="A"><li>Na caixa desconhecido</li><li>Numa caixa nova criada para ela</li><li>Em nenhuma: ela é ignorada</li></ol>
+<details><summary>Conferir</summary><p>A. As caixas vêm só do treino; toda letra nova cai na caixa desconhecido.</p></details></li>
 </ol>
 
 <details><summary>Olhar de revisor (opcional)</summary>
@@ -55,8 +75,10 @@ desconhecido       0       +   1   =   1
 <p>O código deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/2">PR #2</a>. Você não precisa escrever nem rodar código.</p>
 <ol>
 <li>Em <code>exercises/0002/validation.py</code>, ache <code>UNK</code>: é a caixa “desconhecido”. Ache <code>alpha</code>: é a ficha extra.</li>
-<li>Em <code>exercises/0002/test_validation.py</code>, o teste <code>test_media_por_alvo</code> compara a nota da prova com <code>(4*a+b)/5</code>. Atenção: ali <code>a</code> e <code>b</code> não são letras; <code>a</code> é a multa média de abaca e <code>b</code> a de az. Que regra do capítulo 2b essa conta protege?</li>
+<li>Em <code>exercises/0002/test_validation.py</code>, o teste <code>test_media_por_alvo</code> compara a nota da prova com <code>(4*a+b)/5</code>. Atenção: ali <code>a</code> e <code>b</code> não são letras; <code>a</code> é a multa média de abaca e <code>b</code> a de az. Que regra da pílula 2b essa conta protege?</li>
+<li>Ache <code>test_documentos_separados</code>: de <code>ab</code> e <code>cd</code> saem só a→b e c→d, nunca b→c. É a regra “cada palavra sozinha” da pílula 2a.</li>
 </ol>
+<details><summary>Resposta</summary><p>“Cada pergunta, um voto”: abaca pesa 4 e az pesa 1, num total de 5.</p></details>
 
 <h2>Para assistir</h2>
 <ul>

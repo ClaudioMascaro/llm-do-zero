@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2c · The zero and the extra chip</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0002c-o-zero-e-a-ficha-extra.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 2 · part 3 of 3 · 10 min</p>
+<h1>The zero and the extra chip</h1>
+
+<p class="story">A friend of yours has only ever seen black and white dogs. One day you ask: “what if a caramel-colored dog showed up?” They answer: “impossible, that doesn’t exist.” The next day, a caramel stray crosses the street. Your friend wasn’t slightly wrong: they were badly wrong, because they said “impossible”. A sensible person would say “I’ve never seen one, but it could happen.” This lesson teaches the model to be that sensible person.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Before computing the probabilities, we give <strong>one extra chip to every box</strong>; that way no letter is left with probability zero, and no penalty becomes infinite.</p>
+
+<h2>The problem, again</h2>
+<p>In lesson 2b, the <code>az</code> question got probability 0, because training never saw <code>z</code>. The penalty for probability 0 is infinite, and one infinite penalty makes the grade for the whole exam infinite. The model acted like the friend with the dogs: it said “impossible” about something that happened.</p>
+
+<h2>First: a box for the unknown</h2>
+<p>Remember the marble boxes from chapter 1? Let’s call the marbles <strong>chips</strong>. After <code>a</code>, training put 2 chips in box <code>b</code> and 1 in box <code>c</code>.</p>
+<p>Besides the training letters, the model gets a box called <dfn>unknown</dfn>. Every letter training never saw, like <code>z</code>, goes into it. The list of boxes is built from the training set only: <code>a</code>, <code>b</code>, <code>c</code> and unknown. Four boxes.</p>
+
+<h2>Then: one extra chip in every box</h2>
+<p>Now the fix. Before computing the probabilities, we put <strong>one extra chip in each of the four boxes</strong>. After <code>a</code>, it looks like this:</p>
+<pre>Box           real chips + extra = total
+a                  0     +   1   =   1
+b                  2     +   1   =   3
+c                  1     +   1   =   2
+unknown            0     +   1   =   1
+                                sum 7</pre>
+<p>Now <code>z</code>, which falls into the unknown box, gets 1/7 instead of 0. The penalty is no longer infinite. The model now says “I’ve never seen it, but it could happen.”</p>
+<p>Look at box <code>a</code>: the zero didn’t come only from new letters. After <code>a</code>, training never saw another <code>a</code>, and the extra chip also fixes that never-seen pair.</p>
+<p>This trick has a technical name: <dfn>Laplace smoothing</dfn> (also called add-one smoothing). In the code, the number of extra chips is called <code>alpha</code>; here, <code>alpha = 1</code>.</p>
+
+<h2>Another way to see it: sharing a cake</h2>
+<p class="story">Think of the probabilities as a cake that has to be shared out completely. Without the extra chip, <code>b</code> got 2/3 of the cake and <code>c</code> got 1/3, with not a crumb left for anyone else. With the extra chip, every box is guaranteed a minimum slice before the cake is divided. Nobody is left out, but the big slices shrink a little.</p>
+
+<h2>The extra chip has a price</h2>
+<p>Frequent letters lose a bit of probability: <code>b</code> after <code>a</code> dropped from 2/3 (about 67%) to 3/7 (about 43%). Saying it again: smoothing prevents the infinity, but it doesn’t guarantee a better grade. If the exam only had common letters, the grade could even get worse.</p>
+
+<h2>The whole exam, again</h2>
+<p>With one extra chip in every box, the five exam questions look like this. After <code>b</code>, training put in 2 chips (2 + 4 extra = 6); after <code>c</code>, 1 chip (1 + 4 extra = 5).</p>
+<table><thead><tr><th>Clue → real letter</th><th>Probability</th><th>Penalty</th></tr></thead><tbody>
+<tr><td>a → b</td><td>3/7</td><td>0.85</td></tr>
+<tr><td>b → a</td><td>3/6</td><td>0.69</td></tr>
+<tr><td>a → c</td><td>2/7</td><td>1.25</td></tr>
+<tr><td>c → a</td><td>2/5</td><td>0.92</td></tr>
+<tr><td>a → z (unknown)</td><td>1/7</td><td>1.95</td></tr>
+</tbody></table>
+<p>You don’t need to compute these penalties by hand: each one is −ln of the probability, on a calculator. But check one: 3/6 is 1/2, and the table in lesson 2b says probability 1/2 gives a penalty of 0.69. And 1/7 is smaller than 1/3, which is why the penalty for <code>z</code> (1.95) is bigger than the one for 1/3 (1.10).</p>
+<p>The average of the five penalties is <strong>1.13</strong>, which gives a perplexity of 3.1: as undecided as someone picking among three letters. That is the bigram model’s score in the PR. It is not infinite, and that is what the extra chip bought us.</p>
+
+<details><summary>Going further (optional): comparing with a simpler model</summary>
+<p>An even simpler model, the <dfn>unigram model</dfn>, ignores the clue: it only looks at how many times each letter appeared as an <strong>answer</strong> in training. The first letter of each word is never an answer, only a clue, as in lesson 2a. In the pairs ab, ba, ab, ba, ac, ca, the answers are b, a, b, a, c, a: <code>a</code> 3 times, <code>b</code> 2, <code>c</code> 1. With one extra chip in each of the 4 boxes, the total becomes 6 + 4 = 10. For <code>a → b</code> it gives 3/10, whatever the clue.</p>
+<p>On the same exam, the unigram model scores <strong>1.39</strong>. The bigram model, at 1.13, wins: looking at the previous letter helped, at least on this small exam.</p>
+</details>
+
+<div class="recap"><strong>To sum up again.</strong> Zero probability means an infinite penalty, and one infinite penalty ruins the grade. The fix has two steps: an “unknown” box for new letters, and one extra chip in every box before computing the probabilities (Laplace smoothing). That way nothing is impossible. The price: frequent letters lose a bit of probability. On our exam, the smoothed bigram model scores 1.13. (Extra: the unigram model, which ignores the clue, scores 1.39.)</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>After <code>x</code>, training put in 6 chips. There are 3 boxes. Box <code>y</code> stayed empty. With one extra chip in every box, what is the probability of <code>y</code>?</p>
+<ol type="A"><li>0</li><li>1/6</li><li>1/9</li></ol>
+<details><summary>Check</summary><p>C. Box <code>y</code> ends up with 1 chip; the total goes from 6 to 9, because 3 chips were added, one per box.</p></details></li>
+<li><p>Does the extra chip always improve the grade?</p>
+<ol type="A"><li>Yes, on any exam</li><li>No, sometimes it gets worse</li><li>Only if there is a new letter</li></ol>
+<details><summary>Check</summary><p>B. It prevents the zero, but it spreads probability around; if the exam only has common letters, the grade can get worse. And it doesn’t only help with new letters: it also helps with never-seen pairs, like a → a.</p></details></li>
+<li><p>Which box does the letter <code>w</code>, never seen in training, fall into?</p>
+<ol type="A"><li>The unknown box</li><li>A new box created for it</li><li>None: it is ignored</li></ol>
+<details><summary>Check</summary><p>A. The boxes come from training only; every new letter falls into the unknown box.</p></details></li>
+</ol>
+
+<details><summary>Reviewer’s view (optional)</summary>
+<p>A PR uses the exam texts to decide which letters get their own box, but only counts chips from training. Would you approve it? No: the exam changed the boxes, and with them the total number of chips each probability is divided by. The list of boxes comes from training only, and the “unknown” box is already reserved.</p>
+</details>
+
+<h2>Review the chapter 2 PR</h2>
+<p>The code for this chapter is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/2">PR #2</a>. You don’t need to write or run code.</p>
+<ol>
+<li>In <code>exercises/0002/validation.py</code>, find <code>UNK</code>: it is the “unknown” box. Find <code>alpha</code>: it is the extra chip.</li>
+<li>In <code>exercises/0002/test_validation.py</code>, the test <code>test_media_por_alvo</code> compares the exam grade with <code>(4*a+b)/5</code>. Careful: there <code>a</code> and <code>b</code> are not letters; <code>a</code> is the average penalty for abaca and <code>b</code> the one for az. Which rule from lesson 2b does this calculation protect?</li>
+<li>Find <code>test_documentos_separados</code>: from <code>ab</code> and <code>cd</code> come only a→b and c→d, never b→c. It is the “each word on its own” rule from lesson 2a.</li>
+</ol>
+<details><summary>Answer</summary><p>“One question, one vote”: abaca weighs 4 and az weighs 1, for a total of 5.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=3650s">Karpathy · building makemore</a>, from 1:00:50: the same extra chip (he calls them <em>fake counts</em>) to avoid zero probability.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Jurafsky and Martin · N-gram Language Models</a>, sections 3.2, 3.3 and 3.6.1.</p></details>
+<p><a href="0002b-a-multa.html">Previous: 2b · The penalty</a> · <a href="0003-amostragem.html">Next: 3a · Generating is predicting again</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>
