@@ -12,7 +12,8 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0003b | [Logit, softmax e temperatura](lessons/0003b-logit-softmax-temperatura.html) | Transformar pontuações em chances e ver a temperatura mudar a confiança sem mudar a ordem. |
 | 0004a | [Um botão e uma ladeira](lessons/0004-gradiente.html) | Ver a multa como ladeira, medir a inclinação com um passinho e dar um passo de aprendizado. |
 | 0004b | [A regra p − y](lessons/0004b-a-regra-p-menos-y.html) | Conferir o atalho p − y contra a diferença finita e testar o sinal do passo. |
-| 0005 | [Bigramas neurais](lessons/0005-bigramas-neurais.html) | Treinar uma tabela de logits em PyTorch e comparar com o baseline de contagem, mantendo dados e vocabulário. |
+| 0005a | [Uma tabela de pontuações](lessons/0005-bigramas-neurais.html) | Guardar logits em vez de chances e prever pegando uma linha da tabela. |
+| 0005b | [A tabela aprende](lessons/0005b-a-tabela-aprende.html) | Treinar a tabela por gradiente em lote e comparar com a contagem nos mesmos alvos; ver o mesmo treino com autograd do PyTorch. |
 | 0006 | [Tokenização](lessons/0006-tokenizacao-bpe.html) | Implementar os primeiros merges de BPE em bytes e testar round-trip, inclusive para acentos; não comparar perplexidade por token entre tokenizers distintos. |
 | 0007 | [Lotes e janelas](lessons/0007-lotes-e-janelas.html) | Construir pares deslocados em um token e testar shapes e fronteiras do split; usar IDs de bytes UTF-8 no comparativo principal. |
 | 0008 | [Atenção causal](lessons/0008-atencao-causal.html) | Implementar atenção multi-head causal e testar que mudar tokens futuros não muda a saída do prefixo. |
@@ -32,7 +33,7 @@ Os capítulos atuais estão sendo divididos em pílulas menores, começando pelo
 
 | Lição | Conceito | Grupo |
 |---|---|---|
-| 0005b | Otimizadores: SGD, momentum, AdamW, warmup e cosseno | otimizadores |
+| 0005c | Otimizadores: SGD, momentum, AdamW, warmup e cosseno | otimizadores |
 | 0010b | Muon e a comparação justa de otimizadores | otimizadores |
 | 0012 | SFT e LoRA | pós-treino |
 | 0013 | Preferências: RLHF (conceito) e DPO | pós-treino |

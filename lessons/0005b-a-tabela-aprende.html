@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5b · A tabela aprende</title><link rel="stylesheet" href="../assets/lesson.css">
+<main><p class="eyebrow">LLM do zero · capítulo 5 · pílula 2 de 2 · 7 min</p>
+<h1>A tabela aprende</h1>
+<p>Na pílula 5a, a tabela W começou com zeros. Agora ela aprende com o gradiente. A pergunta do capítulo: aprender por gradiente é melhor do que contar?</p>
+
+<h2>A mesma regra do capítulo 4, uma letra por vez</h2>
+<p>No capítulo 4b, o gradiente de um logit era p − y. Aqui cada linha tem um logit por letra, e a regra vale para cada um:</p>
+<pre>gradiente do logit da letra j = chance dada a j − (1 se j era a certa, 0 se não)</pre>
+<p>Com duas letras, é a mesma conta do 4b: a letra certa recebe p − 1, e a errada recebe p − 0, porque a chance que sobrou para ela também entrou na multa. Uma sobe, a outra desce.</p>
+<p>Exemplo: pesos em zero, e o treino mostra <code>a → b</code>. A linha de <code>a</code> dá 1/2 a cada letra.</p>
+<table><thead><tr><th>Logit</th><th>chance</th><th>era a certa?</th><th>gradiente</th><th>passo</th></tr></thead><tbody>
+<tr><td>a → a</td><td>0,5</td><td>não (0)</td><td>+0,5</td><td>desce</td></tr>
+<tr><td>a → b</td><td>0,5</td><td>sim (1)</td><td>−0,5</td><td>sobe</td></tr>
+</tbody></table>
+<p>A linha de <code>b</code> não foi consultada, então não muda.</p>
+
+<h2>Um lote é a média de vários exemplos</h2>
+<p>O treino deste capítulo tem 4 textos (<code>aba</code>, <code>aab</code>, <code>bba</code>, <code>bab</code>) e 8 pares. Em cada passo, calculamos o gradiente de cada par, tiramos a média dos 8 e damos um passo. Um grupo de exemplos tratados juntos se chama <strong>lote</strong>. O PR repete isso 80 vezes, com taxa 1.</p>
+
+<h2>Contar e aprender chegam ao mesmo lugar</h2>
+<p>Depois de <code>a</code>, o treino viu <code>b</code> 3 vezes e <code>a</code> 1 vez. A contagem dá 3/4 e 1/4. Depois de <code>b</code> é o espelho: <code>a</code> 3 vezes, <code>b</code> 1 vez. Depois de 80 passos, a tabela aprendida dá as mesmas chances. Os números do PR:</p>
+<table><thead><tr><th></th><th>multa no treino (8 alvos)</th><th>multa na validação (6 alvos)</th></tr></thead><tbody>
+<tr><td>Antes de treinar (1/2 para tudo)</td><td>0,693</td><td>0,693</td></tr>
+<tr><td>Contagem</td><td>0,562</td><td>1,386</td></tr>
+<tr><td>Tabela aprendida</td><td>0,562</td><td>1,386</td></tr>
+</tbody></table>
+<p>A validação (<code>aaaa</code> e <code>bbbb</code>) repete a mesma letra, o oposto do treino, que quase sempre alterna. Todo par da validação é a → a ou b → b, e os dois métodos dão só 1/4 a eles: −ln(1/4) = 1,386, o dobro de chutar 1/2 (0,693). Por isso os dois métodos pioram na validação.</p>
+<p>Aprender por gradiente não ganhou nada sobre contar, e não deveria: com uma linha por letra, a tabela de menor multa <strong>no treino</strong> é a própria contagem (sem ficha extra). Na validação, nenhuma das duas bate o chute 1/2.</p>
+<p>A vantagem do gradiente aparece depois, quando o modelo é grande demais para contar. Este capítulo mostra que ele chega ao lugar certo.</p>
+
+<h2>PyTorch: o gradiente calculado sozinho</h2>
+<p>A versão principal calcula o gradiente à mão, em Python. O arquivo <code>neural_torch.py</code> faz o mesmo treino com <strong>PyTorch</strong>, uma biblioteca em que o gradiente é calculado sozinho (o nome disso é <strong>autograd</strong>). Daqui em diante, os modelos usam PyTorch.</p>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>A tabela tem 4 letras (4×4). Um único exemplo <code>x → y</code> entra no primeiro passo, com pesos em zero. Quais logits mudam?</p>
+<ol type="A"><li>Só a célula (x, y)</li><li>As quatro células da linha x</li><li>Toda a coluna y</li></ol>
+<details><summary>Conferir</summary><p>B. O alvo y sobe e as outras três letras da linha x descem: todas entraram na softmax daquela linha. As outras linhas não foram consultadas.</p></details></li>
+<li><p>A multa de treino caiu de 0,693 para 0,562. Isso prova que o modelo vai bem em texto novo?</p>
+<ol type="A"><li>Sim, a multa caiu</li><li>Só com mais passos</li><li>Não, é preciso olhar a validação</li></ol>
+<details><summary>Conferir</summary><p>C. Treino e validação medem coisas diferentes; só a validação fala de texto novo. Aqui ela subiu para 1,386.</p></details></li>
+<li><p>Dois textos terminam em <code>x</code>, mas a letra certa depende da penúltima. O treino já parou de melhorar. O que ajudaria?</p>
+<ol type="A"><li>Mais passos na mesma tabela</li><li>Um modelo que olhe mais de uma letra</li><li>Uma taxa maior</li></ol>
+<details><summary>Conferir</summary><p>B. Os dois textos consultam a mesma linha; nenhum treino na mesma tabela separa os dois.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 5</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/5">PR #5</a>, em <code>exercises/0005/neural.py</code>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>Na função <code>gradiente</code>, a linha <code>grad[x][j] += (exp(lp) - (j == y)) / len(pares)</code> é a regra desta página: chance menos 1 se for a certa, dividido pelo tamanho do lote. <code>log_probs</code> devolve o ln de cada chance (forma estável, como a <code>perda</code> do 4b), e <code>exp(lp)</code> desfaz o ln. Em Python, <code>(j == y)</code> vale 1 ou 0.</li>
+<li>O teste <code>test_gradiente_local</code> confere a tabela do exemplo: um par <code>a → b</code> dá <code>[[.5, -.5], [0, 0]]</code>, e a linha de b fica em zero.</li>
+<li><code>test_gradiente_no_lote</code> é o teste das duas réguas do 4b: confere a fórmula contra o passinho (h = 0,00001) nos 4 pesos, com o lote de 8 pares.</li>
+<li>Em <code>test_mesmos_alvos_e_contagem</code>, qual linha prova que a tabela aprendida e a contagem dão a mesma multa?</li>
+</ol>
+<details><summary>Resposta</summary><p><code>self.assertAlmostEqual(perda(w,pares), perda_contagem(self.t,pares), places=6)</code>, rodada no treino e na validação.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=3777s">Karpathy · building makemore</a>, de 1:02:57 a 1:54:31: a tabela de logits treinada por gradiente no PyTorch.</li>
+<li>Aprofundamento: <a href="https://www.youtube.com/watch?v=msHyYioAyNE">Stanford CS336 (2025) · Lecture 2: PyTorch, Resource Accounting</a>: tensores e autograd.</li>
+</ul>
+<p><a href="0005-bigramas-neurais.html">Anterior: 5a</a> · <a href="0006-tokenizacao-bpe.html">Próximo: capítulo 6</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>
