@@ -2,8 +2,19 @@
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LLM do zero · Glossário</title><link rel="stylesheet" href="../assets/lesson.css">
 <main><h1>Glossário de bolso</h1>
-<dl><dt><strong>Token</strong></dt><dd>Unidade que o modelo lê e prevê. Na lição 0001 é um caractere Python, não necessariamente um grafema visual.</dd>
-<dt><strong>Bigrama</strong></dt><dd>Par de tokens adjacentes. Nosso preditor usa o primeiro como contexto para o segundo.</dd>
-<dt><strong>Probabilidade condicional</strong></dt><dd>Neste baseline, P(b | a) é a contagem de a → b dividida pelo total de transições que saem de a, desde que exista alguma.</dd>
-<dt><strong>Baseline</strong></dt><dd>Referência simples para comparar um experimento sob condições equivalentes.</dd></dl>
-<p><a href="../lessons/0001-proximo-token.html">Lição 0001</a> · <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf#page=2">Fonte: Jurafsky &amp; Martin, §3.1</a></p></main></html>
+<p>Cada termo diz em que capítulo aparece pela primeira vez. O glossário cresce junto com os capítulos.</p>
+<dl>
+<dt><strong>Token</strong> · cap. 1</dt><dd>Unidade que o modelo lê e prevê. Nos primeiros capítulos é um caractere; mais adiante, um byte ou um pedaço de palavra.</dd>
+<dt><strong>Bigrama</strong> · cap. 1</dt><dd>Par de tokens vizinhos. O modelo de bigramas usa só o token anterior para prever o próximo.</dd>
+<dt><strong>Probabilidade condicional, P(b | a)</strong> · cap. 1</dt><dd>Lê-se “a chance de vir b, sabendo que veio a”. No modelo de contagem, é quantas vezes a → b apareceu, dividido por quantas transições saíram de a.</dd>
+<dt><strong>Baseline</strong> · cap. 1</dt><dd>Modelo simples usado como referência para comparar um modelo melhor nas mesmas condições.</dd>
+<dt><strong>Treino</strong> · cap. 2a</dt><dd>Os textos que o modelo usa para aprender (aqui, para contar).</dd>
+<dt><strong>Validação</strong> · cap. 2a</dt><dd>Textos guardados fora do treino, usados como prova para medir o modelo em texto novo.</dd>
+<dt><strong>Multa, NLL ou loss</strong> · cap. 2b</dt><dd>Para cada resposta real, −ln(chance que o modelo deu a ela). A nota do modelo é a média dessas multas, uma por resposta. Menor é melhor.</dd>
+<dt><strong>Nat</strong> · cap. 2b</dt><dd>Unidade da multa quando se usa o logaritmo natural.</dd>
+<dt><strong>Perplexidade</strong> · cap. 2b</dt><dd>exp(NLL). Diz entre quantas opções igualmente prováveis o modelo parece estar escolhendo. Perplexidade 2 é como sortear entre duas.</dd>
+<dt><strong>Desconhecido (UNK)</strong> · cap. 2c</dt><dd>Caixa reservada para tokens que o treino nunca viu.</dd>
+<dt><strong>Suavização de Laplace</strong> · cap. 2c</dt><dd>Dar uma ficha extra a cada caixa antes de calcular as chances, para que nada fique com chance zero. No código, a quantidade se chama <code>alpha</code>.</dd>
+<dt><strong>Unigrama</strong> · cap. 2c</dt><dd>Modelo que ignora o contexto e usa só a frequência geral de cada token.</dd>
+</dl>
+<p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../lessons/0002-validacao-e-perplexidade.html">Capítulo 2</a> · <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Fonte: Jurafsky &amp; Martin, cap. 3</a></p></main></html>

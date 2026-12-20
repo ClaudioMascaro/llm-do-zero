@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2c · O zero e a ficha extra</title><link rel="stylesheet" href="../assets/lesson.css">
+<main><p class="eyebrow">LLM do zero · capítulo 2c de 3 · 7 min</p>
+<h1>O zero e a ficha extra</h1>
+<p>No capítulo 2b, uma única resposta com chance 0 deixou a nota infinita. Isso aconteceu com <code>az</code>: o treino nunca viu <code>z</code>. Hoje vemos o conserto mais simples.</p>
+
+<h2>Uma caixa para o desconhecido</h2>
+<p>Pense em cada letra do treino como uma caixa onde guardamos fichas: uma ficha por vez que a letra apareceu. Depois de <code>a</code>, o treino guardou 2 fichas na caixa <code>b</code> e 1 na caixa <code>c</code>.</p>
+<p>Além das letras do treino, o modelo tem uma caixa chamada <strong>desconhecido</strong>. Toda letra que o treino nunca viu, como <code>z</code>, cai nela. A lista de caixas é montada só com o treino.</p>
+
+<h2>A ficha extra</h2>
+<p>O conserto: antes de calcular as chances, damos <strong>uma ficha extra a cada caixa</strong>. Depois de <code>a</code>, fica assim:</p>
+<pre>Caixa         fichas reais + extra = total
+a                  0       +   1   =   1
+b                  2       +   1   =   3
+c                  1       +   1   =   2
+desconhecido       0       +   1   =   1
+                                  soma 7</pre>
+<p>Repare na caixa <code>a</code>: o zero não vem só de letra nova. Depois de <code>a</code>, o treino nunca viu outro <code>a</code>, e a ficha extra também conserta esse par nunca visto.</p>
+<p>Agora <code>z</code> recebe 1/7 em vez de 0, e a multa deixa de ser infinita. Esse truque tem nome técnico: <strong>suavização de Laplace</strong>. No código, a quantidade de fichas extras se chama <code>alpha</code>: aqui, <code>alpha = 1</code>.</p>
+
+<h2>A ficha extra tem um preço</h2>
+<p>As letras frequentes perdem um pouco de chance: <code>b</code> depois de <code>a</code> caiu de 2/3 para 3/7. A suavização evita o infinito, mas não garante nota melhor.</p>
+
+<h2>A prova inteira, de novo</h2>
+<p>Com uma ficha extra em cada caixa, as cinco respostas da prova ficam assim. Depois de <code>b</code>, o treino guardou 2 fichas (2 + 4 extras = 6); depois de <code>c</code>, 1 ficha (1 + 4 extras = 5).</p>
+<table><thead><tr><th>Pista → letra real</th><th>Chance</th><th>Multa</th></tr></thead><tbody>
+<tr><td>a → b</td><td>3/7</td><td>0,85</td></tr>
+<tr><td>b → a</td><td>3/6</td><td>0,69</td></tr>
+<tr><td>a → c</td><td>2/7</td><td>1,25</td></tr>
+<tr><td>c → a</td><td>2/5</td><td>0,92</td></tr>
+<tr><td>a → z (desconhecido)</td><td>1/7</td><td>1,95</td></tr>
+</tbody></table>
+<p>A média das cinco multas é <strong>1,13</strong>, que dá perplexidade 3,1: indeciso como quem sorteia entre três letras. Esse é o placar do modelo de bigramas no PR.</p>
+
+<h2>Comparar com um modelo mais simples</h2>
+<p>Um modelo ainda mais simples, o <strong>unigrama</strong>, ignora a pista e conta só as letras que vieram depois de outra no treino: <code>a</code> 3 vezes, <code>b</code> 2, <code>c</code> 1. Com a mesma ficha extra nas 4 caixas (total 10), ele tira <strong>1,39</strong> na mesma prova. O bigrama ganhou: olhar a letra anterior ajudou, ao menos nesta prova pequena.</p>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Depois de <code>x</code>, o treino guardou 6 fichas. Há 3 caixas. A caixa <code>y</code> ficou vazia. Com uma ficha extra em cada caixa, qual é a chance de <code>y</code>?</p>
+<ol type="A"><li>0</li><li>1/6</li><li>1/9</li></ol>
+<details><summary>Conferir</summary><p>C. A caixa <code>y</code> fica com 1 ficha; o total vai de 6 para 9, porque entraram 3 fichas, uma por caixa.</p></details></li>
+<li><p>A ficha extra sempre melhora a nota?</p>
+<ol type="A"><li>Sim, sempre</li><li>Não: ela tira chance das letras frequentes</li><li>Só quando há letras novas</li></ol>
+<details><summary>Conferir</summary><p>B. Ela evita o zero, mas espalha chance; se a prova só tiver letras comuns, a nota pode piorar. E ela não ajuda só com letras novas: ajuda também com pares nunca vistos, como a → a.</p></details></li>
+</ol>
+
+<details><summary>Olhar de revisor (opcional)</summary>
+<p>Um PR usa os textos da prova para decidir quais letras ganham caixa própria, mas só conta fichas do treino. Você aprovaria? Não: a prova mudou as caixas, e com elas o total de fichas pelo qual cada chance é dividida. A lista de caixas vem só do treino, e a caixa “desconhecido” já está reservada.</p>
+</details>
+
+<h2>Revise o PR do capítulo 2</h2>
+<p>O código deste capítulo está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/2">PR #2</a>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li>Em <code>exercises/0002/validation.py</code>, ache <code>UNK</code>: é a caixa “desconhecido”. Ache <code>alpha</code>: é a ficha extra.</li>
+<li>Em <code>exercises/0002/test_validation.py</code>, o teste <code>test_media_por_alvo</code> compara a nota da prova com <code>(4*a+b)/5</code>. Atenção: ali <code>a</code> e <code>b</code> não são letras; <code>a</code> é a multa média de abaca e <code>b</code> a de az. Que regra do capítulo 2b essa conta protege?</li>
+</ol>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=3650s">Karpathy · building makemore</a>, a partir de 1:00:50: a mesma ficha extra (ele chama de <em>fake counts</em>) para evitar a chance zero.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Jurafsky e Martin · N-gram Language Models</a>, seções 3.2, 3.3 e 3.6.1.</p></details>
+<p><a href="0002b-a-multa.html">Anterior: 2b · A multa</a> · <a href="0003-amostragem.html">Próximo: capítulo 3</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

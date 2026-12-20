@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2b · A multa</title><link rel="stylesheet" href="../assets/lesson.css">
+<main><p class="eyebrow">LLM do zero · capítulo 2b de 3 · 6 min</p>
+<h1>A multa</h1>
+<p>No capítulo 2a, cada pergunta da prova virou uma chance anotada. Agora transformamos essas chances numa nota única, para comparar modelos.</p>
+
+<h2>Uma multa por resposta</h2>
+<p>A regra é simples: se o modelo deu chance alta à letra real, a multa é baixa. Se deu chance baixa, a multa é alta. Se deu zero, a multa é infinita.</p>
+<table><thead><tr><th>Chance dada à letra real</th><th>Multa</th></tr></thead><tbody>
+<tr><td>1 (certeza, e acertou)</td><td>0</td></tr>
+<tr><td>1/2</td><td>0,69</td></tr>
+<tr><td>1/3</td><td>1,10</td></tr>
+<tr><td>1/10</td><td>2,30</td></tr>
+<tr><td>1/100</td><td>4,61</td></tr>
+<tr><td>0</td><td>infinita</td></tr>
+</tbody></table>
+<p>A conta por trás da tabela é <code>multa = −ln(chance)</code>, com o logaritmo natural. Você não precisa calcular: basta ler a tabela. Repare que a multa cresce depressa quando a chance fica pequena.</p>
+<p>Por que logaritmo? Porque, para saber a chance de um texto inteiro, as chances de cada letra se multiplicam. Com logaritmo, multiplicar vira somar, e a nota pode ser uma média simples.</p>
+
+<h2>A nota é a média das multas</h2>
+<p>Em <code>abaca</code>, as chances anotadas eram 2/3, 1, 1/3 e 1. As multas são 0,41, 0, 1,10 e 0. Somando, dá cerca de 1,5; dividindo pelas 4 respostas, a média é 0,38.</p>
+<p>Essa multa média tem um nome técnico: <strong>NLL</strong> (do inglês <em>negative log-likelihood</em>). Muitos códigos a chamam de <strong>loss</strong>. A unidade se chama <strong>nat</strong> (vem do logaritmo natural); pense nela como os “pontos” da multa. Menor é melhor.</p>
+
+<h2>Cada resposta vale um voto</h2>
+<p>A prova tem dois textos: <code>abaca</code> com 4 respostas e <code>az</code> com 1. A média junta as 5 respostas, não os 2 textos.</p>
+<p>Com números inventados para facilitar a conta:</p>
+<pre>Multas: 1, 1, 1, 1 (abaca) e 3 (az)
+Certo:  (1 + 1 + 1 + 1 + 3) ÷ 5 = 1,4
+Errado: (média de abaca + média de az) ÷ 2 = (1 + 3) ÷ 2 = 2,0</pre>
+<p>A conta errada dá à única resposta de <code>az</code> o mesmo peso das quatro de <code>abaca</code> juntas.</p>
+
+<h2>Perplexidade: a mesma nota, outra leitura</h2>
+<p>Às vezes a nota aparece como <strong>perplexidade</strong>. Ela responde: o modelo está tão indeciso quanto alguém escolhendo entre quantas opções iguais? Na tabela acima, 0,69 é a multa de chance 1/2. Por isso NLL de 0,69 dá perplexidade 2: como sortear entre duas letras. Quanto menor, melhor. A conta é <code>exp(NLL)</code>.</p>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Um modelo deu chance 1/2 à letra real. Outro deu 1/10. Qual leva a multa menor?</p>
+<ol type="A"><li>O de 1/2</li><li>O de 1/10</li><li>Empatam</li></ol>
+<details><summary>Conferir</summary><p>A. 0,69 contra 2,30: mais chance na letra certa, menos multa.</p></details></li>
+<li><p>Um texto tem 9 respostas com multa média 1. Outro tem 1 resposta com multa 3. Qual é a nota das dez juntas?</p>
+<ol type="A"><li>2,0</li><li>1,2</li><li>3,0</li></ol>
+<details><summary>Conferir</summary><p>B. (9 × 1 + 3) ÷ 10 = 1,2. Cada resposta vale um voto.</p></details></li>
+<li><p>Na prova inteira, a resposta de <code>az</code> teve chance 0. Qual fica sendo a nota?</p>
+<ol type="A"><li>0,38, a mesma de abaca</li><li>Infinita</li><li>Zero</li></ol>
+<details><summary>Conferir</summary><p>B. Uma única multa infinita deixa a média infinita. O capítulo 2c mostra como evitar isso.</p></details></li>
+</ol>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=3014s">Karpathy · The spelled-out intro to language modeling: building makemore</a>, a partir de 50:14: a NLL calculada sobre um modelo de bigramas, como aqui.</li>
+<li>Aprofundamento: <a href="https://www.youtube.com/watch?v=x-R5l2HsXqM">Stanford CS336 (2025) · Lecture 12: Evaluation</a>, mais ou menos dos 8 aos 23 minutos: perplexidade e seus limites (trecho aproximado).</li>
+</ul>
+<p><a href="0002a-treino-e-prova.html">Anterior: 2a · Treino e prova</a> · <a href="0002c-o-zero-e-a-ficha-extra.html">Próximo: 2c · O zero e a ficha extra</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>
