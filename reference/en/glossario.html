@@ -37,6 +37,11 @@
 <dt><strong>Embedding</strong> · <em lang="pt-BR">Embedding</em> · ch. 5a</dt><dd>The row of numbers the model keeps for each token, the starting point of the next computations.</dd>
 <dt><strong>Batch</strong> · <em lang="pt-BR">Lote</em> · ch. 5b</dt><dd>A group of examples processed together in one step: the gradient is the average of their gradients.</dd>
 <dt><strong>PyTorch and autograd</strong> · <em lang="pt-BR">PyTorch e autograd</em> · ch. 5b</dt><dd>A neural network library; autograd is the part that computes gradients automatically.</dd>
+<dt><strong>Curvature</strong> · <em lang="pt-BR">Curva</em> · ch. 5c</dt><dd>How steep the penalty gets in one direction; the step blows up when the learning rate goes above 2 / curvature.</dd>
+<dt><strong>Momentum</strong> · <em lang="pt-BR">Momento</em> · ch. 5c</dt><dd>Keeping a velocity that adds up recent gradients: it speeds up where they agree and cancels where they switch sides.</dd>
+<dt><strong>Adam and bias correction</strong> · <em lang="pt-BR">Adam e correção de viés</em> · ch. 5d</dt><dd>Divides each direction&#x27;s step by the typical gradient size there; bias correction fixes the early averages, which start at zero.</dd>
+<dt><strong>Weight decay (AdamW)</strong> · <em lang="pt-BR">Decaimento dos pesos (AdamW)</em> · ch. 5d</dt><dd>Shrinking the weights a little at every step, separately from the gradient.</dd>
+<dt><strong>Warmup and cosine decay</strong> · <em lang="pt-BR">Aquecimento e descida em cosseno</em> · ch. 5d</dt><dd>A learning rate schedule: it rises in a straight line at the start and decays smoothly to zero at the end.</dd>
 <dt><strong>ID and token</strong> · <em lang="pt-BR">ID e token</em> · ch. 6a</dt><dd>A number that stands for a piece of text; each token has its own row in the model&#x27;s table.</dd>
 <dt><strong>Vocabulary</strong> · <em lang="pt-BR">Vocabulário</em> · ch. 6a</dt><dd>The set of all IDs the model knows.</dd>
 <dt><strong>Tokenizer</strong> · <em lang="pt-BR">Tokenizador</em> · ch. 6a</dt><dd>The program that cuts text into tokens and turns tokens back into text.</dd>

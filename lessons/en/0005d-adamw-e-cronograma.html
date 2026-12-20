@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5d · AdamW and the learning rate schedule</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0005d-adamw-e-cronograma.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 5 · part 4 of 4 · 12 min</p>
+<h1>AdamW and the learning rate schedule</h1>
+
+<p class="story">In a car with a stick shift, you don’t use the same gear on a steep climb and on a straight road. Each stretch needs its own. And nobody pulls out of the garage at 60 miles an hour, or parks at 60: you start slow, speed up on the highway and brake gradually as you arrive. Adam picks a gear for each direction. The learning rate schedule decides when to speed up and when to brake.</p>
+
+<h2>The idea in one sentence</h2>
+<p><strong>Adam</strong> divides each direction’s step by the typical size of the gradient there, so the wall and the floor move at a similar pace; the <strong>W</strong> shrinks the weights a little at every step; and the <strong>schedule</strong> starts with small steps, speeds up and ends by braking to a stop.</p>
+
+<h2>Adam: a gear for each direction</h2>
+<p>In lesson 5c, it all came down to one problem: the wall had a gradient 100 times bigger than the floor, and a step size could suit one or the other, not both. Adam keeps two memories for each direction:</p>
+<ul>
+<li><strong>m:</strong> the recent average of the gradient. At each step, m = 0.9 × m + 0.1 × gradient: the new gradient weighs 10%, and the history, 90%. It’s similar to momentum’s velocity: it says which way to go.</li>
+<li><strong>v:</strong> the recent average of the <strong>squared</strong> gradient, with weights 0.999 and 0.001, a much longer memory. It says how big the gradient usually is in that direction.</li>
+</ul>
+<p>Each direction’s step is rate × m / √v. If a direction’s gradient is always big, √v is big and the step shrinks. If it’s always small, √v is small and the step grows.</p>
+<p>With numbers: starting from [1, 1], the gradient is [1, 100]. On the first step, after the correction explained just below, m is the gradient itself and √v is its size (√(1²) = 1 and √(100²) = 100). So m / √v = [1, 1]: both directions move by exactly the learning rate. With rate 0.1, w goes to [0.9, 0.9]. The wall and the floor moved the same amount, even with gradients of such different sizes. Saying it again: Adam looks at the gradient’s direction and takes care of the size on its own.</p>
+<p>The correction: m and v start at zero, so the first averages come out skewed. Without a correction, on step 1 we’d have m = 0.1 × gradient and v = 0.001 × gradient², and m / √v would be 0.1 / √0.001 ≈ 3.16: a step three times bigger than the learning rate. Adam divides m by (1 − 0.9<sup>t</sup>) and v by (1 − 0.999<sup>t</sup>), where t is the step number. On step 1, that means dividing by 0.1 and by 0.001: m goes back to being the gradient, √v goes back to its size, and the step comes out as exactly the learning rate. This is called <dfn>bias correction</dfn>. Over time, 0.9<sup>t</sup> and 0.999<sup>t</sup> go to zero and the correction fades away.</p>
+
+<h2>The W: shrinking the weights a little</h2>
+<p><dfn>Weight decay</dfn> pulls each weight a little toward zero at every step, separately from the gradient:</p>
+<pre>w = w − rate × decay × w</pre>
+<p>With numbers: weights [2, −4], rate 0.5, decay 0.1 and zero gradient. Each weight loses 0.5 × 0.1 = 5% of its value: it becomes [1.9, −3.8].</p>
+<p>What is it for? Huge weights often go along with a model that memorizes details of the training data (memorizing is the problem in lessons 2a and 9b). Pulling them gently toward zero favors simpler solutions. The W in AdamW comes from doing this shrinking separately from the gradient average; the AdamW paper showed this works better than mixing the two inside Adam. The mini-GPT in chapter 10 uses AdamW with weight decay 0.01.</p>
+
+<h2>The schedule: warm up and brake</h2>
+<p class="story">Before a race, you warm up: you start with a jog. At the end, you don’t stop dead at the finish line: you slow down gradually. Training does the same with the learning rate.</p>
+<ul>
+<li><dfn>Warmup</dfn>: in the first steps, the rate rises in a straight line from a small fraction up to the peak. At the start, the memories m and v are based on only a few steps, and a big step based on them can throw the model far off.</li>
+<li><dfn>Cosine decay</dfn>: after the peak, the rate comes down smoothly, in the shape of half a cosine wave, until it reaches zero on the last step. Ever-smaller steps let the model settle at the bottom instead of bouncing around it.</li>
+</ul>
+<p>In a 10-step run, with peak 1 and a warmup of 3, the rates are:</p>
+<pre>0.33  0.67  1  1  0.93  0.75  0.5  0.25  0.07  0</pre>
+<p>The warmup starts at a third of the peak and rises a third per step. The peak shows up twice: it’s the last warmup step and the first cosine step.</p>
+
+<h2>The scoreboard in the valley</h2>
+<p>Every recipe starts from [1, 1] and takes 100 steps in the valley from lesson 5c. In the AdamW recipes, weight decay is set to zero, to compare only the way of moving; the W is for a different problem, memorizing.</p>
+<table><thead><tr><th>Recipe</th><th>Final penalty</th></tr></thead><tbody>
+<tr><td>SGD, rate 0.019 (just under the ceiling)</td><td>0.011</td></tr>
+<tr><td>Momentum, rate 0.005</td><td>0.00042</td></tr>
+<tr><td>AdamW without weight decay, fixed rate 0.1</td><td>0.00044</td></tr>
+<tr><td>AdamW without weight decay, peak 0.1, 10-step warmup and cosine</td><td>0.00000042</td></tr>
+</tbody></table>
+<p>With a fixed rate, AdamW gets close to the bottom and keeps bouncing around it: each step can still move up to about 0.1 in each direction. With the schedule, the final steps are tiny, and the penalty drops by another factor of about a thousand. Saying it again: the optimizer picks the gear for each direction; the schedule picks when to speed up and when to brake.</p>
+<p>A caution: this is a two-weight valley, chosen to fit on paper. The “AdamW with warmup and cosine” recipe is the standard for language models, but which recipe wins depends on the problem and the tuning. Comparing optimizers fairly is hard, and it’s the subject of a later chapter.</p>
+
+<div class="recap"><strong>To sum up again.</strong> For each direction, Adam keeps the average of the gradient (m) and the average of the squared gradient (v), and moves rate × m / √v: directions with big gradients take smaller steps, and directions with small gradients, bigger ones. The W shrinks the weights a little at every step, separately from the gradient. The schedule warms up at the start and decays along a cosine to zero. In the valley, AdamW with the schedule reached a penalty a thousand times lower than with a fixed rate.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>On Adam’s first step, the gradients are [3, 300] and the rate is 0.1. How far does each direction move?</p>
+<ol type="A"><li>0.3 and 30</li><li>0.1 and 10</li><li>0.1 and 0.1</li></ol>
+<details><summary>Check</summary><p>C. On the first step, m / √v is 1 in each direction (with the gradient’s sign): they all move by the learning rate.</p></details></li>
+<li><p>Weight 10, rate 0.1, decay 0.01 and zero gradient. What is the weight after one step?</p>
+<ol type="A"><li>9.9</li><li>9.99</li><li>9</li></ol>
+<details><summary>Check</summary><p>B. 10 − 0.1 × 0.01 × 10 = 10 − 0.01 = 9.99.</p></details></li>
+<li><p>Why does the rate go down to zero at the end of training?</p>
+<ol type="A"><li>To stop bouncing around the bottom</li><li>So training finishes faster</li><li>So the warmup starts over</li></ol>
+<details><summary>Check</summary><p>A. With big steps, the model overshoots the bottom and comes back; ever-smaller steps let it settle.</p></details></li>
+</ol>
+
+<h2>Review the chapter 5c PR</h2>
+<p>The code is in <code>exercises/0005c/otimizadores.py</code> and <code>exercises/0005c/test_otimizadores.py</code>, in plain Python. You don’t need to write or run code. Some names are in Portuguese: <code>perda</code> (“loss”) is the penalty, <code>gradiente</code> the gradient, <code>passo</code> a step, <code>taxa</code> the learning rate, <code>decaimento</code> the weight decay, <code>cronograma</code> the schedule and <code>Momento</code> momentum.</p>
+<ol>
+<li><code>perda</code> and <code>gradiente</code> are the valley from 5c: <code>CURVAS = (1., 100.)</code> (the curvatures). <code>test_gradiente_confere_com_passinho</code> is the two-rulers test from lesson 4b.</li>
+<li><code>SGD</code>, <code>Momento</code> and <code>AdamW</code> share the same method <code>passo(w, g, taxa)</code>. In <code>AdamW</code>, <code>c1</code> and <code>c2</code> are the bias correction, and <code>self.decaimento * x</code> is the W, outside the m and v calculation.</li>
+<li><code>cronograma</code> rises in a straight line during the warmup and then uses <code>cos</code> to come down to zero on the last step.</li>
+<li><code>test_teto_da_taxa_no_sgd</code> checks the table from 5c: 0.019 shrinks, 0.02 keeps bouncing and 0.021 blows up. <code>test_teto_do_momento</code> checks momentum’s 0.038 ceiling, and <code>test_placar</code> checks the two comparisons in this page’s scoreboard.</li>
+<li>Which test checks that Adam’s first step moves the same on the wall and on the floor?</li>
+</ol>
+<details><summary>Answer</summary><p><code>test_adam_primeiro_passo_igual_nas_duas_direcoes</code>: starting from [1, 1], both directions go to 0.9.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=dyNGd06MWn4">Stanford CS231N (2025) · Lecture 3: Regularization and Optimization</a>: Adam, AdamW and schedules, ending with the AdamW plus warmup and cosine recipe.</li>
+<li><a href="https://www.youtube.com/watch?v=l8pRSuU81PU&amp;t=8095s">Karpathy · Let's reproduce GPT-2 (124M)</a>, 2:14:55 to 2:26:21: AdamW, warmup, cosine decay and weight decay in a real GPT.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/1412.6980">Kingma and Ba · Adam: A Method for Stochastic Optimization</a> and <a href="https://arxiv.org/abs/1711.05101">Loshchilov and Hutter · Decoupled Weight Decay Regularization</a>, the AdamW paper.</p></details>
+<p><a href="0005c-descer-o-vale.html">Previous: 5c</a> · <a href="0006-tokenizacao-bpe.html">Next: 6a · Letters become numbers</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5c · Descer um vale comprido</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0005c-descer-o-vale.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 5 · pílula 3 de 4 · 11 min</p>
+<h1>Descer um vale comprido</h1>
+
+<p class="story">Lembra do morro com neblina da pílula 4a? Agora o terreno é outro: um vale comprido e estreito, como um cânion. As paredes dos lados são muito íngremes; o chão, que desce até o ponto mais baixo lá na frente, é quase plano. Você ainda está de olhos vendados e só sente a inclinação embaixo dos pés. A parede puxa forte para o lado; o chão puxa fraquinho para a frente. Quem segue só a inclinação passa o dia batendo de uma parede na outra e quase não anda para a frente.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Quando uma direção é muito mais íngreme que a outra, o passo do gradiente que serve para uma não serve para a outra; o <strong>teto da taxa</strong> vem da direção íngreme, e o <strong>momento</strong> ajuda a andar na direção plana sem passar do teto.</p>
+
+<h2>O vale em números</h2>
+<p>Para enxergar o problema, usamos uma multa de mentira, com só dois pesos, w1 e w2:</p>
+<pre>multa = ½ × (1 × w1² + 100 × w2²)</pre>
+<p>A direção w1 é o chão: curva 1, quase plana. A direção w2 é a parede: curva 100, cem vezes mais íngreme. O fundo do vale é w = [0, 0], com multa 0. O gradiente é [1 × w1, 100 × w2]: a inclinação de cada direção.</p>
+<p>Por que um vale de mentira? Porque cabe no papel. Num modelo de verdade existem milhões de direções, e algumas são muito mais íngremes que outras, exatamente como aqui. Dizendo de novo: o vale comprido é o problema de todo treino, em miniatura.</p>
+
+<h2>Um passo do gradiente, à mão</h2>
+<p>Partindo de w = [1, 1], o gradiente é [1, 100]. Com a taxa 0,01, o passo da pílula 4a dá:</p>
+<pre>w1: 1 − 0,01 × 1   = 0,99
+w2: 1 − 0,01 × 100 = 0</pre>
+<p>Na parede, um passo só levou ao fundo. No chão, andou 1%. Para andar no chão, a taxa teria de ser muito maior. Então por que não aumentar?</p>
+
+<h2>O teto da taxa</h2>
+<p>Veja a conta na parede: w2 novo = w2 − taxa × 100 × w2 = (1 − taxa × 100) × w2. O passo só multiplica w2 por um número. Em cada direção é igual: um passo multiplica a distância até o fundo por (1 − taxa × curva). Esse número decide tudo:</p>
+<ul>
+<li><strong>Entre 0 e 1:</strong> a distância encolhe, sempre do mesmo lado.</li>
+<li><strong>Entre −1 e 0:</strong> o passo pula para o outro lado do fundo, mas chega mais perto. Ainda funciona.</li>
+<li><strong>Menor que −1:</strong> pula para o outro lado e fica <strong>mais longe</strong> do que estava. A cada passo, mais longe. O treino explode.</li>
+</ul>
+<p>Na parede, a curva é 100. O número fica menor que −1 quando a taxa passa de 2 / 100 = 0,02. Esse é o teto. Veja o que acontece em 100 passos, partindo de [1, 1]:</p>
+<table><thead><tr><th>Taxa</th><th>Na parede (curva 100)</th><th>No chão (curva 1)</th><th>Multa no fim</th></tr></thead><tbody>
+<tr><td>0,019</td><td>× −0,9: pula e encolhe</td><td>× 0,981</td><td>≈ 0,011</td></tr>
+<tr><td>0,02</td><td>× −1: pula para sempre</td><td>× 0,98</td><td>≈ 50</td></tr>
+<tr><td>0,021</td><td>× −1,1: explode</td><td>× 0,979</td><td>≈ 9.500.000.000</td></tr>
+</tbody></table>
+<p>Com 0,019, a distância no chão só encolhe para 0,981<sup>100</sup> ≈ 0,15 do que era: ainda falta muito. A parede impede uma taxa maior, e o chão fica lento. Dizendo de novo: a direção mais íngreme manda no tamanho do passo, e a mais plana paga o preço.</p>
+<p>Isso explica uma coisa que você vai ver em todo treino de verdade: se a taxa é grande demais, a multa não cai devagar, ela <strong>explode</strong> de uma vez.</p>
+
+<h2>O momento: uma bola que ganha velocidade</h2>
+<p class="story">Troque a pessoa de olhos vendados por uma bola de boliche rolando no vale. Ela não para a cada passo para sentir o chão: ela tem velocidade. Na direção do chão, a inclinação empurra sempre para o mesmo lado, e a bola vai acelerando. Na direção da parede, a inclinação troca de lado a cada batida, e os empurrões se cancelam. A bola desce rápido pelo meio do vale, sem quicar tanto.</p>
+<p>O <dfn>momento</dfn> faz isso com uma memória v, a velocidade:</p>
+<pre>v = 0,9 × v + gradiente
+w = w − taxa × v</pre>
+<p>Com números: o gradiente é [1, 0] duas vezes seguidas, e a taxa é 0,1. No primeiro passo, v = [1, 0] e w1 anda 0,1. No segundo, v = 0,9 × 1 + 1 = 1,9, e w1 anda 0,19. Se o empurrão continuar igual, a velocidade cresce até perto de 10 vezes o gradiente (1 + 0,9 + 0,81 + … = 10). Quando o empurrão troca de lado, os termos se cancelam.</p>
+<p>E o teto? Se a velocidade chega a 10 vezes o gradiente, a parede não explodiria? Não, porque na parede os empurrões trocam de lado e se cancelam em vez de se somar. Com momento 0,9, o teto da parede sobe de 2 / 100 = 0,02 para 2 × (1 + 0,9) / 100 = 0,038. Perto do teto, porém, a bola quica muito. Por isso usamos uma taxa bem abaixo dele, 0,005: no chão, a velocidade acumulada faz esse 0,005 valer quase 0,05. Em 100 passos, a multa fica em cerca de 0,00042, perto de 25 vezes menor que o melhor SGD da tabela.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Num vale comprido, uma direção é muito mais íngreme que a outra. Cada passo multiplica a distância de cada direção por (1 − taxa × curva), e, se esse número ficar abaixo de −1, o treino explode. Por isso a direção íngreme impõe o teto da taxa (aqui 2 / 100 = 0,02), e a direção plana anda devagar. O momento guarda uma velocidade: soma empurrões que vão sempre para o mesmo lado e cancela os que trocam de lado. Com ele, a multa caiu de 0,011 para 0,00042 nos mesmos 100 passos.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Uma direção tem curva 50. Acima de qual taxa o passo do gradiente explode nela?</p>
+<ol type="A"><li>0,02</li><li>0,04</li><li>0,5</li></ol>
+<details><summary>Conferir</summary><p>B. O teto é 2 / curva = 2 / 50 = 0,04. Acima disso, (1 − taxa × 50) fica menor que −1.</p></details></li>
+<li><p>Com taxa 0,02 na curva 100, o que acontece com w2?</p>
+<ol type="A"><li>Pula de 1 para −1 e volta, para sempre</li><li>Chega ao fundo em um passo</li><li>Explode</li></ol>
+<details><summary>Conferir</summary><p>A. 1 − 0,02 × 100 = −1: a distância troca de sinal sem encolher nem crescer.</p></details></li>
+<li><p>O gradiente é [2, 0] em três passos seguidos, com momento 0,9. Quanto vale a velocidade v1 depois do terceiro?</p>
+<ol type="A"><li>6</li><li>2</li><li>5,42</li></ol>
+<details><summary>Conferir</summary><p>C. 2, depois 0,9 × 2 + 2 = 3,8, depois 0,9 × 3,8 + 2 = 5,42.</p></details></li>
+</ol>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=dyNGd06MWn4">Stanford CS231N (2025) · Lecture 3: Regularization and Optimization</a>: do SGD ao momento, ao Adam e ao AdamW, com os mesmos desenhos de vale.</li>
+</ul>
+<p><a href="0005b-a-tabela-aprende.html">Anterior: 5b</a> · <a href="0005d-adamw-e-cronograma.html">Próximo: 5d · AdamW e o cronograma da taxa</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>
