@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8b · Quem presta atenção em quem</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0008b-quem-olha-para-quem.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 8 · pílula 2 de 3 · 11 min</p>
+<h1>Quem presta atenção em quem</h1>
+
+<p class="story">Você chega numa biblioteca com uma pergunta na cabeça: “quero algo sobre frutas”. Cada livro tem uma etiqueta na lombada: “culinária”, “astronomia”, “pomar”. Você compara sua pergunta com cada etiqueta. Os livros cujas etiquetas combinam mais recebem mais da sua atenção, e você lê um pouco de cada um, mais dos que combinam melhor. No fim, sai com um resumo misturado do conteúdo deles.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Na pílula 8a, todas as posições anteriores pesavam igual; agora, cada posição leva uma <strong>pergunta</strong>, cada posição anterior mostra uma <strong>etiqueta</strong>, e quanto mais a pergunta combina com a etiqueta, mais o <strong>conteúdo</strong> daquela posição pesa na média.</p>
+
+<h2>Primeiro, uma ferramenta: o produto escalar</h2>
+<p>Como medir se dois vetores combinam? Multiplique os números de mesma posição e some. Isso se chama <dfn>produto escalar</dfn>. Para os vetores [1, 0] e [2, 0]: 1 × 2 + 0 × 0 = 2.</p>
+<p>Quanto mais os dois vetores apontam para o mesmo lado, maior o resultado. Vetores sem nada em comum dão 0, como [1, 0] e [0, 2]. Vetores em sentidos opostos dão negativo: [1, 0] e [−2, 0] dão −2.</p>
+<p>Dizendo de novo: o produto escalar é uma nota de combinação. Grande, combina; zero, nada a ver; negativo, o contrário.</p>
+
+<h2>Três papéis para cada posição</h2>
+<p>A média simples da 8a trata todo o passado igual. Mas, para prever a letra depois de “ban”, o “n” logo antes deve importar mais que o “b” lá atrás. A atenção deixa o modelo escolher os pesos.</p>
+<p>Para isso, o vetor de cada posição é transformado em três vetores, cada um com seu papel:</p>
+<ul>
+<li><dfn>Consulta</dfn> (<em>query</em>, Q): a pergunta que a posição leva. “O que eu estou procurando?”</li>
+<li><dfn>Chave</dfn> (<em>key</em>, K): a etiqueta na lombada. “Sobre o que eu sou?”</li>
+<li><dfn>Valor</dfn> (<em>value</em>, V): o conteúdo do livro. “O que eu entrego se você me escolher?”</li>
+</ul>
+<p>Como um vetor vira outro? Com uma tabela de números aprendida no treino. Cada número do vetor novo é o produto escalar do vetor da posição com uma coluna da tabela. Exemplo: o vetor da posição é [1, 2], e a tabela de Q tem as colunas [2, 0] e [1, 1]. Então Q = [1×2 + 2×0, 1×1 + 2×1] = [2, 3]. Uma tabela usada assim se chama <dfn>matriz</dfn>.</p>
+<p>São três matrizes diferentes, uma para Q, uma para K e uma para V, todas aprendidas no treino. Por isso o mesmo vetor dá uma pergunta, uma etiqueta e um conteúdo diferentes. Dizendo de novo: pergunta, etiqueta e conteúdo.</p>
+
+<h2>Uma conta inteira, à mão</h2>
+<p>Largura 2. Estamos na posição 2, e ela pode olhar para as posições 0, 1 e 2. As três matrizes já foram aplicadas; a consulta da posição 2 é Q = [1, 0].</p>
+<table><thead><tr><th>Posição</th><th>Chave K</th><th>Q · K</th><th>Valor V</th></tr></thead><tbody>
+<tr><td>0</td><td>[2, 0]</td><td>1×2 + 0×0 = 2</td><td>[10, 0]</td></tr>
+<tr><td>1</td><td>[0, 2]</td><td>1×0 + 0×2 = 0</td><td>[0, 10]</td></tr>
+<tr><td>2</td><td>[1, 1]</td><td>1×1 + 0×1 = 1</td><td>[5, 5]</td></tr>
+</tbody></table>
+<p><strong>Passo 1, as notas.</strong> As notas são 2, 0 e 1. A posição 0 combina mais.</p>
+<p><strong>Passo 2, dividir por √d.</strong> d é a largura de cada vetor, aqui 2, e √2 ≈ 1,41. As notas viram 1,41; 0; 0,71. É um ajuste de escala; o porquê fica para a pílula 8c.</p>
+<p><strong>Passo 3, softmax.</strong> É a mesma softmax da pílula 3b, que transforma notas em chances que somam 1. Os pesos ficam cerca de 58%, 14% e 28%.</p>
+<p><strong>Passo 4, a média ponderada dos valores.</strong> Numa <dfn>média ponderada</dfn>, cada valor entra multiplicado pelo seu peso, e os pesos somam 1. A média simples da 8a é o caso de pesos iguais: 1/3, 1/3 e 1/3.</p>
+<pre>0,58 × [10, 0]  =  [5,8   0  ]
+0,14 × [0, 10]  =  [0     1,4]
+0,28 × [5, 5]   =  [1,4   1,4]
+soma            =  [7,2   2,8]</pre>
+<p>A saída da posição 2 é cerca de [7,2; 2,8]: parecida com o valor da posição 0, que combinou mais, mas com um pouco das outras. Esse é o resumo que a posição 2 levou da biblioteca.</p>
+
+<h2>A softmax aqui escolhe posições, não letras</h2>
+<p>Na pílula 3b, a softmax dava a chance de cada letra do vocabulário. Aqui ela dá o peso de cada <strong>posição</strong> da janela. É a mesma fórmula, aplicada a outra coisa. Na tabela de pesos da 8a, cada linha continua somando 1.</p>
+
+<h2>A máscara, agora com −∞</h2>
+<p>Como impedir que uma posição olhe para o futuro? Antes da softmax, trocamos as notas do futuro por <strong>−∞</strong> (menos infinito). A softmax eleva e à nota, e e<sup>−∞</sup> é 0. Peso zero: o futuro some da média. Esse 0 é o triângulo de zeros da tabela da 8a.</p>
+<p>Para ver o −∞ agindo nos mesmos números, finja que a posição 2 fosse futuro. A nota 0,71 vira −∞, e<sup>−∞</sup> = 0, sobram 1,41 e 0, e os pesos ficam cerca de 80% e 20%. Repare que as duas posições que sobraram continuam somando 100%.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O produto escalar mede quanto dois vetores combinam. Cada posição vira três vetores, cada um saído de uma matriz aprendida: consulta (a pergunta), chave (a etiqueta) e valor (o conteúdo). A nota de cada posição é o produto escalar da consulta com a chave dela, dividido por √d. A softmax transforma as notas em pesos que somam 1, com o futuro em −∞, ou seja, peso zero. A saída é a média ponderada dos valores. É a média da 8a, só que com pesos escolhidos pelo próprio modelo.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Q = [0, 1] e K = [3, 2]. Qual é o produto escalar?</p>
+<ol type="A"><li>3</li><li>2</li><li>5</li></ol>
+<details><summary>Conferir</summary><p>B. 0 × 3 + 1 × 2 = 2.</p></details></li>
+<li><p>Por que a nota de uma posição futura vira −∞ antes da softmax?</p>
+<ol type="A"><li>Para o peso dela virar 0</li><li>Para a soma passar de 1</li><li>Para a conta ficar mais rápida</li></ol>
+<details><summary>Conferir</summary><p>A. e<sup>−∞</sup> = 0, então a posição futura não entra na média, e as outras continuam somando 1.</p></details></li>
+<li><p>Pesos 0,5, 0,5 e 0 sobre os valores [4, 0], [0, 4] e [8, 8]. Qual é a saída?</p>
+<ol type="A"><li>[4, 4]</li><li>[4, 0]</li><li>[2, 2]</li></ol>
+<details><summary>Conferir</summary><p>C. 0,5 × [4, 0] + 0,5 × [0, 4] + 0 × [8, 8] = [2, 2]. O terceiro valor, com peso 0, não conta.</p></details></li>
+</ol>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=eMlx5fFNoYc&amp;t=269s">3Blue1Brown · Attention in transformers, step-by-step (cap. 6)</a>, a partir de 4:29: Q e K em imagens; máscara em 11:08; valores em 13:10.</li>
+<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=2533s">Karpathy · Let's build GPT</a>, de 42:13 a 1:24:25: da média do passado até Q, K e V com máscara, em código.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. · Attention Is All You Need</a>, seções 3.2.1 e 3.2.3: a fórmula com √d e a máscara.</p></details>
+<p><a href="0008-atencao-causal.html">Anterior: 8a</a> · <a href="0008c-varias-cabecas.html">Próximo: 8c · Várias cabeças</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

@@ -18,7 +18,9 @@ Este é o índice da trilha. Os PRs ficam empilhados, um por capítulo; avance n
 | 0006b | [Juntar o par mais frequente](lessons/0006b-juntar-pares.html) | Implementar as fusões de BPE em bytes e testar o round-trip, inclusive para acentos; não comparar multa por token entre tokenizadores diferentes. |
 | 0007a | [A resposta está uma casa à direita](lessons/0007-lotes-e-janelas.html) | Montar entrada e alvo como a mesma janela deslocada; contar janelas com T e passo; empilhar janelas em lote [B, T]. |
 | 0007b | [Não invente fronteiras](lessons/0007b-fronteiras.html) | Cortar cada texto sozinho, sem transição entre documentos; separar treino e prova por texto inteiro antes do BPE e das janelas. |
-| 0008 | [Atenção causal](lessons/0008-atencao-causal.html) | Implementar atenção multi-head causal e testar que mudar tokens futuros não muda a saída do prefixo. |
+| 0008a | [A média do que já passou](lessons/0008-atencao-causal.html) | Ver cada posição como vetor e a atenção como média do passado com máscara causal; testar com controle negativo. |
+| 0008b | [Quem presta atenção em quem](lessons/0008b-quem-olha-para-quem.html) | Consulta, chave e valor; notas por produto escalar, softmax sobre posições e −∞ no futuro. |
+| 0008c | [Várias cabeças](lessons/0008c-varias-cabecas.html) | Dividir por √d, repartir a largura entre cabeças, colar e projetar; revisar o PR da atenção causal. |
 | 0009 | [Bloco Transformer](lessons/0009-bloco-transformer.html) | Compor embeddings posicionais, atenção, MLP, residual e normalização; provar que um lote minúsculo pode ser memorizado. |
 | 0010 | [Mini-GPT reproduzível](lessons/0010-mini-gpt-reproduzivel.html) | Treinar pipeline CPU em corpus pequeno; comparar baseline e Transformer no mesmo split/tokenizer e registrar loss, amostras, seed, parâmetros e limitações. |
 | 0011 | [Projeto final: PT-BR + Python](lessons/0011-portugues-e-codigo.html) | Comparar prosa, código e mistura com o mesmo orçamento de treino; medir perda e estrutura em validação; reservar acerto funcional para uma rodada isolada. |

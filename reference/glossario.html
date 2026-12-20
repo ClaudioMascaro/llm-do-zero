@@ -46,5 +46,13 @@
 <dt><strong>Janela e alvo</strong> · <em lang="en">Window and target</em> · cap. 7a</dt><dd>Janela é um trecho de T IDs que o modelo lê; o alvo é a mesma janela deslocada uma casa à direita, com as respostas.</dd>
 <dt><strong>Passo (stride)</strong> · <em lang="en">Stride</em> · cap. 7a</dt><dd>Quantas casas a janela anda de uma posição de início para a próxima.</dd>
 <dt><strong>Fronteira entre textos</strong> · <em lang="en">Document boundary</em> · cap. 7b</dt><dd>Ponto onde um texto acaba e outro começa; nenhuma janela atravessa, para não inventar transições.</dd>
+<dt><strong>Vetor e embedding</strong> · <em lang="en">Vector and embedding</em> · cap. 8a</dt><dd>Vetor é uma lista de números; embedding é o vetor de largura C que descreve um token, aprendido no treino.</dd>
+<dt><strong>Máscara causal</strong> · <em lang="en">Causal mask</em> · cap. 8a</dt><dd>Triângulo de zeros sobre o futuro na tabela de pesos de atenção: cada posição só vê as anteriores e a si mesma.</dd>
+<dt><strong>Controle negativo</strong> · <em lang="en">Negative control</em> · cap. 8a</dt><dd>Versão do teste em que o erro deveria aparecer, para provar que o teste consegue falhar.</dd>
+<dt><strong>Produto escalar</strong> · <em lang="en">Dot product</em> · cap. 8b</dt><dd>Multiplicar números de mesma posição de dois vetores e somar: mede quanto eles combinam.</dd>
+<dt><strong>Consulta, chave e valor</strong> · <em lang="en">Query, key and value</em> · cap. 8b</dt><dd>Os três vetores de cada posição: a pergunta (Q), a etiqueta (K) e o conteúdo (V).</dd>
+<dt><strong>Matriz</strong> · <em lang="en">Matrix</em> · cap. 8b</dt><dd>Tabela de números aprendida que transforma um vetor em outro por produtos escalares com suas colunas.</dd>
+<dt><strong>Cabeça de atenção</strong> · <em lang="en">Attention head</em> · cap. 8c</dt><dd>Uma atenção que usa só um pedaço da largura; várias cabeças olham para coisas diferentes ao mesmo tempo.</dd>
+<dt><strong>Projeção</strong> · <em lang="en">Output projection</em> · cap. 8c</dt><dd>Matriz que mistura as saídas das cabeças coladas lado a lado.</dd>
 </dl>
 <p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../ROADMAP.md">Trilha</a></p></main></html>

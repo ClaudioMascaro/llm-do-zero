@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8a · The average of what came before</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0008-atencao-causal.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 8 · part 1 of 3 · 9 min</p>
+<h1>The average of what came before</h1>
+
+<p class="story">Picture a different game of “telephone.” Each person in line can hear everyone standing <strong>before</strong> them, but nobody can turn around and hear the people after them. The first person only hears themselves. The second hears the first and themselves. The fourth hears the first four. At the end, each one sums up what they heard. That’s what attention does, and the rule of not hearing the people after you is what makes it <strong>causal</strong>.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Each position gets a list of numbers and swaps that list for an <strong>average of the lists of the earlier positions and its own</strong>; future positions are left out.</p>
+
+<h2>Each position is a list of numbers</h2>
+<p>Through chapter 5, each letter had a row in table W, and that row was already the scores for the next token. Now it’s different: each ID becomes a list of C numbers that <strong>describes</strong> the token. That list is called an <dfn>embedding</dfn>, and the size C is the <dfn>width</dfn>. The model learns these numbers during training, just as it learned table W.</p>
+<p>A list of numbers with one slot for each thing is also called a <dfn>vector</dfn>. So, from here on: each position in the window arrives as a vector of width C. Chapter 9 builds the embedding table; here, it’s enough to know that each position is a vector.</p>
+
+<h2>Why mix positions?</h2>
+<p>In the bigram model, to predict what comes after “n,” the model only looked at the “n.” But different things can follow “ba n” and “ca n.” To use the past, each position needs to gather information from the earlier ones. The simplest way to gather it is to take the average.</p>
+
+<h2>The average of the past, with numbers</h2>
+<p>To keep it easy, use width 1: each position is a single number. The window has 4 positions with the values 2, 4, 6 and 8.</p>
+<table><thead><tr><th>Position</th><th>Can hear</th><th>Average</th></tr></thead><tbody>
+<tr><td>0</td><td>2</td><td>2</td></tr>
+<tr><td>1</td><td>2, 4</td><td>3</td></tr>
+<tr><td>2</td><td>2, 4, 6</td><td>4</td></tr>
+<tr><td>3</td><td>2, 4, 6, 8</td><td>5</td></tr>
+</tbody></table>
+<p>Each position looks back and at itself, never forward. Saying it again: position 1 mixes only 0 and 1.</p>
+
+<h2>The weight table</h2>
+<p>Another way to see the same calculation: a table where the row is the position asking and the column is the position being consulted. Each cell says how much that column weighs in that row’s average.</p>
+<table><thead><tr><th></th><th>col 0</th><th>col 1</th><th>col 2</th><th>col 3</th></tr></thead><tbody>
+<tr><td>row 0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>row 1</td><td>1/2</td><td>1/2</td><td>0</td><td>0</td></tr>
+<tr><td>row 2</td><td>1/3</td><td>1/3</td><td>1/3</td><td>0</td></tr>
+<tr><td>row 3</td><td>1/4</td><td>1/4</td><td>1/4</td><td>1/4</td></tr>
+</tbody></table>
+<p>Notice the triangle of zeros above the diagonal: that’s the future, forbidden. That triangle is called the <dfn>causal mask</dfn>. And each row adds up to 1, like the probabilities in lesson 3b.</p>
+<p>Careful with the word “weight.” These <dfn>attention weights</dfn> are not learned: they are recalculated for every sentence. The learned weights, like those in lesson 4a, live in other tables, which you’ll meet in 8b.</p>
+<p>The diagonal (row 1, column 1) is allowed. That isn’t cheating: in chapter 7, the answer for position 1 is at position 2. Seeing your own input is not seeing the answer.</p>
+
+<h2>Why the future is forbidden</h2>
+<p class="story">Imagine a student taking a fill-in-the-blank exam with the answer sheet under the question sheet, and the paper is thin. If they can read through it, they’ll get a perfect score in training. But on the day they have to write a real text, the next word doesn’t exist yet. The high grade would be worthless.</p>
+<p>It’s the same with the model. During generation, the future hasn’t been written yet. If, in training, position 1 could see position 2, it would see its own answer (chapter 7), and the model would learn to copy instead of predicting.</p>
+
+<h2>How to prove nobody peeked</h2>
+<p>A simple test: change only the end and see whether the beginning changes. Take 4 positions. In the “before” version, all of them are 0. In the “after” version, positions 2 and 3 become 8, and positions 0 and 1 stay 0.</p>
+<table><thead><tr><th>Position</th><th>With mask, before</th><th>With mask, after</th><th>No mask, after</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td>0</td><td>(0+0+8+8)/4 = 4</td></tr>
+<tr><td>1</td><td>0</td><td>0</td><td>4</td></tr>
+<tr><td>2</td><td>0</td><td>(0+0+8)/3 ≈ 2.67</td><td>4</td></tr>
+<tr><td>3</td><td>0</td><td>(0+0+8+8)/4 = 4</td><td>4</td></tr>
+</tbody></table>
+<p>With the mask, positions 0 and 1 stay at 0: the future changed and they didn’t even notice. Without the mask, they jump to 4. The largest difference at the beginning is 0 with the mask and 4 without it.</p>
+<p>The “no mask” column matters. It’s the <dfn>negative control</dfn>: proof that the test <strong>can</strong> see a leak. If both versions gave 0, the test might be blind. Remember lesson 7b? A test that can’t fail proves nothing.</p>
+
+<div class="recap"><strong>To sum up again.</strong> Each position is a vector, the embedding. Attention replaces each position’s vector with the average of the vectors at positions up to and including it. The weight table has a triangle of zeros over the future, the causal mask, and each row adds up to 1. To prove it works, change only the end and check that the beginning doesn’t change, and show that without the mask it would.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Values 10, 20, 30, 40 at positions 0 to 3. With the average of the past, what comes out at position 2?</p>
+<ol type="A"><li>25</li><li>20</li><li>30</li></ol>
+<details><summary>Check</summary><p>B. Position 2 hears 10, 20 and 30: (10 + 20 + 30) / 3 = 20.</p></details></li>
+<li><p>We change only positions 2 and 3. With a causal mask, which outputs must stay identical?</p>
+<ol type="A"><li>The outputs at positions 0 and 1</li><li>All four</li><li>Only the outputs at positions 2 and 3</li></ol>
+<details><summary>Check</summary><p>A. Positions 0 and 1 don’t hear 2 or 3. Positions 2 and 3 hear themselves, so they can change.</p></details></li>
+<li><p>A PR shows that, with and without the mask, the difference at the beginning was 0. What’s missing?</p>
+<ol type="A"><li>Nothing, 0 is the ideal result</li><li>Changing the seed</li><li>A control that shows the leak</li></ol>
+<details><summary>Check</summary><p>C. If it’s also 0 without the mask, the test isn’t seeing the future, and it would pass even with a broken mask.</p></details></li>
+</ol>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=2533s">Karpathy · Let's build GPT</a>, from 42:13: the average of the past with the triangular table, the same trick as on this page.</li>
+<li><a href="https://www.youtube.com/watch?v=wjZofJX0v4M">3Blue1Brown · Transformers, the tech behind LLMs (ch. 5)</a>: what embeddings are, in pictures.</li>
+</ul>
+<p><a href="0007b-fronteiras.html">Previous: 7b</a> · <a href="0008b-quem-olha-para-quem.html">Next: 8b · Who pays attention to whom</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

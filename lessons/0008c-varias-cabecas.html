@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8c · Várias cabeças</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0008c-varias-cabecas.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 8 · pílula 3 de 3 · 10 min</p>
+<h1>Várias cabeças</h1>
+
+<p class="story">Um grupo de estudo vai ler o mesmo texto. Em vez de cada um ler tudo procurando tudo, eles dividem o trabalho: a Ana procura nomes de pessoas, o Beto procura datas, a Carla procura palavras difíceis. Cada um lê o texto inteiro, mas com uma pergunta diferente na cabeça. No fim, juntam as anotações numa folha só e alguém passa a limpo. Cada leitor é uma <strong>cabeça</strong> de atenção.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Em vez de uma atenção só, a largura C é dividida em <strong>várias cabeças</strong>; cada cabeça faz sua própria conta de consulta, chave e valor, e no fim as saídas são coladas lado a lado e misturadas.</p>
+
+<h2>Antes: o porquê do √d</h2>
+<p>Na conta da 8b, as notas eram divididas por √d, e o porquê ficou para agora. Com vetores longos, o produto escalar soma muitos termos e as notas crescem. Notas grandes deixam a softmax “decidida demais”: quase todo o peso vai para uma posição só.</p>
+<p>Lembra da temperatura na pílula 3b? Notas grandes funcionam como temperatura baixa. Dividir por √d é usar uma temperatura fixa de valor √d, que mantém as notas numa escala razoável. (Lá a temperatura tinha a letra T; aqui T é o tamanho da janela, então chamamos só de √d.) No exemplo da 8b, sem dividir, os pesos seriam cerca de 66%, 9% e 25%, mais concentrados que 58%, 14% e 28%.</p>
+<p>E o que é d? É a largura dos vetores que a cabeça compara. Com uma cabeça só, d é a largura C. Com várias cabeças, você vai ver logo abaixo que d fica menor.</p>
+
+<h2>Por que mais de uma?</h2>
+<p>Na pílula 8b, cada posição levava uma pergunta só. Mas, para prever a próxima letra, várias coisas podem importar ao mesmo tempo: a letra logo antes, o começo da palavra, se a última letra era vogal. Uma pergunta só obriga o modelo a escolher. Com várias cabeças, cada uma pode prestar atenção em uma coisa diferente.</p>
+<p>Dizendo de novo: cada cabeça é um leitor com sua própria pergunta, lendo as mesmas posições.</p>
+
+<h2>Dividir a largura</h2>
+<p>As cabeças não aumentam a conta: elas dividem a largura. Com largura C = 4 e 2 cabeças, cada cabeça trabalha com vetores de d = 4 / 2 = 2 números.</p>
+<pre>vetor da posição:        [x1 x2 x3 x4]
+cabeça 1 usa largura 2:  Q, K e V com 2 números
+cabeça 2 usa largura 2:  Q, K e V com 2 números</pre>
+<p>Cada cabeça faz exatamente a conta da pílula 8b: produto escalar, divisão por √d (agora com d = C / cabeças = 2), máscara com −∞, softmax e média dos valores. Por isso a largura precisa ser divisível pelo número de cabeças: 4 com 2 cabeças funciona; 4 com 3 cabeças, não.</p>
+
+<h2>Colar e misturar</h2>
+<p>Cada cabeça devolve, para cada posição, um vetor de 2 números. Colando as duas lado a lado, voltamos a 4 números por posição:</p>
+<pre>cabeça 1: [a1 a2]     cabeça 2: [b1 b2]
+coladas:  [a1 a2 b1 b2]</pre>
+<p>Por último, uma matriz aprendida chamada <dfn>projeção</dfn> mistura esses 4 números, como quem passa as anotações do grupo a limpo numa folha só. A saída tem o mesmo formato da entrada: B janelas, T posições, C números por posição, ou [B, T, C].</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> A atenção causal do capítulo 8 tem três partes. 8a: cada posição vira a média das posições até ela, com o futuro proibido. 8b: os pesos dessa média vêm da combinação entre a consulta e as chaves, com a softmax. 8c: as notas são divididas por √d para a softmax não ficar decidida demais, e várias cabeças fazem isso em paralelo, cada uma com um pedaço da largura, e no fim as saídas são coladas e misturadas. Entra [B, T, C], sai [B, T, C].</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Largura 12 e 3 cabeças. Quantos números tem o vetor de consulta de cada cabeça?</p>
+<ol type="A"><li>4</li><li>12</li><li>36</li></ol>
+<details><summary>Conferir</summary><p>A. 12 / 3 = 4. As cabeças dividem a largura.</p></details></li>
+<li><p>Por que largura 4 com 3 cabeças dá erro?</p>
+<ol type="A"><li>Porque 3 cabeças é pouco</li><li>Porque 4 não se divide por 3</li><li>Porque a máscara exige número par</li></ol>
+<details><summary>Conferir</summary><p>B. Cada cabeça precisa de um pedaço inteiro da largura.</p></details></li>
+<li><p>Entra um lote [2, 5, 8] na atenção. Que formato sai?</p>
+<ol type="A"><li>[2, 5, 4]</li><li>[2, 8, 5]</li><li>[2, 5, 8]</li></ol>
+<details><summary>Conferir</summary><p>C. As cabeças são coladas de volta e a projeção mantém a largura: sai o mesmo formato que entrou.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 8</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/8">PR #8</a>, em <code>llm_lab/attention.py</code> e <code>tests/test_causal_attention.py</code>. Como prometido na pílula 5b, a partir daqui o código usa PyTorch, a biblioteca que calcula o gradiente sozinha; <code>requirements/torch-cpu.txt</code> fixa a versão. Você não precisa escrever nem rodar código. No código, <code>width</code> é a largura C e <code>heads</code> é o número de cabeças.</p>
+<ol>
+<li>Em <code>__init__</code>, o erro “width deve ser divisível” é a regra do quiz 2. <code>self.qkv</code> é uma matriz só que gera consulta, chave e valor de uma vez (por isso <code>3*width</code>); <code>self.proj</code> é a projeção final.</li>
+<li><code>forward(x, causal=True)</code>: com <code>causal=False</code>, a máscara é pulada. Isso só existe para o controle negativo do teste; o GPT sempre usa a máscara.</li>
+<li>Em <code>forward</code>, <code>chunk(3, dim=-1)</code> separa Q, K e V, e <code>reshape(b,t,self.heads,d)</code> corta a largura em cabeças. <code>@</code> multiplica tabelas: cada célula do resultado é um produto escalar de uma linha com uma coluna. <code>transpose(-2,-1)</code> vira a tabela de chaves de lado (linhas viram colunas), para que cada consulta encontre cada chave. Então <code>q @ k.transpose(-2,-1)</code> calcula todas as notas de uma vez, e <code>/ math.sqrt(d)</code> é a divisão por √d.</li>
+<li><code>torch.ones(t,t).triu(1)</code> marca o triângulo acima da diagonal, o futuro, e <code>masked_fill(future, float("-inf"))</code> coloca −∞ ali. A diagonal fica livre. <code>softmax(dim=-1)</code> roda ao longo do último eixo da tabela de notas: as colunas, ou seja, as posições consultadas.</li>
+<li>O teste é o da tabela “antes e depois” da 8a. <code>qkv</code> tem 12 linhas: 0 a 3 dão Q, 4 a 7 dão K, 8 a 11 dão V. O teste zera tudo, então Q e K valem 0, todas as notas dão 0 e os pesos ficam iguais: vira a média simples. Depois ele copia a <dfn>identidade</dfn> (<code>torch.eye</code>, 1 na diagonal e 0 no resto, que devolve o vetor igual) em <code>weight[8:]</code> e na projeção, para que V e a saída sejam a própria entrada. O teste usa largura 4: os 4 números das posições 2 e 3 viram 8. <code>masked</code> é a diferença no começo com máscara, e <code>open_</code> é a mesma diferença com <code>causal=False</code>. O <code>assertGreater</code> confere que as posições 2 e 3, que ouvem o 8, mudam: a máscara bloqueia o futuro, não tudo.</li>
+<li>Qual linha é o controle negativo, e qual valor ela espera?</li>
+</ol>
+<details><summary>Resposta</summary><p><code>self.assertEqual(open_, 4.)</code>: sem máscara, a diferença no começo tem de ser (0 + 0 + 8 + 8) / 4 = 4. Se desse 0, o teste estaria cego.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=eMlx5fFNoYc&amp;t=1159s">3Blue1Brown · Attention in transformers, step-by-step (cap. 6)</a>, a partir de 19:19: várias cabeças.</li>
+<li><a href="https://www.youtube.com/watch?v=LWMzyfvuehA">Stanford CS224N (2023) · Lecture 8: Self-Attention and Transformers</a> (aprofundamento): a formulação matemática completa.</li>
+</ul>
+<p><a href="0008b-quem-olha-para-quem.html">Anterior: 8b</a> · <a href="0009-bloco-transformer.html">Próximo: capítulo 9</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

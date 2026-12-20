@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8b · Who pays attention to whom</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0008b-quem-olha-para-quem.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 8 · part 2 of 3 · 11 min</p>
+<h1>Who pays attention to whom</h1>
+
+<p class="story">You walk into a library with a question in mind: “I want something about fruit.” Each book has a label on its spine: “cooking,” “astronomy,” “orchards.” You compare your question with each label. The books whose labels match best get more of your attention, and you read a bit of each, more of the ones that match better. In the end, you walk out with a blended summary of their contents.</p>
+
+<h2>The idea in one sentence</h2>
+<p>In lesson 8a, all earlier positions weighed the same; now, each position brings a <strong>question</strong>, each earlier position shows a <strong>label</strong>, and the better the question matches the label, the more that position’s <strong>content</strong> weighs in the average.</p>
+
+<h2>First, a tool: the dot product</h2>
+<p>How do we measure whether two vectors match? Multiply the numbers in the same slot and add them up. This is called the <dfn>dot product</dfn>. For the vectors [1, 0] and [2, 0]: 1 × 2 + 0 × 0 = 2.</p>
+<p>The more the two vectors point the same way, the bigger the result. Vectors with nothing in common give 0, like [1, 0] and [0, 2]. Vectors pointing in opposite directions give a negative number: [1, 0] and [−2, 0] give −2.</p>
+<p>Saying it again: the dot product is a match score. Big means a match; zero means unrelated; negative means the opposite.</p>
+
+<h2>Three roles for each position</h2>
+<p>The simple average from 8a treats the whole past the same. But to predict the letter after “ban,” the “n” right before should matter more than the “b” further back. Attention lets the model choose the weights.</p>
+<p>To do that, each position’s vector is turned into three vectors, each with its own role:</p>
+<ul>
+<li><dfn>Query</dfn> (Q): the question the position brings. “What am I looking for?”</li>
+<li><dfn>Key</dfn> (K): the label on the spine. “What am I about?”</li>
+<li><dfn>Value</dfn> (V): the book’s content. “What do I hand over if you pick me?”</li>
+</ul>
+<p>How does one vector become another? With a table of numbers learned in training. Each number of the new vector is the dot product of the position’s vector with one column of the table. Example: the position’s vector is [1, 2], and the Q table has the columns [2, 0] and [1, 1]. Then Q = [1×2 + 2×0, 1×1 + 2×1] = [2, 3]. A table used this way is called a <dfn>matrix</dfn> (here, a weight matrix).</p>
+<p>There are three different matrices, one for Q, one for K and one for V, all learned in training. That’s why the same vector yields a different question, label and content. Saying it again: question, label and content.</p>
+
+<h2>A whole calculation, by hand</h2>
+<p>Width 2. We’re at position 2, and it can look at positions 0, 1 and 2. The three matrices have already been applied; position 2’s query is Q = [1, 0].</p>
+<table><thead><tr><th>Position</th><th>Key K</th><th>Q · K</th><th>Value V</th></tr></thead><tbody>
+<tr><td>0</td><td>[2, 0]</td><td>1×2 + 0×0 = 2</td><td>[10, 0]</td></tr>
+<tr><td>1</td><td>[0, 2]</td><td>1×0 + 0×2 = 0</td><td>[0, 10]</td></tr>
+<tr><td>2</td><td>[1, 1]</td><td>1×1 + 0×1 = 1</td><td>[5, 5]</td></tr>
+</tbody></table>
+<p><strong>Step 1, the scores.</strong> The scores are 2, 0 and 1. Position 0 matches best.</p>
+<p><strong>Step 2, divide by √d.</strong> d is the width of each vector, here 2, and √2 ≈ 1.41. The scores become 1.41, 0 and 0.71. It’s a scale adjustment; the reason waits until lesson 8c.</p>
+<p><strong>Step 3, softmax.</strong> It’s the same softmax from lesson 3b, which turns scores into probabilities that add up to 1. The weights come out at about 58%, 14% and 28%.</p>
+<p><strong>Step 4, the weighted average of the values.</strong> In a <dfn>weighted average</dfn>, each value is multiplied by its weight, and the weights add up to 1. The simple average from 8a is the case with equal weights: 1/3, 1/3 and 1/3.</p>
+<pre>0.58 × [10, 0]  =  [5.8   0  ]
+0.14 × [0, 10]  =  [0     1.4]
+0.28 × [5, 5]   =  [1.4   1.4]
+sum             =  [7.2   2.8]</pre>
+<p>Position 2’s output is about [7.2, 2.8]: close to position 0’s value, which matched best, but with a bit of the others. That’s the summary position 2 took home from the library.</p>
+
+<h2>Here softmax picks positions, not letters</h2>
+<p>In lesson 3b, softmax gave the probability of each letter in the vocabulary. Here it gives the weight of each <strong>position</strong> in the window. Same formula, applied to something else. In the weight table from 8a, each row still adds up to 1.</p>
+
+<h2>The mask, now with −∞</h2>
+<p>How do we stop a position from looking at the future? Before softmax, we replace the future scores with <strong>−∞</strong> (minus infinity). Softmax raises e to the score, and e<sup>−∞</sup> is 0. Zero weight: the future drops out of the average. That 0 is the triangle of zeros in the table from 8a.</p>
+<p>To watch −∞ at work on the same numbers, pretend position 2 were in the future. The score 0.71 becomes −∞, e<sup>−∞</sup> = 0, the scores 1.41 and 0 remain, and the weights come out at about 80% and 20%. Notice that the two remaining positions still add up to 100%.</p>
+
+<div class="recap"><strong>To sum up again.</strong> The dot product measures how well two vectors match. Each position becomes three vectors, each from a learned matrix: query (the question), key (the label) and value (the content). Each position’s score is the dot product of the query with its key, divided by √d. Softmax turns the scores into weights that add up to 1, with the future at −∞, meaning zero weight. The output is the weighted average of the values. It’s the average from 8a, only with weights the model picks itself.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Q = [0, 1] and K = [3, 2]. What is the dot product?</p>
+<ol type="A"><li>3</li><li>2</li><li>5</li></ol>
+<details><summary>Check</summary><p>B. 0 × 3 + 1 × 2 = 2.</p></details></li>
+<li><p>Why does a future position’s score become −∞ before softmax?</p>
+<ol type="A"><li>So its weight becomes 0</li><li>So the total goes above 1</li><li>So the calculation runs faster</li></ol>
+<details><summary>Check</summary><p>A. e<sup>−∞</sup> = 0, so the future position doesn’t enter the average, and the others still add up to 1.</p></details></li>
+<li><p>Weights 0.5, 0.5 and 0 over the values [4, 0], [0, 4] and [8, 8]. What is the output?</p>
+<ol type="A"><li>[4, 4]</li><li>[4, 0]</li><li>[2, 2]</li></ol>
+<details><summary>Check</summary><p>C. 0.5 × [4, 0] + 0.5 × [0, 4] + 0 × [8, 8] = [2, 2]. The third value, with weight 0, doesn’t count.</p></details></li>
+</ol>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=eMlx5fFNoYc&amp;t=269s">3Blue1Brown · Attention in transformers, step-by-step (ch. 6)</a>, from 4:29: Q and K in pictures; the mask at 11:08; values at 13:10.</li>
+<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY&amp;t=2533s">Karpathy · Let's build GPT</a>, 42:13 to 1:24:25: from the average of the past to Q, K and V with a mask, in code.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. · Attention Is All You Need</a>, sections 3.2.1 and 3.2.3: the formula with √d and the mask.</p></details>
+<p><a href="0008-atencao-causal.html">Previous: 8a</a> · <a href="0008c-varias-cabecas.html">Next: 8c · Multiple heads</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

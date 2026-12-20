@@ -46,5 +46,13 @@
 <dt><strong>Window and target</strong> · <em lang="pt-BR">Janela e alvo</em> · ch. 7a</dt><dd>A window is a stretch of T IDs the model reads; the target is the same window shifted one position to the right, holding the answers.</dd>
 <dt><strong>Stride</strong> · <em lang="pt-BR">Passo (stride)</em> · ch. 7a</dt><dd>How many positions the window moves from one start position to the next.</dd>
 <dt><strong>Document boundary</strong> · <em lang="pt-BR">Fronteira entre textos</em> · ch. 7b</dt><dd>The point where one text ends and another begins; no window crosses it, so no transitions are invented.</dd>
+<dt><strong>Vector and embedding</strong> · <em lang="pt-BR">Vetor e embedding</em> · ch. 8a</dt><dd>A vector is a list of numbers; an embedding is the width-C vector that describes a token, learned in training.</dd>
+<dt><strong>Causal mask</strong> · <em lang="pt-BR">Máscara causal</em> · ch. 8a</dt><dd>The triangle of zeros over the future in the attention-weight table: each position sees only earlier positions and itself.</dd>
+<dt><strong>Negative control</strong> · <em lang="pt-BR">Controle negativo</em> · ch. 8a</dt><dd>A version of the test where the bug should show up, proving the test can fail.</dd>
+<dt><strong>Dot product</strong> · <em lang="pt-BR">Produto escalar</em> · ch. 8b</dt><dd>Multiply the matching slots of two vectors and add them up: it measures how well they match.</dd>
+<dt><strong>Query, key and value</strong> · <em lang="pt-BR">Consulta, chave e valor</em> · ch. 8b</dt><dd>The three vectors of each position: the question (Q), the label (K) and the content (V).</dd>
+<dt><strong>Matrix</strong> · <em lang="pt-BR">Matriz</em> · ch. 8b</dt><dd>A learned table of numbers that turns one vector into another through dot products with its columns.</dd>
+<dt><strong>Attention head</strong> · <em lang="pt-BR">Cabeça de atenção</em> · ch. 8c</dt><dd>An attention that uses only a slice of the width; several heads look for different things at the same time.</dd>
+<dt><strong>Output projection</strong> · <em lang="pt-BR">Projeção</em> · ch. 8c</dt><dd>The matrix that mixes the head outputs after they are concatenated.</dd>
 </dl>
 <p><a href="../../lessons/en/0001-proximo-token.html">Chapter 1</a> · <a href="../../ROADMAP.md">Roadmap</a></p></main></html>
