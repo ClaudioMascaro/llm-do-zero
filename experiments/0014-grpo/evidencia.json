@@ -1,0 +1,819 @@
+{
+  "passos": 40,
+  "temperatura": 0.5,
+  "seeds": [
+    41,
+    42,
+    43
+  ],
+  "torch": "2.8.0+cu128",
+  "receitas": [
+    {
+      "grupo": 2,
+      "taxa": 0.001,
+      "mediana": {
+        "gulosas_treino": 3,
+        "multa_prosa": 3.883195630547141,
+        "grupos_sem_sinal": 184
+      },
+      "rodadas": [
+        {
+          "historia": [
+            {
+              "passo": 0,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.1875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.28125,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0625,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.5832840536727386
+            },
+            {
+              "passo": 10,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.5625,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.4375,
+                "Quem prepara o chá?": 0.21875,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.6392468822245694
+            },
+            {
+              "passo": 20,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.71875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.59375,
+                "Quem prepara o chá?": 0.59375,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.7165269916560373
+            },
+            {
+              "passo": 30,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.59375,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.90625,
+                "Quem prepara o chá?": 0.59375,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.8065084340621014
+            },
+            {
+              "passo": 40,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.875,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.875,
+                "Quem prepara o chá?": 0.5625,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.886472299796383
+            }
+          ],
+          "grupos_sem_sinal": 184,
+          "grupos_total": 240
+        },
+        {
+          "historia": [
+            {
+              "passo": 0,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.1875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.28125,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0625,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.5832840536727386
+            },
+            {
+              "passo": 10,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.46875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.625,
+                "Quem prepara o chá?": 0.46875,
+                "Onde o gato entra?": 0.03125,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.7492090861002603
+            },
+            {
+              "passo": 20,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.625,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.71875,
+                "Quem prepara o chá?": 0.625,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.808420298050861
+            },
+            {
+              "passo": 30,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.71875,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.78125,
+                "Quem prepara o chá?": 0.46875,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.8604952494303384
+            },
+            {
+              "passo": 40,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.75,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.875,
+                "Quem prepara o chá?": 0.59375,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.883195630547141
+            }
+          ],
+          "grupos_sem_sinal": 180,
+          "grupos_total": 240
+        },
+        {
+          "historia": [
+            {
+              "passo": 0,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.1875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.28125,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0625,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.5832840536727386
+            },
+            {
+              "passo": 10,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.40625,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.625,
+                "Quem prepara o chá?": 0.15625,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.64427595073674
+            },
+            {
+              "passo": 20,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.4375,
+                "Quem seca a porta?": 0.0625,
+                "Quem olha pela janela?": 0.875,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.748677805167477
+            },
+            {
+              "passo": 30,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.5625,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.75,
+                "Quem prepara o chá?": 0.3125,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.767249516078404
+            },
+            {
+              "passo": 40,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.78125,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.9375,
+                "Quem prepara o chá?": 0.3125,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.7508032662527904
+            }
+          ],
+          "grupos_sem_sinal": 186,
+          "grupos_total": 240
+        }
+      ]
+    },
+    {
+      "grupo": 8,
+      "taxa": 0.001,
+      "mediana": {
+        "gulosas_treino": 3,
+        "multa_prosa": 3.994403735310042,
+        "grupos_sem_sinal": 130
+      },
+      "rodadas": [
+        {
+          "historia": [
+            {
+              "passo": 0,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.1875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.28125,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0625,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.5832840536727386
+            },
+            {
+              "passo": 10,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.5625,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.59375,
+                "Quem prepara o chá?": 0.65625,
+                "Onde o gato entra?": 0.03125,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.801084972563244
+            },
+            {
+              "passo": 20,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.875,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.90625,
+                "Quem prepara o chá?": 0.84375,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.906495204588183
+            },
+            {
+              "passo": 30,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.8125,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 1.0,
+                "Quem prepara o chá?": 0.9375,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.995464558504066
+            },
+            {
+              "passo": 40,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.90625,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.90625,
+                "Quem prepara o chá?": 0.84375,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 4.143431215870137
+            }
+          ],
+          "grupos_sem_sinal": 148,
+          "grupos_total": 240
+        },
+        {
+          "historia": [
+            {
+              "passo": 0,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.1875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.28125,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0625,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.5832840536727386
+            },
+            {
+              "passo": 10,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.5,
+                "Quem seca a porta?": 0.15625,
+                "Quem olha pela janela?": 0.6875,
+                "Quem prepara o chá?": 0.4375,
+                "Onde o gato entra?": 0.09375,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.7764647347586497
+            },
+            {
+              "passo": 20,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.875,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.78125,
+                "Quem prepara o chá?": 0.8125,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.8381730682995854
+            },
+            {
+              "passo": 30,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.84375,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.9375,
+                "Quem prepara o chá?": 0.75,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.9573058044018388
+            },
+            {
+              "passo": 40,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.90625,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 1.0,
+                "Quem prepara o chá?": 0.9375,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.994403735310042
+            }
+          ],
+          "grupos_sem_sinal": 130,
+          "grupos_total": 240
+        },
+        {
+          "historia": [
+            {
+              "passo": 0,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.1875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.28125,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0625,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.5832840536727386
+            },
+            {
+              "passo": 10,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.34375,
+                "Quem seca a porta?": 0.0625,
+                "Quem olha pela janela?": 0.71875,
+                "Quem prepara o chá?": 0.5,
+                "Onde o gato entra?": 0.03125,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.836967857516542
+            },
+            {
+              "passo": 20,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.78125,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.875,
+                "Quem prepara o chá?": 0.875,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.8777015322730657
+            },
+            {
+              "passo": 30,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.8125,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.90625,
+                "Quem prepara o chá?": 0.78125,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.892065554249043
+            },
+            {
+              "passo": 40,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 1.0,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 1.0,
+                "Quem prepara o chá?": 0.96875,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.952106709382972
+            }
+          ],
+          "grupos_sem_sinal": 127,
+          "grupos_total": 240
+        }
+      ]
+    },
+    {
+      "grupo": 16,
+      "taxa": 0.001,
+      "mediana": {
+        "gulosas_treino": 4,
+        "multa_prosa": 4.051034083982715,
+        "grupos_sem_sinal": 83
+      },
+      "rodadas": [
+        {
+          "historia": [
+            {
+              "passo": 0,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.1875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.28125,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0625,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.5832840536727386
+            },
+            {
+              "passo": 10,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.46875,
+                "Quem seca a porta?": 0.1875,
+                "Quem olha pela janela?": 0.625,
+                "Quem prepara o chá?": 0.65625,
+                "Onde o gato entra?": 0.21875,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.8428825586020543
+            },
+            {
+              "passo": 20,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.8125,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.90625,
+                "Quem prepara o chá?": 0.875,
+                "Onde o gato entra?": 0.125,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.875038951432624
+            },
+            {
+              "passo": 30,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.75,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.96875,
+                "Quem prepara o chá?": 0.90625,
+                "Onde o gato entra?": 0.03125,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.905345475592581
+            },
+            {
+              "passo": 40,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.84375,
+                "Quem seca a porta?": 0.0,
+                "Quem olha pela janela?": 0.9375,
+                "Quem prepara o chá?": 0.875,
+                "Onde o gato entra?": 0.21875,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 4.051034083982715
+            }
+          ],
+          "grupos_sem_sinal": 83,
+          "grupos_total": 240
+        },
+        {
+          "historia": [
+            {
+              "passo": 0,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.1875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.28125,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0625,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.5832840536727386
+            },
+            {
+              "passo": 10,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.375,
+                "Quem seca a porta?": 0.1875,
+                "Quem olha pela janela?": 0.71875,
+                "Quem prepara o chá?": 0.5625,
+                "Onde o gato entra?": 0.21875,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.8228794798559074
+            },
+            {
+              "passo": 20,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.53125,
+                "Quem seca a porta?": 0.09375,
+                "Quem olha pela janela?": 0.96875,
+                "Quem prepara o chá?": 0.875,
+                "Onde o gato entra?": 0.21875,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.853001056074285
+            },
+            {
+              "passo": 30,
+              "gulosas_treino": 4,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.40625,
+                "Quem seca a porta?": 0.1875,
+                "Quem olha pela janela?": 0.9375,
+                "Quem prepara o chá?": 0.84375,
+                "Onde o gato entra?": 0.46875,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.950303369638871
+            },
+            {
+              "passo": 40,
+              "gulosas_treino": 5,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.4375,
+                "Quem seca a porta?": 0.5,
+                "Quem olha pela janela?": 0.96875,
+                "Quem prepara o chá?": 0.96875,
+                "Onde o gato entra?": 0.4375,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 4.011957674610372
+            }
+          ],
+          "grupos_sem_sinal": 51,
+          "grupos_total": 240
+        },
+        {
+          "historia": [
+            {
+              "passo": 0,
+              "gulosas_treino": 2,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.1875,
+                "Quem seca a porta?": 0.03125,
+                "Quem olha pela janela?": 0.28125,
+                "Quem prepara o chá?": 0.28125,
+                "Onde o gato entra?": 0.0625,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.5832840536727386
+            },
+            {
+              "passo": 10,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.4375,
+                "Quem seca a porta?": 0.125,
+                "Quem olha pela janela?": 0.75,
+                "Quem prepara o chá?": 0.625,
+                "Onde o gato entra?": 0.125,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.8139885363935613
+            },
+            {
+              "passo": 20,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.46875,
+                "Quem seca a porta?": 0.21875,
+                "Quem olha pela janela?": 0.9375,
+                "Quem prepara o chá?": 0.78125,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.910733956058009
+            },
+            {
+              "passo": 30,
+              "gulosas_treino": 3,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.46875,
+                "Quem seca a porta?": 0.3125,
+                "Quem olha pela janela?": 0.96875,
+                "Quem prepara o chá?": 0.96875,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 3.9964397975376675
+            },
+            {
+              "passo": 40,
+              "gulosas_treino": 4,
+              "gulosas_reservado": 0,
+              "acerto_sorteado": {
+                "Quem leva a cesta?": 0.84375,
+                "Quem seca a porta?": 0.71875,
+                "Quem olha pela janela?": 1.0,
+                "Quem prepara o chá?": 0.96875,
+                "Onde o gato entra?": 0.0,
+                "Onde a canoa passa?": 0.0,
+                "Quem guarda o livro?": 0.0,
+                "Onde a feira abre?": 0.0
+              },
+              "multa_prosa": 4.108462975949657
+            }
+          ],
+          "grupos_sem_sinal": 90,
+          "grupos_total": 240
+        }
+      ]
+    }
+  ]
+}
