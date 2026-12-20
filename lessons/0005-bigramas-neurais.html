@@ -1,39 +1,60 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>5a · Uma tabela de pontuações</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 5 · pílula 1 de 2 · 5 min</p>
-<h1>Uma tabela de pontuações</h1>
-<p>No capítulo 1, o bigrama guardava chances calculadas por contagem. Agora vamos guardar pontuações (logits, do capítulo 3b) e deixar o gradiente (capítulo 4) ajustá-las. É o primeiro modelo neural do curso, ainda do tamanho de um bigrama.</p>
+<title>5a · Uma tabela de notas</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0005-bigramas-neurais.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 5 · pílula 1 de 2 · 8 min</p>
+<h1>Uma tabela de notas</h1>
+
+<p class="story">Pense numa professora que tem um fichário com uma ficha para cada aluno. No começo do ano, ela não escreve resultados definitivos nas fichas: escreve a lápis, uma nota provisória para cada matéria. A cada prova corrigida, apaga um pouco aqui, aumenta um pouco ali. No fim do ano, as fichas dizem muito bem quem é bom em quê. Ninguém contou nada de uma vez: as notas foram sendo ajustadas, prova a prova.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Em vez de guardar chances calculadas por contagem, o modelo guarda uma <strong>tabela de notas (logits)</strong>, uma linha para cada letra anterior, e essas notas vão ser ajustadas pelo gradiente.</p>
+
+<h2>Dois caminhos para a mesma pergunta</h2>
+<p>O capítulo 1 respondia “qual letra vem depois?” contando bolinhas em caixas. Este capítulo responde a mesma pergunta de outro jeito: com notas que começam neutras e vão sendo corrigidas, como as fichas a lápis da professora. É o primeiro modelo <strong>neural</strong> do curso, ainda do tamanho de um bigrama.</p>
+<p>Repetindo a diferença: contar é olhar todo o treino e anotar o resultado de uma vez; aprender por gradiente é começar com um chute e ir corrigindo aos pouquinhos.</p>
 
 <h2>A tabela W</h2>
 <p>Com só duas letras, <code>a</code> e <code>b</code>, a tabela tem uma linha por letra anterior e uma coluna por letra seguinte:</p>
-<table><thead><tr><th>W</th><th>próxima a</th><th>próxima b</th></tr></thead><tbody>
-<tr><td>depois de a</td><td>logit</td><td>logit</td></tr>
-<tr><td>depois de b</td><td>logit</td><td>logit</td></tr>
+<table><thead><tr><th>W</th><th>nota para “próxima a”</th><th>nota para “próxima b”</th></tr></thead><tbody>
+<tr><td>linha “depois de a”</td><td>logit</td><td>logit</td></tr>
+<tr><td>linha “depois de b”</td><td>logit</td><td>logit</td></tr>
 </tbody></table>
-<p>São quatro números ajustáveis, os <strong>pesos</strong>. Não são chances: são pontuações.</p>
+<p>São quatro números ajustáveis, os <dfn>pesos</dfn> do modelo (o mesmo nome do botão w do capítulo 4, só que agora são quatro botões). Chamamos de <dfn>modelo neural</dfn> um modelo cujo comportamento está todo em números ajustáveis, os pesos, corrigidos pelo gradiente. Aqui a “rede” é só uma tabela, mas a ideia é a mesma dos modelos gigantes. Repetindo o que a pílula 3b ensinou: são <strong>notas</strong>, não chances. Só viram chance depois da softmax.</p>
 
 <h2>Como a tabela prevê</h2>
 <ol>
 <li>Olhe a letra anterior, por exemplo <code>a</code>.</li>
-<li>Pegue só a linha de <code>a</code>.</li>
-<li>Passe essa linha pela softmax: as pontuações viram chances que somam 1.</li>
+<li>Pegue só a linha de <code>a</code>: é a ficha daquela letra.</li>
+<li>Passe essa linha pela softmax: as notas viram chances que somam 1.</li>
 </ol>
-<p>No começo, todos os pesos valem 0. Logits iguais dão chances iguais: 1/2 para cada letra, em qualquer linha.</p>
+<p>Um exemplo com números: se a linha de <code>a</code> tiver notas [0, ln 3], a softmax dá e^0 = 1 e e^(ln 3) = 3, soma 4, e as chances ficam 1/4 para <code>a</code> e 3/4 para <code>b</code>. É a conta da pílula 3b com as colunas trocadas: lá o ln 3 estava na coluna de <code>a</code>.</p>
+<p>E no começo do treino? Todas as notas valem 0. Notas iguais dão chances iguais: 1/2 para cada letra, em qualquer linha. O modelo começa sem opinião nenhuma, como as fichas em branco.</p>
 
 <h2>Por que só uma linha?</h2>
-<p>O modelo só sabe a letra anterior. Dois textos que terminam na mesma letra, digamos uma letra qualquer <code>x</code>, consultam a mesma linha de W e recebem a mesma previsão, não importa o que veio antes. Para enxergar mais longe, mais adiante o modelo vai precisar olhar mais de uma letra (capítulo 8).</p>
-<p>Guarde esta ideia: “pegar a linha da letra” é o primeiro passo de todo modelo de linguagem. Aqui a linha já é a resposta. Num modelo maior, a linha pega deixa de ser a resposta pronta e vira o ponto de partida de outras contas; aí ela se chama <strong>embedding</strong>.</p>
+<p>O modelo só sabe a letra anterior. Dois textos que terminam na mesma letra, digamos uma letra qualquer <code>x</code>, consultam a mesma linha de W e recebem a mesma previsão, não importa o que veio antes. É a mesma limitação do capítulo 1, com a mesma cara: uma caixa, ou agora uma linha, por letra anterior. Para enxergar mais longe, o modelo vai precisar olhar mais de uma letra (capítulo 8).</p>
+
+<h2>Guarde esta ideia: pegar uma linha</h2>
+<p>“Pegar a linha da letra” é o primeiro passo de todo modelo de linguagem, do nosso bigrama ao maior chatbot. Aqui a linha já é a resposta: passou pela softmax, virou chance. Num modelo maior, a linha pega deixa de ser a resposta pronta e vira o ponto de partida de outras contas; aí ela se chama <dfn>embedding</dfn>. Você vai reencontrar essa palavra no capítulo 9.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> O modelo neural de bigramas guarda uma tabela W de notas (logits): uma linha por letra anterior, uma coluna por letra seguinte. Para prever, pega a linha da última letra e passa pela softmax. No começo, todas as notas são 0 e todas as chances são iguais. Dois textos que terminam na mesma letra usam a mesma linha. Pegar uma linha por token é o embrião do embedding.</div>
 
 <h2>Quiz</h2>
 <ol>
 <li><p>Com todos os pesos em 0, que chance a tabela dá a <code>b</code> depois de <code>a</code>?</p>
 <ol type="A"><li>0</li><li>1</li><li>1/2</li></ol>
-<details><summary>Conferir</summary><p>C. Logits iguais, chances iguais: duas letras, 1/2 cada.</p></details></li>
-<li><p>Os textos <code>aax</code> e <code>bbx</code> terminam em <code>x</code>. O que a tabela prevê para cada um?</p>
-<ol type="A"><li>A mesma coisa</li><li>Coisas diferentes</li><li>Nada</li></ol>
-<details><summary>Conferir</summary><p>A. Os dois consultam a linha de x.</p></details></li>
+<details><summary>Conferir</summary><p>C. Notas iguais, chances iguais: duas letras, 1/2 cada.</p></details></li>
+<li><p>A linha de <code>b</code> tem notas [ln 4, ln 6]. Qual é a chance de <code>b</code> depois de <code>b</code>?</p>
+<ol type="A"><li>0,60</li><li>0,40</li><li>0,50</li></ol>
+<details><summary>Conferir</summary><p>A. e^ dá 4 e 6, a soma é 10, e a chance de b é 6/10 = 0,60.</p></details></li>
+<li><p>Os textos <code>aab</code> e <code>bbb</code> terminam em <code>b</code>. O que a tabela prevê para cada um?</p>
+<ol type="A"><li>Coisas diferentes</li><li>A mesma coisa</li><li><code>bbb</code> prevê b com mais certeza</li></ol>
+<details><summary>Conferir</summary><p>B. Os dois consultam a linha de b; o que veio antes não entra na conta.</p></details></li>
 </ol>
+
+<h2>Revise o PR do capítulo 5</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/5">PR #5</a>. Você não precisa escrever nem rodar código. Em <code>exercises/0005/neural.py</code>, a função <code>treinar</code> começa com <code>w = [[0.]*n …]</code>: a tabela W toda em zero, as fichas em branco. <code>log_probs(w[x])</code> é “pegar a linha da letra x” e passá-la pela softmax. O código numera as letras: a = 0 e b = 1 (<code>IDS</code>). A pílula 5b continua a revisão.</p>
+
 
 <h2>Para assistir</h2>
 <ul>

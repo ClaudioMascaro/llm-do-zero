@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5a · A table of scores</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0005-bigramas-neurais.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 5 · part 1 of 2 · 8 min</p>
+<h1>A table of scores</h1>
+
+<p class="story">Think of a teacher who keeps a binder with one card per student. At the start of the year, she doesn’t write final results on the cards: she writes in pencil, a provisional score for each subject. With every exam she grades, she erases a little here, adds a little there. By the end of the year, the cards show quite accurately who is good at what. Nobody counted anything all at once: the scores were adjusted, exam by exam.</p>
+
+<h2>The idea in one sentence</h2>
+<p>Instead of storing probabilities computed by counting, the model stores a <strong>table of scores (logits)</strong>, one row for each previous letter, and those scores will be adjusted by the gradient.</p>
+
+<h2>Two paths to the same question</h2>
+<p>Chapter 1 answered “which letter comes next?” by counting marbles in boxes. This chapter answers the same question another way: with scores that start out neutral and get corrected over time, like the teacher’s pencil cards. It is the course’s first <strong>neural</strong> model, still the size of a bigram model.</p>
+<p>To repeat the difference: counting means looking at all the training data and writing down the result at once; learning by gradient means starting from a guess and correcting it little by little.</p>
+
+<h2>The table W</h2>
+<p>With only two letters, <code>a</code> and <code>b</code>, the table has one row per previous letter and one column per next letter:</p>
+<table><thead><tr><th>W</th><th>score for “next is a”</th><th>score for “next is b”</th></tr></thead><tbody>
+<tr><td>row “after a”</td><td>logit</td><td>logit</td></tr>
+<tr><td>row “after b”</td><td>logit</td><td>logit</td></tr>
+</tbody></table>
+<p>These are four adjustable numbers, the model’s <dfn>weights</dfn> (the same name as the knob w from chapter 4, except now there are four knobs). We call a model <dfn>neural</dfn> when its behavior lives entirely in adjustable numbers, the weights, corrected by the gradient. Here the “network” is just a table, but the idea is the same as in giant models. Repeating what lesson 3b taught: they are <strong>scores</strong>, not probabilities. They only become probabilities after the softmax.</p>
+
+<h2>How the table predicts</h2>
+<ol>
+<li>Look at the previous letter, for example <code>a</code>.</li>
+<li>Take only <code>a</code>’s row: that letter’s card.</li>
+<li>Pass that row through the softmax: the scores become probabilities that add up to 1.</li>
+</ol>
+<p>An example with numbers: if <code>a</code>’s row has scores [0, ln 3], the softmax gives e^0 = 1 and e^(ln 3) = 3, sum 4, and the probabilities are 1/4 for <code>a</code> and 3/4 for <code>b</code>. It is the math from lesson 3b with the columns swapped: there, ln 3 was in <code>a</code>’s column.</p>
+<p>And at the start of training? All scores are 0. Equal scores give equal probabilities: 1/2 for each letter, in every row. The model starts with no opinion at all, like blank cards.</p>
+
+<h2>Why only one row?</h2>
+<p>The model only knows the previous letter. Two texts that end in the same letter, say some letter <code>x</code>, look up the same row of W and get the same prediction, no matter what came before. It is the same limitation as in chapter 1, and it looks the same: one box (now one row) per previous letter. To see further back, the model will need to look at more than one letter (chapter 8).</p>
+
+<h2>Remember this idea: picking a row</h2>
+<p>“Picking the letter’s row” is the first step of every language model, from our bigram model to the biggest chatbot. Here the row is already the answer: it goes through the softmax and becomes probabilities. In a bigger model, the picked row is no longer the finished answer but the starting point for further computation; then it is called an <dfn>embedding</dfn>. You will meet that word again in chapter 9.</p>
+
+<div class="recap"><strong>To sum up again.</strong> The neural bigram model stores a table W of scores (logits): one row per previous letter, one column per next letter. To predict, it takes the last letter’s row and passes it through the softmax. At the start, all scores are 0 and all probabilities are equal. Two texts ending in the same letter use the same row. Picking one row per token is the seed of the embedding.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>With all weights at 0, what probability does the table give to <code>b</code> after <code>a</code>?</p>
+<ol type="A"><li>0</li><li>1</li><li>1/2</li></ol>
+<details><summary>Check</summary><p>C. Equal scores, equal probabilities: two letters, 1/2 each.</p></details></li>
+<li><p><code>b</code>’s row has scores [ln 4, ln 6]. What is the probability of <code>b</code> after <code>b</code>?</p>
+<ol type="A"><li>0.60</li><li>0.40</li><li>0.50</li></ol>
+<details><summary>Check</summary><p>A. Exponentiating gives 4 and 6, the sum is 10, and the probability of b is 6/10 = 0.60.</p></details></li>
+<li><p>The texts <code>aab</code> and <code>bbb</code> both end in <code>b</code>. What does the table predict for each?</p>
+<ol type="A"><li>Different things</li><li>The same thing</li><li><code>bbb</code> predicts b with more certainty</li></ol>
+<details><summary>Check</summary><p>B. Both look up b’s row; what came before doesn’t enter the calculation.</p></details></li>
+</ol>
+
+<h2>Review the chapter 5 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/5">PR #5</a>. You don’t need to write or run code. In <code>exercises/0005/neural.py</code>, the <code>treinar</code> (“train”) function starts with <code>w = [[0.]*n …]</code>: the whole table W at zero, blank cards. <code>log_probs(w[x])</code> is “take letter x’s row” and pass it through the softmax. The code numbers the letters: a = 0 and b = 1 (<code>IDS</code>). Lesson 5b continues the review.</p>
+
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=3777s">Karpathy · building makemore</a>, from 1:02:57: the counts table becomes a table of logits.</li>
+</ul>
+<p><a href="0004b-a-regra-p-menos-y.html">Previous: 4b</a> · <a href="0005b-a-tabela-aprende.html">Next: 5b · The table learns</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>

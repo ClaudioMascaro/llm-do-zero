@@ -1,58 +1,74 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>5b · A tabela aprende</title><link rel="stylesheet" href="../assets/lesson.css">
-<main><p class="eyebrow">LLM do zero · capítulo 5 · pílula 2 de 2 · 7 min</p>
+<a class="lang" href="en/0005b-a-tabela-aprende.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 5 · pílula 2 de 2 · 10 min</p>
 <h1>A tabela aprende</h1>
-<p>Na pílula 5a, a tabela W começou com zeros. Agora ela aprende com o gradiente. A pergunta do capítulo: aprender por gradiente é melhor do que contar?</p>
+
+<p class="story">Voltando à professora do fichário. Ela não corrige uma prova e já apaga tudo na ficha. Ela corrige a pilha inteira da turma, vê o que deu certo e errado em média, e só então ajusta as notas a lápis, um pouco. Depois aplica outra prova, e de novo. Depois de muitas rodadas, as fichas se acomodam: param de mudar, porque já dizem a verdade sobre a turma.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>A tabela de notas aprende com a mesma regra do capítulo 4 (<strong>p − y</strong>), aplicada letra por letra e tirando a média de vários exemplos; no fim, ela chega às mesmas chances que a contagem daria.</p>
 
 <h2>A mesma regra do capítulo 4, uma letra por vez</h2>
-<p>No capítulo 4b, o gradiente de um logit era p − y. Aqui cada linha tem um logit por letra, e a regra vale para cada um:</p>
-<pre>gradiente do logit da letra j = chance dada a j − (1 se j era a certa, 0 se não)</pre>
-<p>Com duas letras, é a mesma conta do 4b: a letra certa recebe p − 1, e a errada recebe p − 0, porque a chance que sobrou para ela também entrou na multa. Uma sobe, a outra desce.</p>
-<p>Exemplo: pesos em zero, e o treino mostra <code>a → b</code>. A linha de <code>a</code> dá 1/2 a cada letra.</p>
-<table><thead><tr><th>Logit</th><th>chance</th><th>era a certa?</th><th>gradiente</th><th>passo</th></tr></thead><tbody>
+<p>Na pílula 4b, o gradiente era p − y: a chance dada menos a resposta certa. Aqui cada linha tem uma nota para cada letra, e a regra vale para cada nota:</p>
+<pre>gradiente da nota de uma letra = chance dada a ela − (1 se ela era a certa, 0 se não)</pre>
+<p>Com duas letras, é a mesma conta do 4b: a letra certa recebe p − 1 (negativo, então sua nota sobe), e a errada recebe p − 0 (positivo, então sua nota desce), porque a chance que sobrou para ela também entrou na multa. Uma sobe, a outra desce. Pense nas chances como fatias de uma pizza que sempre soma 1: para a fatia da letra certa crescer, as outras precisam encolher. Dizendo de novo, com a professora: a resposta certa ganha pontos, a errada perde.</p>
+
+<h2>Um exemplo à mão</h2>
+<p>Pesos em zero, e o treino mostra <code>a → b</code>. A linha de <code>a</code> dá 1/2 a cada letra.</p>
+<table><thead><tr><th>Nota</th><th>chance</th><th>era a certa?</th><th>gradiente</th><th>a nota…</th></tr></thead><tbody>
 <tr><td>a → a</td><td>0,5</td><td>não (0)</td><td>+0,5</td><td>desce</td></tr>
 <tr><td>a → b</td><td>0,5</td><td>sim (1)</td><td>−0,5</td><td>sobe</td></tr>
 </tbody></table>
-<p>A linha de <code>b</code> não foi consultada, então não muda.</p>
+<p>Com taxa 1, as notas viram [−0,5, +0,5]. A softmax disso dá cerca de 27% para <code>a</code> e 73% para <code>b</code>: depois de um único exemplo, o modelo já prefere <code>b</code> depois de <code>a</code>. E a linha de <code>b</code>? Não foi consultada, então não muda. Cada exemplo só mexe na ficha da sua própria letra.</p>
 
-<h2>Um lote é a média de vários exemplos</h2>
-<p>O treino deste capítulo tem 4 textos (<code>aba</code>, <code>aab</code>, <code>bba</code>, <code>bab</code>) e 8 pares. Em cada passo, calculamos o gradiente de cada par, tiramos a média dos 8 e damos um passo. Um grupo de exemplos tratados juntos se chama <strong>lote</strong>. O PR repete isso 80 vezes, com taxa 1.</p>
+<h2>Um lote: corrigir a pilha inteira</h2>
+<p>O treino deste capítulo tem 4 textos: <code>aba</code>, <code>aab</code>, <code>bba</code>, <code>bab</code>. Separando os pares vizinhos, são 8 exemplos. Em cada passo, calculamos o gradiente de cada um dos 8, tiramos a média e damos um passo só. Um grupo de exemplos tratados juntos se chama <dfn>lote</dfn>, como a pilha de provas da professora. O PR repete isso 80 vezes, com taxa 1.</p>
+<p>Vamos fazer o primeiro passo do lote à mão. Pesos em zero, então toda linha dá 1/2 a cada letra. Dos 8 pares, 4 começam em <code>a</code>: três a → b e um a → a. Na coluna b da linha de <code>a</code>, somamos (0,5 − 1) três vezes e (0,5 − 0) uma vez: −1,5 + 0,5 = −1. Dividindo por 8, o tamanho do lote, dá −0,125. A coluna a dá +0,125. Com taxa 1, a linha de <code>a</code> vira [−0,125; +0,125], e a chance de <code>b</code> depois de <code>a</code> vai de 50% para 56%.</p>
+<p>Repare: com um exemplo só, tinha ido a 73%. Na média, o par a → a puxa para o outro lado, como uma prova ruim na pilha da professora. Passo a passo, a chance de <code>b</code> depois de <code>a</code> fica assim: 56%, 61%, 64%… 68% no passo 5, 73% no 10, 74,8% no 20 e 75% no 80. Ela para em 3/4, a contagem.</p>
 
 <h2>Contar e aprender chegam ao mesmo lugar</h2>
-<p>Depois de <code>a</code>, o treino viu <code>b</code> 3 vezes e <code>a</code> 1 vez. A contagem dá 3/4 e 1/4. Depois de <code>b</code> é o espelho: <code>a</code> 3 vezes, <code>b</code> 1 vez. Depois de 80 passos, a tabela aprendida dá as mesmas chances. Os números do PR:</p>
+<p>Depois de <code>a</code>, o treino viu <code>b</code> 3 vezes e <code>a</code> 1 vez. A contagem do capítulo 1 dá 3/4 e 1/4. Depois de <code>b</code> é o espelho: <code>a</code> 3 vezes, <code>b</code> 1 vez. Depois de 80 passos, a tabela aprendida dá praticamente as mesmas chances (iguais até a 5ª casa decimal).</p>
+<p class="story">É como duas pessoas estimando a altura média da turma. Uma mede todo mundo e faz a conta. A outra começa com um chute e corrige aos poucos, a cada aluno medido. Se as duas forem cuidadosas, chegam ao mesmo número.</p>
+<p>Os números do PR:</p>
 <table><thead><tr><th></th><th>multa no treino (8 alvos)</th><th>multa na validação (6 alvos)</th></tr></thead><tbody>
 <tr><td>Antes de treinar (1/2 para tudo)</td><td>0,693</td><td>0,693</td></tr>
 <tr><td>Contagem</td><td>0,562</td><td>1,386</td></tr>
 <tr><td>Tabela aprendida</td><td>0,562</td><td>1,386</td></tr>
 </tbody></table>
-<p>A validação (<code>aaaa</code> e <code>bbbb</code>) repete a mesma letra, o oposto do treino, que quase sempre alterna. Todo par da validação é a → a ou b → b, e os dois métodos dão só 1/4 a eles: −ln(1/4) = 1,386, o dobro de chutar 1/2 (0,693). Por isso os dois métodos pioram na validação.</p>
-<p>Aprender por gradiente não ganhou nada sobre contar, e não deveria: com uma linha por letra, a tabela de menor multa <strong>no treino</strong> é a própria contagem (sem ficha extra). Na validação, nenhuma das duas bate o chute 1/2.</p>
-<p>A vantagem do gradiente aparece depois, quando o modelo é grande demais para contar. Este capítulo mostra que ele chega ao lugar certo.</p>
+<p>No treino, as duas melhoram de 0,693 para 0,562. Na validação, as duas pioram. Por quê? A validação é <code>aaaa</code> e <code>bbbb</code>: repete a mesma letra, o oposto do treino, que quase sempre alterna. Todo par da validação é a → a ou b → b, e os dois métodos dão só 1/4 a eles: −ln(1/4) = 1,386, o dobro de chutar 1/2 (0,693).</p>
+<p>Olhe a tabela por dentro: a linha de <code>a</code> terminou em [−0,55; +0,55]. A distância entre as duas notas é 1,10, ou seja, ln 3, a mesma distância de [0, ln 3] na pílula 5a. Notas diferentes, distância igual, chances iguais: 1/4 e 3/4. É a regra da distância da pílula 3b.</p>
+<p>Lição importante, repetida do capítulo 2: ir bem no treino não garante ir bem em texto novo.</p>
+<p>E por que aprender não ganhou de contar? Com uma linha por letra, a tabela de menor multa <strong>no treino</strong> é a própria contagem. O gradiente achou essa tabela, como devia. A vantagem do gradiente aparece depois, quando o modelo é grande demais para contar: este capítulo mostra que ele chega ao lugar certo.</p>
 
 <h2>PyTorch: o gradiente calculado sozinho</h2>
-<p>A versão principal calcula o gradiente à mão, em Python. O arquivo <code>neural_torch.py</code> faz o mesmo treino com <strong>PyTorch</strong>, uma biblioteca em que o gradiente é calculado sozinho (o nome disso é <strong>autograd</strong>). Daqui em diante, os modelos usam PyTorch.</p>
+<p>A versão principal calcula o gradiente à mão, em Python. O arquivo <code>neural_torch.py</code> faz o mesmo treino com <dfn>PyTorch</dfn>, uma biblioteca em que o gradiente é calculado sozinho (o nome disso é <dfn>autograd</dfn>). A partir do capítulo 8, o código usa PyTorch, e o p − y passa a ser calculado sozinho.</p>
+<p class="story">No fim, as fichas da professora param de mudar porque já dizem a verdade sobre a turma. A tabela W fez o mesmo: parou em 3/4 e 1/4, o que a contagem diria.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> A tabela aprende com p − y, nota por nota: a letra certa sobe, as outras descem, e só a linha da letra consultada muda. Um lote é a média dos gradientes de vários exemplos. Depois de 80 passos, a tabela aprendida dá praticamente as mesmas chances da contagem (iguais até a 5ª casa decimal), no treino e na validação. Aprender não ganhou de contar, e não devia; o ganho do gradiente vem quando o modelo fica grande demais para contar.</div>
 
 <h2>Quiz</h2>
 <ol>
-<li><p>A tabela tem 4 letras (4×4). Um único exemplo <code>x → y</code> entra no primeiro passo, com pesos em zero. Quais logits mudam?</p>
+<li><p>A tabela tem 4 letras (4×4). Um único exemplo <code>x → y</code> entra no primeiro passo, com pesos em zero. Quais notas mudam?</p>
 <ol type="A"><li>Só a célula (x, y)</li><li>As quatro células da linha x</li><li>Toda a coluna y</li></ol>
 <details><summary>Conferir</summary><p>B. O alvo y sobe e as outras três letras da linha x descem: todas entraram na softmax daquela linha. As outras linhas não foram consultadas.</p></details></li>
 <li><p>A multa de treino caiu de 0,693 para 0,562. Isso prova que o modelo vai bem em texto novo?</p>
 <ol type="A"><li>Sim, a multa caiu</li><li>Só com mais passos</li><li>Não, é preciso olhar a validação</li></ol>
 <details><summary>Conferir</summary><p>C. Treino e validação medem coisas diferentes; só a validação fala de texto novo. Aqui ela subiu para 1,386.</p></details></li>
 <li><p>Dois textos terminam em <code>x</code>, mas a letra certa depende da penúltima. O treino já parou de melhorar. O que ajudaria?</p>
-<ol type="A"><li>Mais passos na mesma tabela</li><li>Um modelo que olhe mais de uma letra</li><li>Uma taxa maior</li></ol>
-<details><summary>Conferir</summary><p>B. Os dois textos consultam a mesma linha; nenhum treino na mesma tabela separa os dois.</p></details></li>
+<ol type="A"><li>Um modelo que olhe mais de uma letra</li><li>Mais passos na mesma tabela</li><li>Uma taxa maior</li></ol>
+<details><summary>Conferir</summary><p>A. Os dois textos consultam a mesma linha; nenhum treino na mesma tabela separa os dois.</p></details></li>
 </ol>
 
 <h2>Revise o PR do capítulo 5</h2>
 <p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/5">PR #5</a>, em <code>exercises/0005/neural.py</code>. Você não precisa escrever nem rodar código.</p>
 <ol>
 <li>Na função <code>gradiente</code>, a linha <code>grad[x][j] += (exp(lp) - (j == y)) / len(pares)</code> é a regra desta página: chance menos 1 se for a certa, dividido pelo tamanho do lote. <code>log_probs</code> devolve o ln de cada chance (forma estável, como a <code>perda</code> do 4b), e <code>exp(lp)</code> desfaz o ln. Em Python, <code>(j == y)</code> vale 1 ou 0.</li>
-<li>O teste <code>test_gradiente_local</code> confere a tabela do exemplo: um par <code>a → b</code> dá <code>[[.5, -.5], [0, 0]]</code>, e a linha de b fica em zero.</li>
+<li>O teste <code>test_gradiente_local</code> confere o exemplo à mão desta página: um par <code>a → b</code> dá <code>[[.5, -.5], [0, 0]]</code>, e a linha de b fica em zero.</li>
 <li><code>test_gradiente_no_lote</code> é o teste das duas réguas do 4b: confere a fórmula contra o passinho (h = 0,00001) nos 4 pesos, com o lote de 8 pares.</li>
-<li>Em <code>test_mesmos_alvos_e_contagem</code>, qual linha prova que a tabela aprendida e a contagem dão a mesma multa?</li>
+<li>Em <code>test_gradiente_local</code>, o par <code>(0,1)</code> é a → b, porque a = 0 e b = 1. <code>self.t</code> são os 8 pares de treino, preparados em <code>setUp</code>. <code>test_logits_transladados</code> é a regra da distância da pílula 3b: as notas [0, 1] e [9999, 10000] dão as mesmas chances.</li>
+<li>Em <code>test_mesmos_alvos_e_contagem</code>, as linhas <code>assertLess</code> e <code>assertGreater</code> conferem a tabela desta página: o treino fica abaixo de ln 2 e a validação acima. <code>places=6</code> exige igualdade até a 6ª casa. Qual linha prova que a tabela aprendida e a contagem dão a mesma multa?</li>
 </ol>
 <details><summary>Resposta</summary><p><code>self.assertAlmostEqual(perda(w,pares), perda_contagem(self.t,pares), places=6)</code>, rodada no treino e na validação.</p></details>
 

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5b · The table learns</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0005b-a-tabela-aprende.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 5 · part 2 of 2 · 10 min</p>
+<h1>The table learns</h1>
+
+<p class="story">Back to the teacher with the binder. She doesn’t grade one exam and immediately rewrite the card. She grades the whole class’s stack, sees what went right and wrong on average, and only then adjusts the pencil scores, a little. Then she gives another exam and does it all over again. After many rounds, the cards settle: they stop changing, because they already tell the truth about the class.</p>
+
+<h2>The idea in one sentence</h2>
+<p>The table of scores learns with the same rule as chapter 4 (<strong>p − y</strong>), applied letter by letter and averaged over several examples; in the end, it reaches the same probabilities that counting would give.</p>
+
+<h2>The same rule as chapter 4, one letter at a time</h2>
+<p>In lesson 4b, the gradient was p − y: the predicted probability minus the right answer. Here each row has a score for each letter, and the rule applies to each score:</p>
+<pre>gradient of a letter’s score = probability given to it − (1 if it was right, 0 if not)</pre>
+<p>With two letters, it is the same calculation as in 4b: the right letter gets p − 1 (negative, so its score goes up), and the wrong one gets p − 0 (positive, so its score goes down), because the probability left over for it also went into the loss. One goes up, the other goes down. Think of the probabilities as slices of a pizza that always adds up to 1: for the right letter’s slice to grow, the others have to shrink. Saying it again, with the teacher: the right answer gains points, the wrong one loses them.</p>
+
+<h2>A worked example</h2>
+<p>Weights at zero, and the training data shows <code>a → b</code>. <code>a</code>’s row gives 1/2 to each letter.</p>
+<table><thead><tr><th>Score</th><th>probability</th><th>was it right?</th><th>gradient</th><th>the score…</th></tr></thead><tbody>
+<tr><td>a → a</td><td>0.5</td><td>no (0)</td><td>+0.5</td><td>goes down</td></tr>
+<tr><td>a → b</td><td>0.5</td><td>yes (1)</td><td>−0.5</td><td>goes up</td></tr>
+</tbody></table>
+<p>With a learning rate of 1, the scores become [−0.5, +0.5]. The softmax of that gives about 27% for <code>a</code> and 73% for <code>b</code>: after a single example, the model already prefers <code>b</code> after <code>a</code>. And <code>b</code>’s row? It wasn’t looked up, so it doesn’t change. Each example only touches its own letter’s card.</p>
+
+<h2>A batch: grading the whole stack</h2>
+<p>This chapter’s training data has 4 texts: <code>aba</code>, <code>aab</code>, <code>bba</code>, <code>bab</code>. Splitting them into neighboring pairs gives 8 examples. At each step, we compute the gradient for each of the 8, take the average, and take a single step. A group of examples processed together is called a <dfn>batch</dfn>, like the teacher’s stack of exams. The PR repeats this 80 times, with a learning rate of 1.</p>
+<p>Let’s do the batch’s first step by hand. Weights at zero, so every row gives 1/2 to each letter. Of the 8 pairs, 4 start with <code>a</code>: three a → b and one a → a. In column b of <code>a</code>’s row, we add (0.5 − 1) three times and (0.5 − 0) once: −1.5 + 0.5 = −1. Dividing by 8, the batch size, gives −0.125. Column a gives +0.125. With a learning rate of 1, <code>a</code>’s row becomes [−0.125, +0.125], and the probability of <code>b</code> after <code>a</code> goes from 50% to 56%.</p>
+<p>Notice: with a single example, it had jumped to 73%. On average, the a → a pair pulls the other way, like a bad exam in the teacher’s stack. Step by step, the probability of <code>b</code> after <code>a</code> goes like this: 56%, 61%, 64%… 68% at step 5, 73% at step 10, 74.8% at step 20 and 75% at step 80. It stops at 3/4, the count.</p>
+
+<h2>Counting and learning end up in the same place</h2>
+<p>After <code>a</code>, training saw <code>b</code> 3 times and <code>a</code> once. Chapter 1’s counting gives 3/4 and 1/4. After <code>b</code> it is the mirror image: <code>a</code> 3 times, <code>b</code> once. After 80 steps, the learned table gives practically the same probabilities (equal to the 5th decimal place).</p>
+<p class="story">It’s like two people estimating the class’s average height. One measures everyone and does the math. The other starts with a guess and corrects it bit by bit, with each student measured. If both are careful, they reach the same number.</p>
+<p>The PR’s numbers:</p>
+<table><thead><tr><th></th><th>training loss (8 targets)</th><th>validation loss (6 targets)</th></tr></thead><tbody>
+<tr><td>Before training (1/2 for everything)</td><td>0.693</td><td>0.693</td></tr>
+<tr><td>Counting</td><td>0.562</td><td>1.386</td></tr>
+<tr><td>Learned table</td><td>0.562</td><td>1.386</td></tr>
+</tbody></table>
+<p>On the training set, both improve from 0.693 to 0.562. On the validation set, both get worse. Why? The validation set is <code>aaaa</code> and <code>bbbb</code>: it repeats the same letter, the opposite of training, which almost always alternates. Every validation pair is a → a or b → b, and both methods give them only 1/4: −ln(1/4) = 1.386, twice the cost of guessing 1/2 (0.693).</p>
+<p>Look inside the table: <code>a</code>’s row ended at [−0.55, +0.55]. The distance between the two scores is 1.10, that is, ln 3, the same distance as [0, ln 3] in lesson 5a. Different scores, same distance, same probabilities: 1/4 and 3/4. It is the distance rule from lesson 3b.</p>
+<p>An important lesson, repeated from chapter 2: doing well on training doesn’t guarantee doing well on new text.</p>
+<p>And why didn’t learning beat counting? With one row per letter, the table with the lowest loss <strong>on training</strong> is the counting table itself. The gradient found that table, as it should. The gradient’s advantage shows up later, when the model is too big to count: this chapter shows it gets to the right place.</p>
+
+<h2>PyTorch: the gradient computed for you</h2>
+<p>The main version computes the gradient by hand, in Python. The file <code>neural_torch.py</code> does the same training with <dfn>PyTorch</dfn>, a library that computes gradients automatically (that part is called <dfn>autograd</dfn>). From chapter 8 on, the code uses PyTorch, and p − y gets computed automatically.</p>
+<p class="story">In the end, the teacher’s cards stop changing because they already tell the truth about the class. Table W did the same: it stopped at 3/4 and 1/4, what counting would say.</p>
+
+<div class="recap"><strong>To sum up again.</strong> The table learns with p − y, score by score: the right letter goes up, the others go down, and only the row of the looked-up letter changes. A batch is the average of several examples’ gradients. After 80 steps, the learned table gives practically the same probabilities as counting (equal to the 5th decimal place), on both training and validation. Learning didn’t beat counting, and it shouldn’t; the gradient pays off when the model gets too big to count.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>The table has 4 letters (4×4). A single example <code>x → y</code> goes into the first step, with weights at zero. Which scores change?</p>
+<ol type="A"><li>Only the cell (x, y)</li><li>All four cells in row x</li><li>The whole column y</li></ol>
+<details><summary>Check</summary><p>B. The target y goes up and the other three letters in row x go down: they all took part in that row’s softmax. The other rows weren’t looked up.</p></details></li>
+<li><p>The training loss dropped from 0.693 to 0.562. Does that prove the model does well on new text?</p>
+<ol type="A"><li>Yes, the loss dropped</li><li>Only with more steps</li><li>No, you have to check validation</li></ol>
+<details><summary>Check</summary><p>C. Training and validation measure different things; only validation tells you about new text. Here it rose to 1.386.</p></details></li>
+<li><p>Two texts end in <code>x</code>, but the right next letter depends on the one before it. Training has stopped improving. What would help?</p>
+<ol type="A"><li>A model that looks at more than one letter</li><li>More steps on the same table</li><li>A higher learning rate</li></ol>
+<details><summary>Check</summary><p>A. Both texts look up the same row; no amount of training on the same table can tell them apart.</p></details></li>
+</ol>
+
+<h2>Review the chapter 5 PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/5">PR #5</a>, in <code>exercises/0005/neural.py</code>. You don’t need to write or run code.</p>
+<ol>
+<li>In the <code>gradiente</code> (“gradient”) function, the line <code>grad[x][j] += (exp(lp) - (j == y)) / len(pares)</code> is this page’s rule: probability minus 1 if it was right, divided by the batch size. <code>log_probs</code> returns the ln of each probability (a stable form, like the loss, <code>perda</code>, in 4b), and <code>exp(lp)</code> undoes the ln. In Python, <code>(j == y)</code> is 1 or 0.</li>
+<li>The test <code>test_gradiente_local</code> (“local gradient”) checks this page’s worked example: one pair <code>a → b</code> gives <code>[[.5, -.5], [0, 0]]</code>, and b’s row stays at zero.</li>
+<li><code>test_gradiente_no_lote</code> (“gradient on the batch”) is the two-rulers test from 4b: it checks the formula against the tiny step (h = 0.00001) on all 4 weights, with the batch of 8 pairs.</li>
+<li>In <code>test_gradiente_local</code>, the pair <code>(0,1)</code> is a → b, because a = 0 and b = 1. <code>self.t</code> holds the 8 training pairs, prepared in <code>setUp</code>. <code>test_logits_transladados</code> (“shifted logits”) is the distance rule from lesson 3b: scores [0, 1] and [9999, 10000] give the same probabilities.</li>
+<li>In <code>test_mesmos_alvos_e_contagem</code> (“same targets and counting”), the <code>assertLess</code> and <code>assertGreater</code> lines check this page’s table: training stays below ln 2 and validation above it. <code>places=6</code> requires equality to the 6th decimal place. Which line proves that the learned table and counting give the same loss?</li>
+</ol>
+<details><summary>Answer</summary><p><code>self.assertAlmostEqual(perda(w,pares), perda_contagem(self.t,pares), places=6)</code>, run on both training and validation.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=PaCmpygFfXo&amp;t=3777s">Karpathy · building makemore</a>, 1:02:57 to 1:54:31: the table of logits trained by gradient in PyTorch.</li>
+<li>Going further: <a href="https://www.youtube.com/watch?v=msHyYioAyNE">Stanford CS336 (2025) · Lecture 2: PyTorch, Resource Accounting</a>: tensors and autograd.</li>
+</ul>
+<p><a href="0005-bigramas-neurais.html">Previous: 5a</a> · <a href="0006-tokenizacao-bpe.html">Next: chapter 6</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>
