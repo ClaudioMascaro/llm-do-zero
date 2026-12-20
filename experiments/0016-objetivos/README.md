@@ -13,4 +13,4 @@ python -m unittest tests.test_multi_token -v
 
 O que a evidência mostra (medianas): com 36 e 72 passos, o peso 0,5 dá 2,907 e 2,849, contra 2,929 e 2,872 sem a cabeça a mais; as sementes se sobrepõem, então é só uma pista. Com 150 passos, quando o modelo decora o treino e piora na validação (4,333 sem a cabeça a mais), o objetivo a mais segura: 3,979 com peso 0,5 e 3,773 com peso 1, e todas as sementes com a cabeça a mais ficam abaixo de todas as sem ela.
 
-Limitações: um corpus de seis textos curtos, um modelo de 43 mil parâmetros, uma cabeça linear (o artigo usa uma camada de transformer por cabeça), dois pesos e três orçamentos. O LLM-JEPA não roda aqui; a pílula 16a explica a ideia. Python 3.13 e torch 2.8.0 (build cu128 em CPU).
+Limitações: um corpus de seis textos curtos, um modelo de 43 mil parâmetros, uma cabeça linear que soma 8.192 parâmetros usados só no treino (o artigo usa uma camada de transformer por cabeça), dois pesos e três orçamentos. O LLM-JEPA não roda aqui; a pílula 16a explica a ideia. Python 3.13 e torch 2.8.0 (build cu128 em CPU).
