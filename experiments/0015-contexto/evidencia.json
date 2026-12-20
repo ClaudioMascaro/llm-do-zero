@@ -1,0 +1,129 @@
+{
+  "torch": "2.8.0+cu128",
+  "multa_treino_base": 3.98761248588562,
+  "texto_no_contexto": {
+    "sem_contexto": {
+      "acertos_treino": 6,
+      "acertos_reservado": 0,
+      "respostas": {
+        "Quem leva a cesta?": "Lia.",
+        "Quem seca a porta?": "Beto.",
+        "Quem olha pela janela?": "Ana.",
+        "Quem prepara o chá?": "O pai.",
+        "Onde o gato entra?": "Em casa.",
+        "Onde a canoa passa?": "No rio.",
+        "Quem guarda o livro?": "a.",
+        "Onde a feira abre?": "Em casa."
+      }
+    },
+    "frase_certa": {
+      "acertos_treino": 0,
+      "acertos_reservado": 0,
+      "respostas": {
+        "Quem leva a cesta?": "Ba.",
+        "Quem seca a porta?": "",
+        "Quem olha pela janela?": "Ba.",
+        "Quem prepara o chá?": "",
+        "Onde o gato entra?": "ca.",
+        "Onde a canoa passa?": "A",
+        "Quem guarda o livro?": "B O a.",
+        "Onde a feira abre?": ""
+      }
+    },
+    "outra_frase": {
+      "acertos_treino": 0,
+      "acertos_reservado": 0,
+      "respostas": {
+        "Quem leva a cesta?": "ca.",
+        "Quem seca a porta?": "ca.",
+        "Quem olha pela janela?": "Ba.",
+        "Quem prepara o chá?": "",
+        "Onde o gato entra?": "ca.",
+        "Onde a canoa passa?": "A",
+        "Quem guarda o livro?": "",
+        "Onde a feira abre?": "ca."
+      }
+    }
+  },
+  "prompt_suave": [
+    {
+      "k": 4,
+      "taxa": 0.03,
+      "passos": 60,
+      "treinaveis": 128,
+      "multa_treino": 3.920783281326294,
+      "acertos_treino": 0,
+      "respostas": [
+        "pa pa a pe pea p",
+        "pa pa a pe pea p",
+        "p a pe pea pa pa",
+        "a p a pe pea pa ",
+        "pa pa a pe pea p",
+        "pa p a pe pea pa"
+      ],
+      "multa_prosa_sem_prefixo": 2.929309507616523
+    },
+    {
+      "k": 4,
+      "taxa": 0.03,
+      "passos": 400,
+      "treinaveis": 128,
+      "multa_treino": 3.8867783546447754,
+      "acertos_treino": 0,
+      "respostas": [
+        "pa pa a pe pea p",
+        "pa pa a pe pea p",
+        "p a pe pea pa pa",
+        "a p a p a a pa a",
+        "pa pa a pe pea p",
+        "pa p a pe pea pa"
+      ],
+      "multa_prosa_sem_prefixo": 2.929309507616523
+    },
+    {
+      "k": 16,
+      "taxa": 0.03,
+      "passos": 60,
+      "treinaveis": 512,
+      "multa_treino": 3.741279125213623,
+      "acertos_treino": 0,
+      "respostas": [
+        "pa pe p pa a a p",
+        "pa pe p pa a a p",
+        "pa p ppa a pa pa",
+        "pa p p ppa a pa ",
+        "pa pe p pa a a p",
+        "a pe p pa a a pa"
+      ],
+      "multa_prosa_sem_prefixo": 2.929309507616523
+    },
+    {
+      "k": 16,
+      "taxa": 0.03,
+      "passos": 400,
+      "treinaveis": 512,
+      "multa_treino": 3.6546454429626465,
+      "acertos_treino": 0,
+      "respostas": [
+        "pa pe p pa a a p",
+        "pa pe p pa a a p",
+        "pa p pa pa pa pa",
+        "pa p p pa pa pa ",
+        "pa pe p pa a a p",
+        "a pe p pa a a pa"
+      ],
+      "multa_prosa_sem_prefixo": 2.929309507616523
+    }
+  ],
+  "lora_posto_1": {
+    "treinaveis": 1024,
+    "multa_treino": 2.0198521614074707,
+    "multa_reservado": 3.903118848800659,
+    "acertos_treino": 0,
+    "multa_prosa": 3.6784628524261267,
+    "respostas_reservado": [
+      "o pai.",
+      "caa pai."
+    ]
+  }
+}
