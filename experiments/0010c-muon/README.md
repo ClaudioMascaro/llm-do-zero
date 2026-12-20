@@ -16,4 +16,4 @@ PYTHONPATH=. python experiments/0010c-muon/run.py --passos 36
 python -m unittest tests.test_muon -v
 ```
 
-Limitações: dados de brinquedo (16 janelas de treino), 3 seeds, grade curta de taxas e taxa constante, sem cronograma. Com mais passos o modelo decora o treino e a validação piora (150 passos com AdamW 0,003 dão 4,18). O resultado não diz qual otimizador vence num modelo grande; diz quanto a resposta depende do ajuste e do orçamento. Python 3.13 e torch 2.8.0 (build cu128 rodando em CPU); a NLL do capítulo 10 foi reproduzida até a 7ª casa nesse ambiente.
+Limitações: dados de brinquedo (16 janelas de treino), 3 seeds, grade curta de taxas e taxa constante, sem cronograma. Com mais passos o modelo decora o treino e a validação piora (150 passos com AdamW 0,003 dão mediana 4,33 nas três seeds). O resultado não diz qual otimizador vence num modelo grande; diz quanto a resposta depende do ajuste e do orçamento. Python 3.13 e torch 2.8.0 (build cu128 rodando em CPU); a NLL do capítulo 10 foi reproduzida até a 7ª casa nesse ambiente.

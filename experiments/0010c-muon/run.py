@@ -67,5 +67,5 @@ def run(passos):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(__doc__)
-    cli.add_argument("--passos", type=int, default=150)
+    cli.add_argument("--passos", type=int, default=36)
     print(json.dumps(run(cli.parse_args().passos), ensure_ascii=False, indent=2))
