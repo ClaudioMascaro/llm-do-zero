@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10d · Uma comparação justa de otimizadores</title><link rel="stylesheet" href="../assets/lesson.css">
+<a class="lang" href="en/0010d-comparacao-justa.html" hreflang="en">EN</a>
+<main><p class="eyebrow">LLM do zero · capítulo 10 · pílula 4 de 4 · 11 min</p>
+<h1>Uma comparação justa de otimizadores</h1>
+
+<p class="story">Dois cozinheiros disputam quem faz o melhor bolo. A receita de um pede forno a 160 graus; a do outro, a 220. Se o juiz obrigar os dois a assar a 180, vence quem tiver a receita mais perto de 180, e isso não diz nada sobre qual bolo é melhor. O justo é cada um assar na sua melhor temperatura, e mais de uma vez, porque um bolo pode solar por azar. Com otimizadores é igual, e a temperatura é a taxa.</p>
+
+<h2>A ideia em uma frase</h2>
+<p>Para comparar dois otimizadores, cada um precisa rodar na <strong>sua melhor taxa</strong>, com <strong>várias seeds</strong> e no <strong>mesmo orçamento</strong> de passos; sem isso, dá para fazer qualquer um parecer o vencedor.</p>
+
+<h2>A corrida</h2>
+<p>Usamos a mesma pista da pílula 10a: o mini-GPT, os seis textos de treino, os dois de prova e a multa por byte. Duas receitas:</p>
+<ul>
+<li><strong>AdamW sozinho:</strong> todos os pesos com o AdamW da pílula 5d.</li>
+<li><strong>Muon + AdamW:</strong> as matrizes dos blocos com o Muon da pílula 10c; o resto com AdamW, na melhor taxa do AdamW sozinho.</li>
+</ul>
+<p>Cada receita roda numa grade de taxas, e cada combinação roda com três seeds (41, 42 e 43). As duas receitas veem os mesmos lotes, na mesma ordem. O placar usa a mediana das três seeds: o valor do meio.</p>
+
+<h2>O placar com 36 passos</h2>
+<table><thead><tr><th>AdamW sozinho, taxa</th><th>Multa</th><th>Muon, taxa</th><th>Multa</th></tr></thead><tbody>
+<tr><td>0,001</td><td>3,86</td><td>0,005</td><td>3,08</td></tr>
+<tr><td><strong>0,003</strong></td><td><strong>2,93</strong></td><td>0,01</td><td>2,97</td></tr>
+<tr><td>0,01</td><td>3,04</td><td><strong>0,02</strong></td><td><strong>2,88</strong></td></tr>
+<tr><td>0,03</td><td>3,77</td><td>0,05</td><td>3,04</td></tr>
+<tr><td></td><td></td><td>0,1</td><td>3,18</td></tr>
+</tbody></table>
+<p>Na melhor taxa de cada um, o Muon fez 2,88 e o AdamW, 2,93. O Muon foi melhor nas três seeds: 2,88, 2,92 e 2,86 contra 2,93, 2,96 e 2,92. É uma vitória pequena, de cerca de 1,5%.</p>
+
+<h2>Três jeitos de enganar com a mesma tabela</h2>
+<p>Agora veja como a mesma tabela pode contar histórias diferentes, se você escolher as linhas:</p>
+<ul>
+<li><strong>“O Muon arrasa”:</strong> compare o Muon na taxa 0,02 (2,88) com o AdamW na taxa 0,03 (3,77). A diferença parece enorme, mas o AdamW está numa taxa ruim para ele.</li>
+<li><strong>“O Muon perde”:</strong> compare o Muon na taxa 0,005 (3,08) com o AdamW na taxa 0,003 (2,93). Agora quem está mal ajustado é o Muon.</li>
+<li><strong>“Mesma taxa para os dois”:</strong> na taxa 0,01, o AdamW faz 3,04 e o Muon, 2,97. Parece justo, mas os dois otimizadores medem o passo de jeitos diferentes (pílula 10c), então a mesma taxa não quer dizer o mesmo passo.</li>
+</ul>
+<p>Dizendo de novo: o que conta é cada um no seu melhor, várias vezes. Quem só vê uma linha da tabela, escolhida por alguém, não sabe se a comparação foi justa.</p>
+
+<h2>Mais passos, outra resposta</h2>
+<p>Repetimos tudo com 72 passos. Na melhor taxa de cada um, o AdamW fez 2,87 (taxa 0,003) e o Muon, 2,88 (taxa 0,005): empate. Repare também que a melhor taxa do Muon mudou de 0,02 para 0,005. A melhor taxa depende do orçamento, então ela precisa ser procurada de novo a cada orçamento.</p>
+<p>E por que não treinar ainda mais? Porque os dados são minúsculos: 16 janelas de treino. Com 150 passos (AdamW na taxa 0,003), o modelo decora o treino e a multa na prova sobe para cerca de 4,33, a mediana das três seeds (pílulas 2a e 9b). Mais passos aqui não é um teste mais forte, é um teste de decoreba.</p>
+
+<h2>O que dá para afirmar</h2>
+<p>Neste brinquedo, com cada um na sua melhor taxa, o Muon ganhou por pouco com 36 passos e empatou com 72. Isso combina com o que pesquisadores encontraram em modelos bem maiores: quando todos os otimizadores são ajustados com o mesmo cuidado, as vantagens anunciadas encolhem. No estudo citado abaixo, a vantagem dos melhores, entre eles o Muon, caiu de cerca de 1,4 vez mais rápido que o AdamW num modelo de 100 milhões de parâmetros para cerca de 1,1 vez num de 1,2 bilhão. Para afirmar que um otimizador é melhor, é preciso ajustar todos, repetir com várias seeds e testar vários orçamentos.</p>
+<p>E mesmo aqui a busca não foi idêntica: o Muon testou 5 taxas, mais próximas entre si, e o AdamW, 4. Uma vitória de 1,5% cabe numa diferença assim.</p>
+
+<div class="recap"><strong>Resumindo de novo.</strong> Uma comparação justa de otimizadores dá a cada um a sua melhor taxa, repete com várias seeds e olha mais de um orçamento de passos. Com 36 passos, o Muon ganhou do AdamW por pouco (2,88 contra 2,93, nas três seeds); com 72, empatou. Escolhendo as linhas da tabela, daria para mostrar o Muon arrasando ou perdendo. A melhor taxa muda com o orçamento, e, com dados minúsculos, treinar mais só faz o modelo decorar.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>Um relatório mostra o otimizador novo na taxa ajustada e o antigo na taxa padrão de outro projeto. O que pedir?</p>
+<ol type="A"><li>Ajustar a taxa do antigo também</li><li>Usar menos seeds</li><li>Treinar só o otimizador novo de novo</li></ol>
+<details><summary>Conferir</summary><p>A. Cada otimizador precisa da sua melhor taxa; senão a comparação mede o ajuste, não o otimizador.</p></details></li>
+<li><p>Com 36 passos, a melhor taxa do Muon foi 0,02; com 72, foi 0,005. O que isso ensina?</p>
+<ol type="A"><li>O Muon é instável</li><li>A taxa ideal depende do orçamento de passos</li><li>A grade de taxas estava errada</li></ol>
+<details><summary>Conferir</summary><p>B. A busca pela melhor taxa precisa ser refeita para cada orçamento.</p></details></li>
+<li><p>Por que não treinar 150 passos para ter uma comparação “mais forte”?</p>
+<ol type="A"><li>O Muon não aceita tantos passos</li><li>O AdamW ficaria lento demais</li><li>O modelo decora as 16 janelas</li></ol>
+<details><summary>Conferir</summary><p>C. Com 150 passos, a multa na prova sobe para cerca de 4,33: o teste deixa de medir aprendizado.</p></details></li>
+</ol>
+
+<h2>Revise o PR do capítulo 10c</h2>
+<p>O código está no <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/15">PR #15</a>, em <code>llm_lab/muon.py</code>, <code>experiments/0010c-muon/run.py</code> e <code>tests/test_muon.py</code>. Você não precisa escrever nem rodar código.</p>
+<ol>
+<li><code>ortogonalizar</code> divide <code>g</code> pelo tamanho total (<code>g.norm()</code>) e repete 5 vezes a fórmula de quinto grau, com os números 3,4445, −4,7750 e 2,0315. Se a matriz for mais alta que larga, ela é virada antes e desvirada depois.</li>
+<li>Em <code>Muon.step</code>, <code>buf</code> é a velocidade do momento, e <code>g = p.grad.add(buf, alpha=...)</code> é a versão de Nesterov: olha um pouco à frente na velocidade. <code>escala</code> aumenta o passo de matrizes altas, como a de consulta, chave e valor.</li>
+<li><code>dividir_parametros</code> manda para o Muon só as matrizes cujo nome começa com <code>blocks.</code>. <code>test_so_matrizes_dos_blocos_vao_para_o_muon</code> confere as 8.</li>
+<li>Em <code>run.py</code>, <code>rng = random.Random(seed)</code> garante a mesma ordem de lotes nas duas receitas, e <code>grade</code> roda cada taxa com as três seeds. O AdamW do resto, na receita do Muon, usa a melhor taxa do AdamW sozinho.</li>
+<li>Qual teste confere que o passo do Muon não depende do tamanho do gradiente?</li>
+</ol>
+<details><summary>Resposta</summary><p><code>test_passo_nao_depende_do_tamanho_do_gradiente</code>: o mesmo gradiente multiplicado por 1.000 dá o mesmo passo, até a última casa que o teste confere.</p></details>
+
+<h2>Para assistir</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=OSYuUqGBQxw">Stanford CS336 (2025) · Lecture 11: Scaling laws 2</a>: como escolher taxa e tamanho de lote quando o modelo cresce.</li>
+</ul>
+<details><summary>Leitura original</summary><p><a href="https://arxiv.org/abs/2509.02046">Wen, Hall, Ma e Liang · Fantastic Pretraining Optimizers and Where to Find Them</a>: uma comparação de otimizadores com todos ajustados com o mesmo cuidado, em vários tamanhos de modelo.</p></details>
+<p><a href="0010c-muon.html">Anterior: 10c</a> · <a href="0011-portugues-e-codigo.html">Próximo: 11a · O modelo vira o que ele lê</a> · <a href="../reference/glossario.html">Glossário</a></p>
+</main></html>

@@ -45,7 +45,7 @@
 <tr><td>AdamW sem decaimento, pico 0,1, aquecimento de 10 passos e cosseno</td><td>0,00000042</td></tr>
 </tbody></table>
 <p>Com taxa fixa, o AdamW chega perto do fundo e fica pulando em volta dele: cada passo ainda pode andar até cerca de 0,1 em cada direção. Com o cronograma, os passos do fim são minúsculos, e a multa cai mais mil vezes. Dizendo de novo: o otimizador escolhe a marcha de cada direção; o cronograma escolhe quando acelerar e quando frear.</p>
-<p>Um cuidado: este é um vale de dois pesos, escolhido para caber no papel. A receita “AdamW com aquecimento e cosseno” é o padrão em modelos de linguagem, mas qual receita vence depende do problema e dos ajustes. Comparar otimizadores de forma justa é difícil, e é o assunto de um capítulo mais adiante.</p>
+<p>Um cuidado: este é um vale de dois pesos, escolhido para caber no papel. A receita “AdamW com aquecimento e cosseno” é o padrão em modelos de linguagem, mas qual receita vence depende do problema e dos ajustes. Comparar otimizadores de forma justa é difícil, e é o assunto da pílula 10d.</p>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O Adam guarda, para cada direção, a média do gradiente (m) e a média do gradiente ao quadrado (v), e anda taxa × m / √v: direções com gradiente grande dão passos menores, e direções com gradiente pequeno, passos maiores. O W encolhe os pesos um pouco a cada passo, separado do gradiente. O cronograma aquece no começo e desce em cosseno até zero. No vale, o AdamW com cronograma chegou a uma multa mil vezes menor que com taxa fixa.</div>
 

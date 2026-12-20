@@ -68,6 +68,10 @@
 <dt><strong>Nat</strong> · <em lang="pt-BR">Nat</em> · ch. 10a</dt><dd>The unit of a penalty measured with ln; “nats per byte” is the average penalty per question when each question is one byte.</dd>
 <dt><strong>Checkpoint</strong> · <em lang="pt-BR">Checkpoint</em> · ch. 10b</dt><dd>A file with the learned weights and a label describing the model, so it can be used later.</dd>
 <dt><strong>Optimizer state</strong> · <em lang="pt-BR">Estado do otimizador</em> · ch. 10b</dt><dd>The memory the optimizer keeps of previous steps; without it, training can&#x27;t be resumed exactly.</dd>
+<dt><strong>Singular values</strong> · <em lang="pt-BR">Valores singulares</em> · ch. 10c</dt><dd>A matrix&#x27;s “volumes”: how much it stretches each of its directions.</dd>
+<dt><strong>Muon</strong> · <em lang="pt-BR">Muon</em> · ch. 10c</dt><dd>An optimizer for the blocks&#x27; matrices: it keeps the gradient&#x27;s directions (with momentum) and evens out the volumes, close to 1.</dd>
+<dt><strong>Newton–Schulz iteration</strong> · <em lang="pt-BR">Iteração de Newton–Schulz</em> · ch. 10c</dt><dd>Repeating a short formula, made only of multiplications, that brings a matrix&#x27;s volumes close to 1.</dd>
+<dt><strong>Fair comparison</strong> · <em lang="pt-BR">Comparação justa</em> · ch. 10d</dt><dd>Each optimizer at its own best learning rate, with several seeds and more than one step budget.</dd>
 <dt><strong>Forgetting</strong> · <em lang="pt-BR">Esquecimento</em> · ch. 11a</dt><dd>When continued training on another kind of text makes the model worse at what it did before (at scale, catastrophic forgetting).</dd>
 <dt><strong>Syntax checker</strong> · <em lang="pt-BR">Verificador de sintaxe</em> · ch. 11b</dt><dd>A program that says whether a text is well-formed code, without running it; it checks the shape, not the behavior.</dd>
 <dt><strong>pass@1</strong> · <em lang="pt-BR">pass@1</em> · ch. 11b</dt><dd>The fraction of requests where the first answer passes every test case; it can only be measured by running the code in a sandbox.</dd>

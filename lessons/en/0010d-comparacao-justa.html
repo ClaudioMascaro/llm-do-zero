@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10d · A fair comparison of optimizers</title><link rel="stylesheet" href="../../assets/lesson.css">
+<a class="lang" href="../0010d-comparacao-justa.html" hreflang="pt-BR">PT</a>
+<main><p class="eyebrow">LLM from scratch · chapter 10 · part 4 of 4 · 11 min</p>
+<h1>A fair comparison of optimizers</h1>
+
+<p class="story">Two cooks compete to bake the best cake. One recipe calls for an oven at 325°F; the other, at 425°F. If the judge makes both bake at 350°F, whoever’s recipe is closer to 350 wins, and that says nothing about which cake is better. The fair way is for each to bake at their best temperature, and more than once, because a cake can fall just by bad luck. Optimizers are the same, and the temperature is the learning rate.</p>
+
+<h2>The idea in one sentence</h2>
+<p>To compare two optimizers, each one has to run at <strong>its own best learning rate</strong>, with <strong>several seeds</strong> and with <strong>the same step budget</strong>; without that, you can make either one look like the winner.</p>
+
+<h2>The race</h2>
+<p>We use the same track as in lesson 10a: the mini-GPT, the six training texts, the two exam texts and the penalty per byte. Two recipes:</p>
+<ul>
+<li><strong>AdamW alone:</strong> every weight with the AdamW from lesson 5d.</li>
+<li><strong>Muon + AdamW:</strong> the blocks’ matrices with the Muon from lesson 10c; the rest with AdamW, at the best learning rate found for AdamW alone.</li>
+</ul>
+<p>Each recipe runs over a grid of learning rates, and each combination runs with three seeds (41, 42 and 43). Both recipes see the same batches, in the same order. The scoreboard uses the median of the three seeds: the middle value.</p>
+
+<h2>The scoreboard at 36 steps</h2>
+<table><thead><tr><th>AdamW alone, rate</th><th>Penalty</th><th>Muon, rate</th><th>Penalty</th></tr></thead><tbody>
+<tr><td>0.001</td><td>3.86</td><td>0.005</td><td>3.08</td></tr>
+<tr><td><strong>0.003</strong></td><td><strong>2.93</strong></td><td>0.01</td><td>2.97</td></tr>
+<tr><td>0.01</td><td>3.04</td><td><strong>0.02</strong></td><td><strong>2.88</strong></td></tr>
+<tr><td>0.03</td><td>3.77</td><td>0.05</td><td>3.04</td></tr>
+<tr><td></td><td></td><td>0.1</td><td>3.18</td></tr>
+</tbody></table>
+<p>At each one’s best learning rate, Muon scored 2.88 and AdamW, 2.93. Muon was better on all three seeds: 2.88, 2.92 and 2.86 against 2.93, 2.96 and 2.92. It’s a small win, about 1.5%.</p>
+
+<h2>Three ways to mislead with the same table</h2>
+<p>Now look at how the same table can tell different stories, if you get to pick the rows:</p>
+<ul>
+<li><strong>“Muon crushes it”:</strong> compare Muon at 0.02 (2.88) with AdamW at 0.03 (3.77). The gap looks huge, but AdamW is at a bad learning rate for it.</li>
+<li><strong>“Muon loses”:</strong> compare Muon at 0.005 (3.08) with AdamW at 0.003 (2.93). Now it’s Muon that’s badly tuned.</li>
+<li><strong>“Same rate for both”:</strong> at 0.01, AdamW scores 3.04 and Muon, 2.97. It looks fair, but the two optimizers measure their steps in different ways (lesson 10c), so the same rate doesn’t mean the same step.</li>
+</ul>
+<p>Saying it again: what counts is each one at its best, several times. Anyone who only sees one row of the table, picked by someone else, can’t tell whether the comparison was fair.</p>
+
+<h2>More steps, a different answer</h2>
+<p>We repeated everything with 72 steps. At each one’s best learning rate, AdamW scored 2.87 (rate 0.003) and Muon, 2.88 (rate 0.005): a tie. Notice also that Muon’s best learning rate changed from 0.02 to 0.005. The best learning rate depends on the budget, so it has to be tuned again for each budget.</p>
+<p>And why not train even longer? Because the data is tiny: 16 training windows. With 150 steps (AdamW at rate 0.003), the model memorizes the training data and the exam penalty rises to about 4.33, the median of the three seeds (lessons 2a and 9b). More steps here isn’t a stronger test; it’s a memorization test.</p>
+
+<h2>What you can claim</h2>
+<p>In this toy setup, with each at its best learning rate, Muon won by a little at 36 steps and tied at 72. That matches what researchers found in much bigger models: when every optimizer is tuned with the same care, the advertised advantages shrink. In the study cited below, the advantage of the best ones, Muon among them, fell from about 1.4 times faster than AdamW in a 100-million-parameter model to about 1.1 times in a 1.2-billion-parameter one. To claim an optimizer is better, you have to tune them all, repeat with several seeds and test several budgets.</p>
+<p>And even here the search wasn’t identical: Muon tried 5 learning rates, closer together, and AdamW tried 4. A 1.5% win fits inside a difference like that.</p>
+
+<div class="recap"><strong>To sum up again.</strong> A fair comparison of optimizers gives each one its best learning rate, repeats with several seeds and looks at more than one step budget. At 36 steps, Muon beat AdamW by a little (2.88 against 2.93, on all three seeds); at 72, they tied. By picking rows from the table, you could show Muon crushing it or losing. The best learning rate changes with the budget, and with tiny data, training longer only makes the model memorize.</div>
+
+<h2>Quiz</h2>
+<ol>
+<li><p>A report shows the new optimizer at a tuned learning rate and the old one at another project’s default rate. What should you ask for?</p>
+<ol type="A"><li>Tune the old one’s rate too</li><li>Use fewer seeds</li><li>Train only the new optimizer again</li></ol>
+<details><summary>Check</summary><p>A. Each optimizer needs its best learning rate; otherwise the comparison measures the tuning, not the optimizer.</p></details></li>
+<li><p>At 36 steps, Muon’s best rate was 0.02; at 72, it was 0.005. What does that teach?</p>
+<ol type="A"><li>Muon is unstable</li><li>The ideal rate depends on the step budget</li><li>The learning rate grid was wrong</li></ol>
+<details><summary>Check</summary><p>B. The search for the best learning rate has to be redone for each budget.</p></details></li>
+<li><p>Why not train for 150 steps to get a “stronger” comparison?</p>
+<ol type="A"><li>Muon can’t take that many steps</li><li>AdamW would get too slow</li><li>The model memorizes the 16 windows</li></ol>
+<details><summary>Check</summary><p>C. At 150 steps, the exam penalty rises to about 4.33: the test stops measuring learning.</p></details></li>
+</ol>
+
+<h2>Review the chapter 10c PR</h2>
+<p>The code is in <a href="https://github.com/ClaudioMascaro/llm-do-zero/pull/15">PR #15</a>, in <code>llm_lab/muon.py</code>, <code>experiments/0010c-muon/run.py</code> and <code>tests/test_muon.py</code>. You don’t need to write or run code. Some names are in Portuguese: <code>ortogonalizar</code> is orthogonalize, <code>grade</code> is the grid, <code>receita</code> a recipe, <code>taxa</code> a learning rate, <code>escala</code> a scale and <code>dividir_parametros</code> “split parameters.” The test names say “only block matrices go to Muon” and “the step doesn’t depend on the gradient’s size.”</p>
+<ol>
+<li><code>ortogonalizar</code> divides <code>g</code> by its total size (<code>g.norm()</code>) and repeats the fifth-degree formula 5 times, with the numbers 3.4445, −4.7750 and 2.0315. If the matrix is taller than it is wide, it’s transposed first and transposed back afterward.</li>
+<li>In <code>Muon.step</code>, <code>buf</code> is the momentum velocity, and <code>g = p.grad.add(buf, alpha=...)</code> is the Nesterov version: it looks a bit ahead along the velocity. <code>escala</code> scales up the step for tall matrices, like the query-key-value one.</li>
+<li><code>dividir_parametros</code> sends to Muon only the matrices whose name starts with <code>blocks.</code>. <code>test_so_matrizes_dos_blocos_vao_para_o_muon</code> checks that there are exactly 8.</li>
+<li>In <code>run.py</code>, <code>rng = random.Random(seed)</code> guarantees the same batch order in both recipes, and <code>grade</code> runs each learning rate with the three seeds. In the Muon recipe, the AdamW for the rest uses the best learning rate found for AdamW alone.</li>
+<li>Which test checks that Muon’s step doesn’t depend on the gradient’s size?</li>
+</ol>
+<details><summary>Answer</summary><p><code>test_passo_nao_depende_do_tamanho_do_gradiente</code>: the same gradient multiplied by 1,000 gives the same step, down to the last decimal the test checks.</p></details>
+
+<h2>To watch</h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=OSYuUqGBQxw">Stanford CS336 (2025) · Lecture 11: Scaling laws 2</a>: how to choose the learning rate and batch size as the model grows.</li>
+</ul>
+<details><summary>Primary source</summary><p><a href="https://arxiv.org/abs/2509.02046">Wen, Hall, Ma and Liang · Fantastic Pretraining Optimizers and Where to Find Them</a>: a comparison of optimizers, all tuned with the same care, across several model sizes.</p></details>
+<p><a href="0010c-muon.html">Previous: 10c</a> · <a href="0011-portugues-e-codigo.html">Next: 11a · The model becomes what it reads</a> · <a href="../../reference/en/glossario.html">Glossary</a></p>
+</main></html>
