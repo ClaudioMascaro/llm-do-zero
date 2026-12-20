@@ -29,11 +29,12 @@ OUTRA = "O vento vira a folha."
 
 
 @torch.no_grad()
-def responder(model, pergunta, contexto=""):
+def responder(model, pergunta, contexto="", janela=64):
+    """Gulosa. A janela é 64 bytes; com o prompt suave, 48, para caber o prefixo de até 16 vetores."""
     ids = list(f"{contexto}P: {pergunta}\nR: ".encode())
     saida = []
     for _ in range(16):
-        i = int(model(torch.tensor([ids[-48:]]))[0, -1].argmax())
+        i = int(model(torch.tensor([ids[-janela:]]))[0, -1].argmax())
         if i == 10:
             break
         ids.append(i)
@@ -78,8 +79,8 @@ def prompt_suave(checkpoint, k, taxa, passos, seed=41):
     with torch.no_grad():
         return dict(k=k, taxa=taxa, passos=passos, treinaveis=model.prefixo.numel(),
                     multa_treino=float(multa(model, TREINO)),
-                    acertos_treino=sum(responder(model, p) == c for p, c in TREINO),
-                    respostas=[responder(model, p) for p, _ in TREINO],
+                    acertos_treino=sum(responder(model, p, janela=48) == c for p, c in TREINO),
+                    respostas=[responder(model, p, janela=48) for p, _ in TREINO],
                     multa_prosa_sem_prefixo=nll(base, windows(VALID, 64, 64))[0])
 
 

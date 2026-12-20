@@ -17,30 +17,30 @@
       }
     },
     "frase_certa": {
-      "acertos_treino": 1,
+      "acertos_treino": 0,
       "acertos_reservado": 0,
       "respostas": {
-        "Quem leva a cesta?": "Ana.",
-        "Quem seca a porta?": "Ana.",
-        "Quem olha pela janela?": "Ana.",
-        "Quem prepara o chá?": "A.",
+        "Quem leva a cesta?": "Ba.",
+        "Quem seca a porta?": "",
+        "Quem olha pela janela?": "Ba.",
+        "Quem prepara o chá?": "",
         "Onde o gato entra?": "ca.",
-        "Onde a canoa passa?": "Ana.",
-        "Quem guarda o livro?": "Ana.",
-        "Onde a feira abre?": "Ana."
+        "Onde a canoa passa?": "A",
+        "Quem guarda o livro?": "B O a.",
+        "Onde a feira abre?": ""
       }
     },
     "outra_frase": {
-      "acertos_treino": 1,
+      "acertos_treino": 0,
       "acertos_reservado": 0,
       "respostas": {
         "Quem leva a cesta?": "ca.",
         "Quem seca a porta?": "ca.",
-        "Quem olha pela janela?": "Ana.",
-        "Quem prepara o chá?": "Ana.",
+        "Quem olha pela janela?": "Ba.",
+        "Quem prepara o chá?": "",
         "Onde o gato entra?": "ca.",
-        "Onde a canoa passa?": "Ana.",
-        "Quem guarda o livro?": "Ana.",
+        "Onde a canoa passa?": "A",
+        "Quem guarda o livro?": "",
         "Onde a feira abre?": "ca."
       }
     }
