@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>5d · AdamW and the learning rate schedule</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0005d-adamw-e-cronograma.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 5 · part 4 of 4 · 12 min</p>
 <h1>AdamW and the learning rate schedule</h1>
@@ -36,6 +39,8 @@
 <pre>0.33  0.67  1  1  0.93  0.75  0.5  0.25  0.07  0</pre>
 <p>The warmup starts at a third of the peak and rises a third per step. The peak shows up twice: it’s the last warmup step and the first cosine step.</p>
 
+<figure><img src="../../assets/fig/f05d-cronograma.en.svg" alt="On the left, the learning rate over 100 steps: it rises over 10 steps and falls along a cosine. On the right, the size of Adam’s step with a constant gradient: without bias correction, it starts 3.16 times larger and only gets back to 1 after thousands of steps." loading="lazy"><figcaption>On the left, the learning rate over 100 steps: it rises over 10 steps and falls along a cosine. On the right, the size of Adam’s step with a constant gradient: without bias correction, it starts 3.16 times larger and only gets back to 1 after thousands of steps.</figcaption></figure>
+
 <h2>The scoreboard in the valley</h2>
 <p>Every recipe starts from [1, 1] and takes 100 steps in the valley from lesson 5c. In the AdamW recipes, weight decay is set to zero, to compare only the way of moving; the W is for a different problem, memorizing.</p>
 <table><thead><tr><th>Recipe</th><th>Final penalty</th></tr></thead><tbody>
@@ -46,6 +51,24 @@
 </tbody></table>
 <p>With a fixed rate, AdamW gets close to the bottom and keeps bouncing around it: each step can still move up to about 0.1 in each direction. With the schedule, the final steps are tiny, and the penalty drops by another factor of about a thousand. Saying it again: the optimizer picks the gear for each direction; the schedule picks when to speed up and when to brake.</p>
 <p>A caution: this is a two-weight valley, chosen to fit on paper. The “AdamW with warmup and cosine” recipe is the standard for language models, but which recipe wins depends on the problem and the tuning. Comparing optimizers fairly is hard, and it’s the subject of lesson 10d.</p>
+
+<figure><img src="../../assets/fig/f05d-placar.en.svg" alt="The four recipes in the same valley, 100 steps, on a log scale. AdamW with warmup and cosine gets the deepest." loading="lazy"><figcaption>The four recipes in the same valley, 100 steps, on a log scale. AdamW with warmup and cosine gets the deepest.</figcaption></figure>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p>Adam keeps two averages per direction: one of the gradient \(g\) and one of its square.</p>
+\[ m_t = \beta_1 m_{t-1} + (1 - \beta_1)\, g_t, \qquad v_t = \beta_2 v_{t-1} + (1 - \beta_2)\, g_t^2, \qquad m_0 = v_0 = 0 . \]
+<p>Both start at zero, so the first values come out too small. With a constant gradient \(g\), you can add up the series: \(m_t = (1 - \beta_1^t)\, g\) and \(v_t = (1 - \beta_2^t)\, g^2\). Bias correction divides by exactly that factor:</p>
+\[ \hat{m}_t = \frac{m_t}{1 - \beta_1^{t}}, \qquad \hat{v}_t = \frac{v_t}{1 - \beta_2^{t}} . \]
+<p>Without it, at the first step, Adam would move \(\dfrac{0.1\, g}{\sqrt{0.001\, g^2}} \approx 3.16\) times the learning rate. The figure above shows that the error gets worse before it gets better, because \(v\) forgets more slowly than \(m\).</p>
+<p>AdamW’s step, with weight decay \(\lambda\), is</p>
+\[ w_{t+1} = w_t - \eta_t \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \lambda\, w_t \right) . \]
+<p>Read the first term: with a steady gradient, \(\hat{m} \approx g\) and \(\sqrt{\hat{v}} \approx |g|\), so the step is \(\eta\) times the sign of \(g\). It doesn’t depend on how steep the direction is. That’s the lesson’s “a gear for each direction”: the floor and the wall move at the same pace. The second term is the W: it shrinks the weight by \(\eta \lambda\) at each step, outside the division. If the decay were added to the gradient first, it would also be divided by \(\sqrt{\hat{v}}\), and it would shrink less precisely the weights with large gradients.</p>
+<p>The schedule, with a warmup of \(W\) steps and \(N\) steps in total:</p>
+\[ \eta_t = \begin{cases} \eta_{\max}\, \dfrac{t+1}{W} & t < W, \\[8pt] \eta_{\max} \cdot \tfrac{1}{2}\left(1 + \cos\!\left(\pi\, \dfrac{t - W}{N - 1 - W}\right)\right) & t \ge W . \end{cases} \]
+<p>At the start, Adam’s averages are still unstable, and small steps prevent damage. At the end, the learning rate goes to zero and the weight settles at the bottom instead of bouncing around it.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> For each direction, Adam keeps the average of the gradient (m) and the average of the squared gradient (v), and moves rate × m / √v: directions with big gradients take smaller steps, and directions with small gradients, bigger ones. The W shrinks the weights a little at every step, separately from the gradient. The schedule warms up at the start and decays along a cosine to zero. In the valley, AdamW with the schedule reached a penalty a thousand times lower than with a fixed rate.</div>
 

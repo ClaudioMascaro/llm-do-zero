@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>10c · Muon: o mesmo passo em todas as direções</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0010c-muon.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 10 · pílula 3 de 4 · 12 min</p>
 <h1>Muon: o mesmo passo em todas as direções</h1>
@@ -21,11 +24,15 @@
 <p>Agora um caso em que o Adam e o Muon discordam: G = [[3, 1], [1, 3]]. Ele empurra a direção (1, 1) com força 4, porque G × (1, 1) = (4, 4), e a direção (1, −1) com força 2, porque G × (1, −1) = (2, −2). O Muon iguala as duas e devolve [[1, 0], [0, 1]]. Já o Adam, no primeiro passo, dá ±1 para cada número (pílula 5d): [[1, 1], [1, 1]]. Essa matriz empurra só a direção (1, 1) e zera a direção (1, −1). O Adam não enxergou a direção fraca; o Muon enxergou.</p>
 <p>Dizendo de novo: o Muon mantém para onde o gradiente aponta e esquece quão forte ele empurra em cada direção. Uma matriz com todos os volumes iguais a 1 se chama <dfn>ortogonal</dfn>, e por isso a operação se chama ortogonalizar.</p>
 
+<figure><img src="../assets/fig/f10c-volumes.pt.svg" alt="Os volumes do gradiente de uma matriz de verdade do mini-GPT, antes e depois da ortogonalização. Antes, o maior é 30 vezes o 31º; depois, todos ficam entre 0,68 e 1,13. O 32º é zero porque a normalização centra a entrada da camada, e nenhuma fórmula cria uma direção que não existe." loading="lazy"><figcaption>Os volumes do gradiente de uma matriz de verdade do mini-GPT, antes e depois da ortogonalização. Antes, o maior é 30 vezes o 31º; depois, todos ficam entre 0,68 e 1,13. O 32º é zero porque a normalização centra a entrada da camada, e nenhuma fórmula cria uma direção que não existe.</figcaption></figure>
+
 <h2>Como chegar em 1 sem a conta completa</h2>
 <p>Achar direções e volumes exatamente é caro. O Muon usa um truque: repetir uma fórmula curta, só com multiplicações, que empurra cada volume para perto de 1. Dá para ver o truque num número só, que é uma matriz 1 × 1:</p>
 <pre>x novo = 1,5 × x − 0,5 × x³</pre>
 <p>Partindo de 0,5: 0,6875, depois 0,869, 0,975, 0,999 e 1. Cada volume entre 0 e 1 sobe para 1. Mas, partindo de 2, a fórmula vai para −1, o lado errado. Por isso o Muon primeiro divide o gradiente pelo tamanho total dele, para todos os volumes ficarem abaixo de 1, e só então repete a fórmula. O tamanho total é a raiz da soma dos quadrados de todos os números: para [[3, 0], [0, 0,1]], √(9 + 0,01) ≈ 3,0017, e os volumes viram cerca de 0,999 e 0,033, os dois abaixo de 1. Essa repetição se chama <dfn>iteração de Newton–Schulz</dfn>.</p>
 <p>O Muon de verdade usa uma fórmula de quinto grau, com números ajustados, repetida 5 vezes. Ela é mais rápida, mas não chega exatamente em 1: num número só, ela leva 1 para 0,70, depois 1,11, 0,72, 1,09 e 0,70, balançando em volta de 1 em vez de parar nele. Por isso, no código, o exemplo [[3, 0], [0, 0,1]] termina como cerca de [[0,70; 0], [0; 1,13]]. No teste do PR, volumes em que o maior era mais de mil vezes o menor terminam entre cerca de 0,2 e 1,2. Os volumes não ficam iguais, mas ficam parecidos, e era isso que importava: nenhuma direção engole as outras.</p>
+
+<figure><img src="../assets/fig/f10c-polinomio.pt.svg" alt="A fórmula de quinto grau do Muon aplicada a um volume só, 1, 2 e 5 vezes. Qualquer volume entre 0,2 e 1 termina entre 0,7 e 1,2: perto de 1, balançando, sem parar exatamente nele." loading="lazy"><figcaption>A fórmula de quinto grau do Muon aplicada a um volume só, 1, 2 e 5 vezes. Qualquer volume entre 0,2 e 1 termina entre 0,7 e 1,2: perto de 1, balançando, sem parar exatamente nele.</figcaption></figure>
 
 <h2>O passo do Muon</h2>
 <p>Juntando as peças, para cada matriz e a cada passo:</p>
@@ -40,6 +47,23 @@
 <li><strong>Embeddings e a cabeça final:</strong> a receita original do Muon deixa essas tabelas com o AdamW porque funciona melhor na prática. Uma intuição: cada linha é um token separado, e igualar volumes faria o passo de um token depender dos outros tokens que apareceram no mesmo lote.</li>
 <li><strong>Normalizações e vieses:</strong> são vetores, não matrizes. Não há direções para igualar.</li>
 </ul>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>Direções e volumes.</strong> Toda matriz \(G\) de \(m \times n\) se escreve como</p>
+\[ G = U \Sigma V^{\top}, \qquad \Sigma = \operatorname{diag}(\sigma_1, \dots, \sigma_r), \quad \sigma_1 \ge \cdots \ge \sigma_r \ge 0 . \]
+<p>As colunas de \(U\) e de \(V\) são as direções (vetores de tamanho 1, perpendiculares entre si) e os \(\sigma_i\) são os volumes, os valores singulares. Ortogonalizar é trocar todos os volumes por 1 e manter as direções:</p>
+\[ \operatorname{orto}(G) = U V^{\top} . \]
+<p>No exemplo da pílula, \(G = \begin{bmatrix} 3 & 1 \\ 1 & 3 \end{bmatrix}\) tem direções \((1, 1)/\sqrt{2}\) e \((1, -1)/\sqrt{2}\), com volumes 4 e 2. Trocando os dois por 1, sobra \(U U^{\top} = I\), a identidade.</p>
+<p><strong>Por que uma fórmula com potências ímpares funciona.</strong> Com \(X = U \Sigma V^{\top}\), vale \(X X^{\top} X = U \Sigma^3 V^{\top}\): as direções ficam, e o volume vira \(\sigma^3\). Então qualquer polinômio ímpar age em cada volume separado, sem tocar nas direções:</p>
+\[ p(X) = a X + b\, (X X^{\top}) X + c\, (X X^{\top})^2 X = U\, p(\Sigma)\, V^{\top}, \qquad p(\sigma) = a \sigma + b \sigma^3 + c \sigma^5 . \]
+<p>A fórmula de terceiro grau da pílula, \(p(\sigma) = 1{,}5\,\sigma - 0{,}5\,\sigma^3\), tem \(p(1) = 1\) e inclinação \(p'(1) = 1{,}5 - 1{,}5 = 0\) em 1: perto de 1, cada passo corta o erro de forma drástica. O Muon usa \(a = 3{,}4445\), \(b = -4{,}7750\) e \(c = 2{,}0315\): a inclinação em 0 é 3,44, então volumes pequenos crescem rápido, e o preço é balançar em volta de 1 (figura acima).</p>
+<p>Antes de repetir, o Muon divide pelo tamanho total \(\lVert G \rVert_F = \sqrt{\textstyle\sum_{ij} G_{ij}^2} = \sqrt{\textstyle\sum_i \sigma_i^2}\). Como essa raiz é pelo menos \(\sigma_1\), todos os volumes ficam em \([0, 1]\), onde a fórmula funciona.</p>
+<p><strong>O passo.</strong> Com momento \(\mu = 0{,}95\), à moda de Nesterov (olhar um passo à frente):</p>
+\[ \mathbf{B}_t = \mu\, \mathbf{B}_{t-1} + G_t, \qquad D_t = p^{(5)}\!\left( \frac{G_t + \mu\, \mathbf{B}_t}{\lVert G_t + \mu\, \mathbf{B}_t \rVert_F} \right), \qquad W_{t+1} = W_t - \eta \sqrt{\max\!\left(1, \tfrac{m}{n}\right)}\; D_t . \]
+<p>\(p^{(5)}\) é a fórmula repetida 5 vezes. Multiplicar \(G\) por mil não muda \(D_t\), por causa da divisão pelo tamanho: o passo depende só das direções. O fator \(\sqrt{\max(1, m/n)}\) compensa matrizes altas, como a do MLP de \(128 \times 32\), cujos números individuais saem menores depois de ortogonalizadas.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O gradiente de uma matriz empurra em algumas direções, cada uma com seu volume (valor singular), e às vezes uma direção domina. O Muon mantém as direções e troca todos os volumes por perto de 1, repetindo uma fórmula curta depois de dividir pelo tamanho total. Com momento, isso vira o passo de cada matriz de dentro dos blocos; embeddings, cabeça, normalizações e vieses continuam com o AdamW. O tamanho do passo não depende do tamanho do gradiente.</div>
 

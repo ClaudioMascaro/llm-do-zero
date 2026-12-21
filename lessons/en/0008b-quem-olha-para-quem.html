@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>8b · Who pays attention to whom</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0008b-quem-olha-para-quem.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 8 · part 2 of 3 · 11 min</p>
 <h1>Who pays attention to whom</h1>
@@ -46,9 +49,27 @@ sum             =  [7.2   2.8]</pre>
 <h2>Here softmax picks positions, not letters</h2>
 <p>In lesson 3b, softmax gave the probability of each letter in the vocabulary. Here it gives the weight of each <strong>position</strong> in the window. Same formula, applied to something else. In the weight table from 8a, each row still adds up to 1.</p>
 
+<figure><img src="../../assets/fig/f08b-atencao.en.svg" alt="Attention weights learned by the chapter 10 mini-GPT for “Lia leva a cesta” (block 1, head 1). Unlike the average from lesson 8a, each row chooses where to look; above the diagonal, everything is still zero." loading="lazy"><figcaption>Attention weights \(w_{ts}\) learned by the chapter 10 mini-GPT for “Lia leva a cesta” (block 1, head 1). Unlike the average from lesson 8a, each row chooses where to look; above the diagonal, everything is still zero.</figcaption></figure>
+
 <h2>The mask, now with −∞</h2>
 <p>How do we stop a position from looking at the future? Before softmax, we replace the future scores with <strong>−∞</strong> (minus infinity). Softmax raises e to the score, and e<sup>−∞</sup> is 0. Zero weight: the future drops out of the average. That 0 is the triangle of zeros in the table from 8a.</p>
 <p>To watch −∞ at work on the same numbers, pretend position 2 were in the future. The score 0.71 becomes −∞, e<sup>−∞</sup> = 0, the scores 1.41 and 0 remain, and the weights come out at about 80% and 20%. Notice that the two remaining positions still add up to 100%.</p>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p>Each position gets three vectors, all made from \(\mathbf{h}_t\) with learned tables. In this course, vectors are rows, like the rows of the table \(H\); that’s why the table goes on the right:</p>
+\[ \mathbf{q}_t = \mathbf{h}_t W_Q, \qquad \mathbf{k}_t = \mathbf{h}_t W_K, \qquad \mathbf{v}_t = \mathbf{h}_t W_V, \qquad W_Q, W_K, W_V \in \mathbb{R}^{C \times d} . \]
+<p>The query \(\mathbf{q}\) is the question (“what am I looking for?”), the key \(\mathbf{k}\) is the label (“what do I have?”) and the value \(\mathbf{v}\) is the content that gets passed along. The score for how much position \(t\) wants to look at \(s\) is the dot product:</p>
+\[ a_{ts} = \mathbf{q}_t \cdot \mathbf{k}_s = \sum_{i=1}^{d} q_{t,i}\, k_{s,i} . \]
+<p>The scores become weights through the softmax, over the past only:</p>
+\[ w_{ts} = \frac{e^{a_{ts}}}{\sum_{s' \le t} e^{a_{ts'}}} \;\; (s \le t), \qquad w_{ts} = 0 \;\; (s > t) . \]
+<p>And the output is the weighted average of the values, the same idea as lesson 8a with learned weights:</p>
+\[ \mathbf{o}_t = \sum_{s \le t} w_{ts}\, \mathbf{v}_s . \]
+<p>The \(-\infty\) trick merges the two lines of \(w_{ts}\) into one. Add to the score a mask \(M_{ts} = 0\) when \(s \le t\) and \(M_{ts} = -\infty\) when \(s > t\). Since \(e^{-\infty} = 0\), the softmax gives the future zero weight without any special rule. In table form, with \(Q = H W_Q\), \(K = H W_K\) and \(V = H W_V\):</p>
+\[ O = \operatorname{softmax}\!\big(Q K^{\top} + M\big)\, V . \]
+<p>The softmax is applied to each row. In lesson 8c, the score also gets divided by \(\sqrt{d}\).</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> The dot product measures how well two vectors match. Each position becomes three vectors, each from a learned matrix: query (the question), key (the label) and value (the content). Each position’s score is the dot product of the query with its key, divided by √d. Softmax turns the scores into weights that add up to 1, with the future at −∞, meaning zero weight. The output is the weighted average of the values. It’s the average from 8a, only with weights the model picks itself.</div>
 
