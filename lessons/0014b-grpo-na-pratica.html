@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>14b · GRPO na prática: afiar o que o modelo já às vezes sabe</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0014b-grpo-na-pratica.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 14 · pílula 2 de 2 · 13 min</p>
 <h1>GRPO na prática: afiar o que o modelo já às vezes sabe</h1>
@@ -35,6 +38,8 @@
 <p>“Onde a canoa passa?” começou com 0 em 32 sorteios. Terminou em zero em todas as 9 rodadas. As duas perguntas reservadas, que o treino nunca sorteou, também. É o grupo todo errado da pílula 14a: toda vantagem vale zero, e o modelo não tem para onde ir.</p>
 <p>O laboratório conta esses grupos. De 240 grupos (40 passos × 6 perguntas), quantos não tiveram nenhum sinal, porque todas as respostas tiveram a mesma nota? Com G = 8, 130 (mediana). Mais da metade do trabalho de sortear e conferir não ensinou nada. Atenção: “sem sinal” inclui os grupos em que todas as respostas acertaram. A canoa sozinha dá 40 grupos todos errados por rodada, um por passo; e, perto do fim, as perguntas fáceis, quase em 100%, dão grupos todos certos.</p>
 
+<figure><img src="../assets/fig/f14b-trajetorias.pt.svg" alt="Acerto em 32 sorteios, pergunta por pergunta, ao longo dos 40 passos com G = 8 (mediana de 3 sementes). As três que começaram entre 19% e 28% sobem para perto de 100%; as que começaram em 0% a 6% terminam em zero." loading="lazy"><figcaption>Acerto em 32 sorteios, pergunta por pergunta, ao longo dos 40 passos com G = 8 (mediana de 3 sementes). As três que começaram entre 19% e 28% sobem para perto de 100%; as que começaram em 0% a 6% terminam em zero.</figcaption></figure>
+
 <h2>O que ele raramente acertava depende do tamanho do grupo</h2>
 <p>“Quem seca a porta?” acertava 3% das vezes, e “Onde o gato entra?”, 6%. Com G = 2 e G = 8, as duas foram para zero: em vez de melhorar, pioraram. Uma hipótese, que não medimos: o modelo concentrou a chance nas respostas que estava reforçando nas outras perguntas, e o acerto raro sumiu.</p>
 <p>Com G = 16, elas foram resgatadas em parte das sementes: “Beto.” chegou a 0,50 e 0,72 em duas das três. A conta explica. Pegue “Onde o gato entra?”, que acertava 6% das vezes. A chance de um grupo inteiro errar é 0,94 elevado ao tamanho do grupo:</p>
@@ -52,6 +57,21 @@
 <h2>A lição dos modelos grandes</h2>
 <p>O DeepSeek-R1, em 2025, mostrou que treinar com GRPO e recompensas verificáveis em matemática e código melhora muito o raciocínio de um modelo. Um estudo do mesmo ano olhou mais de perto: o modelo treinado acerta mais na primeira tentativa, mas, com muitas tentativas, o modelo de antes do treino resolve tantos problemas quanto, ou mais. A conclusão deles é a do nosso arqueiro: o treino com recompensa afia o que o modelo já conseguia fazer às vezes, e o limite vem do modelo de partida.</p>
 <p>No nosso laboratório em miniatura, você viu exatamente isso: 0,19 virou 0,91, e 0 continuou 0.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>Afiar: o empurrão vai para o que é sorteado.</strong> No gradiente da pílula 14a, uma resposta só entra se for sorteada. A chance de a certa aparecer pelo menos uma vez num grupo é</p>
+\[ P(\text{ao menos uma certa}) = 1 - (1 - p)^G \approx G\,p \quad \text{quando } G\,p \ll 1 . \]
+<p>Se \(p = 0\), esse número é zero para qualquer \(G\): nenhum grupo tem a resposta certa, toda vantagem é zero e \(\nabla_\theta \mathcal{L}_{\text{GRPO}} = 0\) para essa pergunta. É a canoa: 0 em 32 no começo, 0 no fim.</p>
+<p><strong>Quanto se espera de grupos sem sinal.</strong> Se o acerto \(p_q\) de cada pergunta \(q\) ficasse parado, o número esperado de grupos sem sinal em 40 passos seria</p>
+\[ \mathbb{E}[\text{sem sinal}] = 40 \sum_{q=1}^{6} \left[ (1 - p_q)^G + p_q^G \right] . \]
+<p>Com os acertos do início (0,19; 0,28; 0,28; 0,03; 0,06; 0), dá cerca de 189 para \(G = 2\), 109 para \(G = 8\) e 81 para \(G = 16\). O laboratório mediu 184, 130 e 83. Para \(G = 2\) e 16, a conta chega perto. Para \(G = 8\), ela fica abaixo, porque os acertos não ficam parados: as duas raras caíram para zero, e cada uma passou a dar um grupo sem sinal por passo (o termo \((1-p)^G\) vai a 1).</p>
+<p><strong>O raro precisa de grupo grande.</strong> Com \(p = 0{,}03\):</p>
+\[ 1 - 0{,}97^{2} \approx 0{,}06, \qquad 1 - 0{,}97^{8} \approx 0{,}22, \qquad 1 - 0{,}97^{16} \approx 0{,}39 . \]
+<p>Só com \(G = 16\) uma fração razoável dos grupos traz “Beto.”, e foi aí que ele sobreviveu, em duas das três sementes.</p>
+<p><strong>Afiar, em pass@k.</strong> Da pílula 11b, \(\text{pass@}k = 1 - (1 - p)^k\) mede a chance de acertar em \(k\) tentativas. O treino sobe \(p\) nas perguntas com \(p > 0\), e isso sobe o pass@1. Mas o pass@\(k\) com \(k\) grande já era alto antes nessas perguntas (com \(p = 0{,}19\), \(\text{pass@}32 = 1 - 0{,}81^{32} \approx 0{,}999\)), e onde \(p = 0\), continua zero. É a frase da pílula, em fórmula: o treino com recompensa troca acertos raros por acertos frequentes; ele não cria acertos onde não havia nenhum.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O GRPO subiu as perguntas que o modelo acertava às vezes (de 19–28% para 91–100% com G = 8) e deixou em zero a que ele nunca acertava, e também as reservadas. Grupos em que todos erram não ensinam nada: foram 130 de 240 com G = 8. Acertos raros (3–6%) só sobreviveram com grupos grandes, G = 16, em parte das sementes. O treino com recompensa afia; não cria do nada.</div>
 
