@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>9b · Do ID às notas: o mini-GPT inteiro</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0009b-mini-gpt.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 9 · pílula 2 de 2 · 11 min</p>
 <h1>Do ID às notas: o mini-GPT inteiro</h1>
@@ -28,6 +31,8 @@ vetores                   [B, T, C]
 notas (logits)            [B, T, V]</pre>
 <p>V é o tamanho do vocabulário. No fim, cada posição tem V notas, uma para cada token possível como próximo. São os <dfn>logits</dfn> da pílula 3b, agora calculados por um modelo bem maior que a tabela W do capítulo 5. Para lote 2, janela 4 e vocabulário 9, os logits têm formato [2, 4, 9].</p>
 
+<figure><img src="../assets/fig/f09b-parametros.pt.svg" alt="Onde estão os 43.648 parâmetros do mini-GPT. As duas tabelas de bytes (entrada e saída) e o MLP levam a maior parte." loading="lazy"><figcaption>Onde estão os 43.648 parâmetros do mini-GPT. As duas tabelas de bytes (entrada e saída) e o MLP levam a maior parte.</figcaption></figure>
+
 <h2>A multa sai direto das notas</h2>
 <p>Para treinar, comparamos as notas de cada posição com a resposta certa, que está uma casa à direita (capítulo 7). A multa é a mesma da pílula 2b: −ln da chance dada à resposta certa. A função que faz isso a partir dos logits se chama <dfn>cross-entropy</dfn>, e ela já inclui a softmax por dentro.</p>
 <p>Com números: notas [2, 0, 0] e a resposta certa é o token 0. A softmax dá cerca de 79%, 11% e 11%. A multa é −ln 0,79 ≈ 0,24.</p>
@@ -38,6 +43,23 @@ notas (logits)            [B, T, V]</pre>
 <p class="story">Um aluno que decora as respostas de uma folha de exercícios acerta todas na mesma folha. Isso prova que ele consegue decorar, não que entendeu a matéria. É útil saber disso: um aluno que nem decorar consegue tem um problema mais básico.</p>
 <p>O PR faz exatamente esse teste. Vocabulário de 5 IDs, entrada [0, 1, 2, 3] e respostas [1, 2, 3, 4]. O mesmo lote é treinado 60 vezes (aqui com um bloco só, largura 16 e 2 cabeças). Se o modelo chutasse com chances iguais entre 5 opções, a multa seria ln 5 ≈ 1,61 (pílula 2b). O PR registra 1,8341 no começo, um pouco acima: os pesos sorteados no início não dão chances iguais, e, quando o sorteio favorece o token errado, a multa passa da do chute. No fim, 0,0005, com 4 acertos em 4.</p>
 <p>O que isso prova? Que as peças funcionam juntas: os IDs viram vetores, os gradientes chegam a todas as tabelas, a multa cai. O que <strong>não</strong> prova? Que o modelo aprendeu a prever texto novo. Os 4 alvos estavam no treino. Como na pílula 2a, isso só se mede numa prova com textos que o modelo nunca viu, e é o assunto do capítulo 10.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p>O caminho inteiro, em quatro linhas. \(E \in \mathbb{R}^{256 \times C}\) é a tabela de embeddings de byte e \(P \in \mathbb{R}^{T \times C}\) a de posição:</p>
+\[ \mathbf{h}^{(0)}_t = E[x_t] + P[t], \]
+\[ H^{(\ell)} = \operatorname{Bloco}_\ell\big(H^{(\ell-1)}\big), \qquad \ell = 1, 2, \]
+\[ \mathbf{z}_t = \operatorname{LN}\big(\mathbf{h}^{(2)}_t\big)\, W_{\text{saída}} \in \mathbb{R}^{256}, \qquad W_{\text{saída}} \in \mathbb{R}^{C \times 256}, \]
+\[ p_\theta(v \mid x_{\le t}) = \operatorname{softmax}(\mathbf{z}_t)_v = \frac{e^{z_{t,v}}}{\sum_{u=0}^{255} e^{z_{t,u}}} . \]
+<p>Os formatos acompanham: \([B, T] \to [B, T, C] \to [B, T, C] \to [B, T, 256]\). A letra \(\theta\) junta todos os parâmetros: \(E\), \(P\), as tabelas dos blocos e \(W_{\text{saída}}\).</p>
+<p><strong>A multa direto das notas.</strong> A multa da posição \(t\) é \(-\ln p_\theta(y_t \mid x_{\le t})\). Abrindo a softmax:</p>
+\[ \ell_t = -\ln \frac{e^{z_{t,y_t}}}{\sum_u e^{z_{t,u}}} = \ln \sum_{u} e^{z_{t,u}} \;-\; z_{t, y_t}, \qquad \mathcal{L}(\theta) = \frac{1}{BT} \sum_{b, t} \ell_{b,t} . \]
+<p>Por isso o código chama <code>cross_entropy</code> com as notas, sem calcular a softmax antes: é a mesma conta, feita de um jeito que não estoura com números grandes. E a derivada em relação a cada nota é a regra da pílula 4b, agora com 256 opções:</p>
+\[ \frac{\partial \ell_t}{\partial z_{t,v}} = p_\theta(v \mid x_{\le t}) - \mathbb{1}[v = y_t] . \]
+<p>\(\mathbb{1}[\cdot]\) vale 1 quando o que está dentro é verdade e 0 quando não é. É o <em>p − y</em> de sempre.</p>
+<p><strong>Um ponto de partida conferível.</strong> Se as notas começassem todas iguais, cada byte teria chance \(1/256\) e a multa seria \(\ln 256 \approx 5{,}55\). O modelo sorteado do capítulo 10 começa em 5,71: perto disso, como esperado.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O mini-GPT soma o embedding do token (quem é) com o embedding da posição (onde está), passa por alguns blocos, normaliza e transforma cada vetor em V notas: logits [B, T, V]. A cross-entropy calcula a multa da pílula 2b direto das notas, com a softmax por dentro. Acertar 4 em 4 no próprio lote de treino prova que as peças funcionam, não que o modelo generaliza.</div>
 

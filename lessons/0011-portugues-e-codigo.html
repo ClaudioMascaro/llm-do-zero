@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>11a · O modelo vira o que ele lê</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0011-portugues-e-codigo.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 11 · pílula 1 de 2 · 10 min</p>
 <h1>O modelo vira o que ele lê</h1>
@@ -36,9 +39,28 @@
 <p>Agora a coluna do Python. Nenhuma cópia escreveu uma função com <code>return</code>. Mas a cópia “só código” é a única em que algumas respostas já passam no verificador de Python (um programa que só confere se o texto é Python bem escrito, sem rodá-lo; a 11b explica): 6 de 24. A única guardada nas amostras é só um <code>f</code> solto. Ela começou a pegar a cara do código, ainda sem conteúdo.</p>
 <p>Dizendo de novo: o treino puxa o modelo para o que ele lê. O que ganha de um lado pode perder do outro, e isso tem nome: <dfn>esquecimento</dfn> (em inglês, <em>forgetting</em>).</p>
 
+<figure><img src="../assets/fig/f11a-placar.pt.svg" alt="A multa na prosa de validação para as três versões do modelo. Continuar treinando só com prosa melhora a prosa; só com código, piora." loading="lazy"><figcaption>A multa na prosa de validação para as três versões do modelo. Continuar treinando só com prosa melhora a prosa; só com código, piora.</figcaption></figure>
+
 <h2>Quanto confiar nesses números</h2>
 <p class="story">Um técnico que vê um jogador acertar 3 cestas seguidas não conclui que ele é o melhor do time. Pode ter sido sorte. Precisa ver mais jogos.</p>
 <p>Aqui também. São 12 passos de treino, um único sorteio (seed), seis textos de prosa e duas provas curtas. A direção “prosa ajuda prosa, código atrapalha prosa” é a esperada e aparece clara. A diferença exata entre 2,73 e 2,96 não deve ser tratada como medida geral de capacidade. Para isso, precisaríamos repetir com outros sorteios e mais textos.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p>Chame de \(\mathcal{L}_{\text{prosa}}(\theta)\) a multa na prosa de validação e de \(\mathcal{L}_{\text{código}}(\theta)\) a multa no código de treino. Treinar só com código é dar passos</p>
+\[ \theta_{k+1} = \theta_k - \eta\, \nabla \mathcal{L}_{\text{código}}(\theta_k), \]
+<p>com taxa \(\eta\) (pílula 4a). O vetor \(\nabla \mathcal{L}\), o gradiente, junta as inclinações de todos os parâmetros. O que acontece com a prosa em um passo? Com a aproximação da reta (a mesma da diferença finita, pílula 4a):</p>
+\[ \mathcal{L}_{\text{prosa}}(\theta_{k+1}) - \mathcal{L}_{\text{prosa}}(\theta_k) \;\approx\; -\,\eta\; \nabla \mathcal{L}_{\text{prosa}}(\theta_k) \cdot \nabla \mathcal{L}_{\text{código}}(\theta_k) . \]
+<p>Tudo depende do produto escalar entre os dois gradientes (o mesmo produto escalar da pílula 8b):</p>
+<ul>
+<li><strong>Positivo:</strong> as duas tarefas querem mudar os pesos para o mesmo lado. Aprender código também ajuda a prosa.</li>
+<li><strong>Perto de zero:</strong> as tarefas não se atrapalham.</li>
+<li><strong>Negativo:</strong> o passo que ajuda o código empurra a prosa para trás. Isso é o <dfn>esquecimento</dfn>, em uma linha.</li>
+</ul>
+<p>O placar mostra o terceiro caso: a prosa foi de 2,96 para 3,22 com código. Treinar só com prosa, ao contrário, desceu para 2,73, porque aí os dois gradientes são da mesma tarefa.</p>
+<p>A fórmula também mostra as saídas: misturar prosa no treino (somar os dois gradientes) ou dar passos menores (\(\eta\) menor) reduz a subida. Os capítulos 12 e 16 voltam a essa ideia.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Cópias do mesmo checkpoint, cada uma com 3.072 perguntas de treino extra, seguem para lados diferentes. Só prosa: a multa na prosa cai de 2,96 para 2,73. Só código: a multa na prosa sobe para 3,22, e algumas respostas já parecem Python, ainda sem <code>return</code>. Continuar o treino desloca o modelo para o que ele lê, e pode fazê-lo esquecer um pouco do resto. Com tão poucos dados, confie na direção, não no tamanho exato.</div>
 

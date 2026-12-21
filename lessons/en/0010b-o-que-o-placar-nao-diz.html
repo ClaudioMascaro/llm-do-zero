@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>10b · What the scoreboard doesn’t say</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0010b-o-que-o-placar-nao-diz.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 10 · part 2 of 2 · 11 min</p>
 <h1>What the scoreboard doesn’t say</h1>
@@ -21,6 +24,8 @@
 <p>The loop itself is a fact: the recorded output shows that, for this model, after “a ” (a plus space) the most likely byte was “a”, and after “a” it was the space. The reason is a guess, but there’s a clue. The bigram model, with the same marbles, does the same: after “a,” the space has 898 of 1,760 marbles, about half; after the space, “a” beats “p” by a hair, about 14.0% versus 13.6%. Greedy decoding always takes the top one, even in a near tie, and gets stuck in a loop. Sampling from lesson 3a, with the temperature from lesson 3b, would break the loop now and then, but it wouldn’t turn 36 training steps into a writer either.</p>
 <p>Saying it again: a low penalty means probability is well placed on the right bytes; good text is a trajectory that doesn’t get lost. They’re related, but different.</p>
 
+<figure><img src="../../assets/fig/f10b-temperatura.en.svg" alt="The probabilities the mini-GPT gives the next byte after “A a a a ”, at three temperatures. “a” always wins; the temperature only changes by how much." loading="lazy"><figcaption>The probabilities the mini-GPT gives the next byte after “A a a a ”, at three temperatures. “a” always wins; the temperature only changes by how much.</figcaption></figure>
+
 <h2>Saving the model: the checkpoint</h2>
 <p>At the end of training, the PR saves a <dfn>checkpoint</dfn>: a file with the learned weights and a label (in the code, <code>meta</code>) describing the model: width, number of blocks, tokenizer, seed. Then it reopens the file in a new model and checks that, for the same input, the scores come out <strong>identical</strong>. It also checks that greedy generation gives the same “a a a.”</p>
 <p>What does that check prove? That the model can be stored and used later to make predictions. What does it <strong>not</strong> prove? That training can continue the same way it would have.</p>
@@ -32,6 +37,20 @@
 <li><strong>The position in training:</strong> which step it stopped at.</li>
 </ul>
 <p>A safety note: a PyTorch weights file can, in some formats, run code when it’s opened. That’s why the PR only opens checkpoints it created itself, with the option that reads only weights and simple data (numbers, text, lists), never code.</p>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p><strong>Greedy decoding</strong> takes, at each step, the most likely byte:</p>
+\[ \hat{x}_{t+1} = \arg\max_{v} \; p_\theta(v \mid x_{\le t}), \]
+<p>and appends \(\hat{x}_{t+1}\) to the text. Read \(\arg\max\) as “the \(v\) that gives the largest value.” Since there’s no sampling, the same start always gives the same sequence. If after “a ” the most likely byte is “a”, and after “a” the most likely is the space, the loop closes:</p>
+\[ \texttt{a} \;\to\; \text{space} \;\to\; \texttt{a} \;\to\; \text{space} \;\to\; \cdots \]
+<p>The average penalty can be great and, even so, the greedy loop can get stuck: the penalty measures the probability given to the right answer, one position at a time; generation chains choices together and repeats the mistake.</p>
+<p><strong>Temperature</strong> \(\tau\) divides the scores before the softmax (lesson 3b):</p>
+\[ p_\tau(v) = \frac{e^{z_v / \tau}}{\sum_u e^{z_u / \tau}} . \]
+<p>As \(\tau \to 0\), all the probability concentrates on the largest \(z_v\), and sampling turns into greedy decoding. With \(\tau = 1\), you get the model’s probabilities. With large \(\tau\), they all approach \(1/256\). Notice in the figure above: dividing the scores by a positive number never changes which one is largest, so the \(\arg\max\) is the same at any temperature. Only sampling, with \(\tau\) above zero, can escape “a a a”.</p>
+<p><strong>The checkpoint</strong> stores \(\theta\). Since the model’s calculations are a fixed function \(f_\theta\), the same \(\theta\) and the same input give the same scores: \(f_\theta(\mathbf{x}) = f_{\theta'}(\mathbf{x})\) whenever \(\theta' = \theta\). That’s what the test checks when it reloads. Resuming training takes more than \(\theta\): also the optimizer’s state (Adam’s averages, lesson 5d) and where the batch sampling left off.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> The mini-GPT beat the bigram on penalty, but, always picking the most likely byte, it writes “a a a a.” The penalty measures the distribution on real texts; greedy generation follows a trajectory the model creates itself. The checkpoint stores the weights and a label, and reopening it with the same scores proves the model can be used later, not that training can continue identically: for that you’d need the optimizer, the random draws and the position.</div>
 
