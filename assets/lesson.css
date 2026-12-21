@@ -8,3 +8,5 @@ small,.eyebrow{letter-spacing:.09em;text-transform:uppercase;font-size:.8rem}a{c
 .recap{border:1px solid var(--accent);border-radius:.35rem;padding:.8rem 1rem;margin:1.2rem 0}
 .recap strong:first-child{color:var(--accent)}
 dfn{font-style:normal;font-weight:650}
+figure{margin:1.4rem 0}figure img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:.35rem;background:#fbf8f0}figcaption{font-size:.92rem;margin-top:.45rem;opacity:.88}
+.teoria{border-top:1px solid var(--rule);margin-top:2rem}.katex-display{overflow-x:auto;overflow-y:hidden;padding:.15rem 0}.katex{font-size:1.05em}

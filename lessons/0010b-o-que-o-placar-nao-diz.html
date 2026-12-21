@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>10b · O que o placar não diz</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0010b-o-que-o-placar-nao-diz.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 10 · pílula 2 de 4 · 11 min</p>
 <h1>O que o placar não diz</h1>
@@ -21,6 +24,8 @@
 <p>O laço em si é fato: a saída registrada mostra que, para este modelo, depois de “a ” o byte mais provável foi “a”, e depois de “a” foi o espaço. O porquê é um palpite, mas há uma pista. O bigrama, com as mesmas bolinhas, faz o mesmo: depois de “a”, o espaço tem 898 de 1.760 bolinhas, cerca de metade; depois do espaço, “a” ganha de “p” por um fio, cerca de 14,0% contra 13,6%. O modo guloso pega sempre o primeiro, mesmo num quase empate, e entra num laço. O sorteio da pílula 3a, com a temperatura da 3b, quebraria o laço de vez em quando, mas também não transformaria 36 passos de treino num escritor.</p>
 <p>Dizendo de novo: multa boa é chance bem distribuída; texto bom é uma trajetória que não se perde. São coisas relacionadas, mas diferentes.</p>
 
+<figure><img src="../assets/fig/f10b-temperatura.pt.svg" alt="As chances que o mini-GPT dá ao próximo byte depois de “A a a a ”, em três temperaturas. O “a” vence sempre; a temperatura só muda por quanto." loading="lazy"><figcaption>As chances que o mini-GPT dá ao próximo byte depois de “A a a a ”, em três temperaturas. O “a” vence sempre; a temperatura só muda por quanto.</figcaption></figure>
+
 <h2>Salvar o modelo: o checkpoint</h2>
 <p>No fim do treino, o PR salva um <dfn>checkpoint</dfn>: um arquivo com os pesos aprendidos e uma etiqueta (no código, <code>meta</code>) que descreve o modelo: largura, número de blocos, tokenizador, seed. Depois, reabre o arquivo num modelo novo e confere que, para a mesma entrada, as notas saem <strong>idênticas</strong>. Também confere que a geração gulosa dá o mesmo “a a a”.</p>
 <p>O que essa conferência prova? Que dá para guardar o modelo e usá-lo depois para prever. O que ela <strong>não</strong> prova? Que dá para continuar o treino do mesmo jeito que ele seguiria.</p>
@@ -32,6 +37,20 @@
 <li><strong>A posição no treino:</strong> em qual passo ele parou.</li>
 </ul>
 <p>Um cuidado de segurança: um arquivo de pesos do PyTorch pode, em alguns formatos, executar código ao ser aberto. Por isso o PR só abre checkpoints criados por ele mesmo, com a opção que lê só pesos e dados simples (números, textos, listas), nunca código.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>A decisão gulosa</strong> pega, a cada passo, o byte de maior chance:</p>
+\[ \hat{x}_{t+1} = \arg\max_{v} \; p_\theta(v \mid x_{\le t}), \]
+<p>e cola \(\hat{x}_{t+1}\) no fim do texto. Leia \(\arg\max\) como “o \(v\) que dá o maior valor”. Como não há sorteio, o mesmo começo dá sempre a mesma sequência. Se depois de “a ” o mais provável é “a”, e depois de “a” o mais provável é o espaço, o laço se fecha:</p>
+\[ \texttt{a} \;\to\; \text{espaço} \;\to\; \texttt{a} \;\to\; \text{espaço} \;\to\; \cdots \]
+<p>A multa média pode estar ótima e, mesmo assim, o laço guloso pode ficar preso: a multa mede a chance dada à resposta certa, uma posição por vez; a geração encadeia escolhas e repete o erro.</p>
+<p><strong>A temperatura</strong> \(\tau\) divide as notas antes da softmax (pílula 3b):</p>
+\[ p_\tau(v) = \frac{e^{z_v / \tau}}{\sum_u e^{z_u / \tau}} . \]
+<p>Com \(\tau \to 0\), a chance se concentra toda no maior \(z_v\), e o sorteio vira a decisão gulosa. Com \(\tau = 1\), são as chances do modelo. Com \(\tau\) grande, todas se aproximam de \(1/256\). Repare na figura acima: dividir as notas por um número positivo nunca muda qual é a maior, então o \(\arg\max\) é o mesmo em qualquer temperatura. Só o sorteio, com \(\tau\) maior que zero, pode escapar do “a a a”.</p>
+<p><strong>O checkpoint</strong> guarda \(\theta\). Como as contas do modelo são uma função fixa \(f_\theta\), o mesmo \(\theta\) e a mesma entrada dão as mesmas notas: \(f_\theta(\mathbf{x}) = f_{\theta'}(\mathbf{x})\) sempre que \(\theta' = \theta\). É isso que o teste confere ao recarregar. Retomar o treino exige mais do que \(\theta\): também o estado do otimizador (as médias do Adam, pílula 5d) e o ponto do sorteio dos lotes.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O mini-GPT venceu o bigrama na multa, mas, escolhendo sempre o byte mais provável, escreve “a a a a”. A multa mede a distribuição nos textos reais; a geração gulosa segue uma trajetória criada pelo próprio modelo. O checkpoint guarda pesos e ficha, e reabrir com as mesmas notas prova que o modelo pode ser usado depois, não que o treino pode continuar igual: para isso faltam o otimizador, o sorteio e a posição.</div>
 
