@@ -35,6 +35,8 @@
 <tr><td>\(\beta_1, \beta_2, \epsilon\)</td><td>Adam’s constants: memory of the averages and a tiny number</td><td>5</td></tr>
 <tr><td>\(\lambda\)</td><td>weight decay</td><td>5</td></tr>
 <tr><td>\(r;\; \mathbf{A}, \mathbf{B}\)</td><td>LoRA’s rank and the correction’s two thin tables (bold, so they aren’t confused with the batch \(B\))</td><td>12</td></tr>
+<tr><td>\(x \,\Vert\, y;\; m_t\)</td><td>question and answer glued together; mask that is 1 when the target at position \(t\) belongs to the answer</td><td>12</td></tr>
+<tr><td>\(\alpha\)</td><td>volume of LoRA’s correction, which enters as \(\alpha / r\); in that lesson the layer is written PyTorch-style, \(\mathbf{y} = W\mathbf{x}\)</td><td>12</td></tr>
 <tr><td>\(\pi_\theta,\; \pi_{\text{ref}}\)</td><td>the model as a policy and the frozen reference</td><td>13</td></tr>
 <tr><td>\(\beta\)</td><td>in DPO, how much each step away from the reference is worth</td><td>13</td></tr>
 <tr><td>\(G,\; \hat{A}_i\)</td><td>group size and the advantage of answer \(i\) in GRPO</td><td>14</td></tr>

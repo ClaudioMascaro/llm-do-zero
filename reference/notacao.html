@@ -35,6 +35,8 @@
 <tr><td>\(\beta_1, \beta_2, \epsilon\)</td><td>constantes do Adam: memória das médias e um número minúsculo</td><td>5</td></tr>
 <tr><td>\(\lambda\)</td><td>decaimento dos pesos</td><td>5</td></tr>
 <tr><td>\(r;\; \mathbf{A}, \mathbf{B}\)</td><td>posto da LoRA e as duas tabelas magras da correção (negrito, para não confundir com o lote \(B\))</td><td>12</td></tr>
+<tr><td>\(x \,\Vert\, y;\; m_t\)</td><td>pergunta e resposta coladas; máscara que vale 1 quando o alvo da posição \(t\) é da resposta</td><td>12</td></tr>
+<tr><td>\(\alpha\)</td><td>volume da correção da LoRA, que entra como \(\alpha / r\); nessa pílula a camada é escrita como o PyTorch, \(\mathbf{y} = W\mathbf{x}\)</td><td>12</td></tr>
 <tr><td>\(\pi_\theta,\; \pi_{\text{ref}}\)</td><td>o modelo como política e a referência congelada</td><td>13</td></tr>
 <tr><td>\(\beta\)</td><td>no DPO, quanto vale cada passo para longe da referência</td><td>13</td></tr>
 <tr><td>\(G,\; \hat{A}_i\)</td><td>tamanho do grupo e vantagem da resposta \(i\) no GRPO</td><td>14</td></tr>

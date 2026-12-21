@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>12b · LoRA: a small correction on top</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0012b-lora.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 12 · part 2 of 2 · 13 min</p>
 <h1>LoRA: a small correction on top</h1>
@@ -61,8 +64,31 @@
 <p>A fair comparison (lesson 10d) asks: what if full fine-tuning moved less? At a learning rate of 0.001, it forgot less (prose 3.58), but got only 2 out of 6 right. At the same number of correct answers, six, LoRA forgot less. A 2024 study with large models found the same pattern, and its title says it all: “LoRA Learns Less and Forgets Less.”</p>
 <p>And the held-out questions? LoRA gets them wrong too: it answers “Em casa.” or “Beto.”, answers from training. With six examples, neither method learns to read the text and answer. What differs between them is how much of the Portuguese survives.</p>
 
+<figure><img src="../../assets/fig/f12b-troca.en.svg" alt="Each dot is a recipe, the median of 3 seeds: further right means more forgetting of prose; higher means more right answers. Rank-8 LoRA reaches 6 right answers further left than full fine-tuning. The dotted line is the chapter 10 model’s prose, before any fine-tuning." loading="lazy"><figcaption>Each dot is a recipe, the median of 3 seeds: further right means more forgetting of prose; higher means more right answers. Rank-8 LoRA reaches 6 right answers further left than full fine-tuning. The dotted line is the chapter 10 model’s prose, before any fine-tuning.</figcaption></figure>
+
 <h2>Merging: copying the sticky notes into the book</h2>
 <p>After training, you can compute W + B·A once and store the result as an ordinary matrix. That’s called <dfn>merging</dfn>: the merged model has the same size and speed as the original, without the cost of computing B·A for every byte. And anyone who wants several adaptations keeps one base model and several small B, A pairs, one per task, like several sets of sticky notes for the same book.</p>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p><strong>A convention for this lesson only.</strong> Here I write the layer the way PyTorch stores the weight, with a standing vector: \(\mathbf{y} = W\mathbf{x}\), with \(W \in \mathbb{R}^{m \times n}\), \(n\) numbers going in and \(m\) coming out. It matches the worked example and the code.</p>
+<p><strong>The correction.</strong> LoRA freezes \(W\) and learns two thin matrices:</p>
+\[ \mathbf{y} = W\mathbf{x} + \frac{\alpha}{r}\, \mathbf{B}\mathbf{A}\mathbf{x}, \qquad \mathbf{A} \in \mathbb{R}^{r \times n}, \quad \mathbf{B} \in \mathbb{R}^{m \times r}, \quad r \ll \min(m, n) . \]
+<p>\(r\) is the rank, and \(\alpha\) is a volume knob that the code sets to \(r\) by default, so \(\alpha / r = 1\). I write \(\mathbf{A}\) and \(\mathbf{B}\) in bold so they aren’t confused with the batch size \(B\).</p>
+<p><strong>Why “rank \(r\)”.</strong> Every output \(\mathbf{B}\mathbf{A}\mathbf{x}\) is a mix of the \(r\) columns of \(\mathbf{B}\), because \(\mathbf{A}\mathbf{x}\) has only \(r\) numbers. So</p>
+\[ \operatorname{rank}(\mathbf{B}\mathbf{A}) \le r . \]
+<p>In the worked example, \(\mathbf{A} = [1 \;\; 1]\), \(\mathbf{B} = [2 \;\; 0]^{\top}\) and \(\mathbf{x} = [1 \;\; 2]^{\top}\): \(\mathbf{A}\mathbf{x} = 3\) and \(\mathbf{B}\mathbf{A}\mathbf{x} = [6 \;\; 0]^{\top}\). Any \(\mathbf{x}\) can only push the output along \([2 \;\; 0]^{\top}\).</p>
+<p><strong>How many numbers.</strong> A full correction has \(mn\) numbers; LoRA has \(r(m + n)\). In the matrix that makes \(Q, K, V\), \(n = 32\) and \(m = 96\):</p>
+\[ mn = 3072, \qquad r(m + n) = 128\, r . \]
+<p>Adding up the 4 matrices of each block, \((32 + 96) + (32 + 32) + (32 + 128) + (128 + 32) = 512\) per block, and 1024 over the 2 blocks: \(r \times 1024\) trainable numbers. With \(r = 8\), that’s 8,192, against 43,648 for full fine-tuning.</p>
+<p><strong>Starting without changing anything.</strong> \(\mathbf{B}_0 = 0\), and \(\mathbf{A}_0\) is drawn with spread \(1/\sqrt{n}\). To see what happens on the first step, call \(G = \partial \mathcal{L} / \partial W'\) the gradient the whole matrix \(W' = W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\) would get. By the chain rule,</p>
+\[ \frac{\partial \mathcal{L}}{\partial \mathbf{B}} = \frac{\alpha}{r}\, G \mathbf{A}^{\top}, \qquad \frac{\partial \mathcal{L}}{\partial \mathbf{A}} = \frac{\alpha}{r}\, \mathbf{B}^{\top} G . \]
+<p>With \(\mathbf{B}_0 = 0\), the gradient of \(\mathbf{A}\) starts at zero. On the first step only \(\mathbf{B}\) moves, along the directions the random \(\mathbf{A}\) offers; after that, both move together.</p>
+<p><strong>Learning less, in chances.</strong> The average penalty is \(-\ln\) of the typical chance of the right byte, so the chance is \(e^{-\mathcal{L}}\):</p>
+\[ e^{-0.24} \approx 0.79 \ \ (\text{full fine-tuning}), \qquad e^{-1.37} \approx 0.25 \ \ (\text{LoRA}, r = 8) . \]
+<p><strong>Merging.</strong> Because multiplication distributes, \(W\mathbf{x} + \frac{\alpha}{r}\mathbf{B}(\mathbf{A}\mathbf{x}) = \left(W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\right)\mathbf{x}\). After training, you replace \(W\) with \(W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\) once, and the model runs at the same cost as before.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> LoRA freezes each W and trains only B·A, of rank r: in the mini-GPT, r × 1,024 numbers, versus 43,648 for full fine-tuning. B starts at zero, so training starts from the original model. With r = 8, LoRA got 6 out of 6 answers right like full fine-tuning, and the prose went up to 3.69 instead of 4.26: it learns less and forgets less. At the end, W + B·A can be merged into a single matrix.</div>
 
