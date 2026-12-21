@@ -26,7 +26,7 @@
 </tbody></table>
 <p>Leia a tabela em duas partes.</p>
 
-<figure><img src="../assets/fig/f16b-curvas.pt.svg" alt="A multa do próximo byte na validação, só com a cabeça de sempre, para cada peso da cabeça nova. Linhas: medianas; pontos claros: cada semente. Em 36 e 72 passos, as três quase se sobrepõem. Em 150, quando o modelo decora, a cabeça a mais segura a queda." loading="lazy"><figcaption>A multa do próximo byte na validação, só com a cabeça de sempre, para cada peso da cabeça nova. Linhas: medianas; pontos claros: cada semente. Em 36 e 72 passos, as três quase se sobrepõem. Em 150, quando o modelo decora, a cabeça a mais segura a queda.</figcaption></figure>
+<figure><img src="../assets/fig/f16b-curvas.pt.svg" alt="A multa do próximo byte na validação, só com a cabeça de sempre, para cada peso da cabeça nova. Linhas: medianas; pontos claros: cada semente. Em 36 e 72 passos, as três quase se sobrepõem. Em 150, quando o modelo decora, a cabeça a mais segura a piora. Só três orçamentos foram medidos; as linhas só ligam os pontos." loading="lazy"><figcaption>A multa do próximo byte na validação, só com a cabeça de sempre, para cada peso da cabeça nova. Linhas: medianas; pontos claros: cada semente. Em 36 e 72 passos, as três quase se sobrepõem. Em 150, quando o modelo decora, a cabeça a mais segura a piora. Só três orçamentos foram medidos; as linhas só ligam os pontos.</figcaption></figure>
 
 <h2>Com treino curto: uma pista, não uma prova</h2>
 <p>Com 36 passos, o peso 0,5 ficou em 2,907, contra 2,929. Com 72, 2,849 contra 2,872. Parece melhor, mas olhe as sementes. Sem a cabeça a mais, em 36 passos, elas deram 2,923, 2,929 e 2,955. Com peso 0,5, 2,903, 2,907 e 2,923. As faixas se tocam: uma semente ruim de um lado vale uma semente boa do outro. E o peso 1, em 36 passos, ficou um pouco pior (2,933).</p>
@@ -42,16 +42,16 @@
 
 <section class="teoria">
 <h2>Em equações</h2>
-<p><strong>O que se treina e o que se mede.</strong> No laboratório, \(\lambda \in \{0;\; 0{,}5;\; 1\}\) e</p>
+<p><strong>O que se treina e o que se mede.</strong> No laboratório, \(\lambda\) é o \(\lambda_2\) da pílula 16a, \(\lambda \in \{0;\; 0{,}5;\; 1\}\), e</p>
 \[ \mathcal{L}_{\text{treino}} = \mathcal{L}_1 + \lambda\, \mathcal{L}_2, \qquad \text{prova} = \mathcal{L}_1^{\text{val}} . \]
 <p>Com \(\lambda = 0\), a cabeça nova não recebe gradiente, e o modelo é exatamente o do capítulo 10: 2,929 em 36 passos.</p>
-<p><strong>A cabeça nova aprende de verdade.</strong> A multa dela na validação, \(\mathcal{L}_2^{\text{val}}\), mostra isso. Com \(\lambda = 0\), ela nunca treina e fica em 5,82, perto de \(\ln 256 \approx 5{,}55\), a multa de chutar ao acaso entre 256 bytes. Com \(\lambda = 0{,}5\), cai para 3,04 em 36 passos: prever dois à frente é mais difícil que um (2,91), como a desigualdade da pílula 16a pede, mas muito melhor que o acaso.</p>
-<p><strong>Pista ou conclusão.</strong> Como na pílula 10d, a pergunta é se a diferença das medianas passa da faixa das sementes:</p>
-\[ 36 \text{ passos:}\;\; [2{,}903;\; 2{,}923] \text{ contra } [2{,}923;\; 2{,}955] \quad\text{(as faixas se tocam)} , \]
-\[ 150 \text{ passos:}\;\; [3{,}53;\; 3{,}99] \text{ contra } [4{,}18;\; 4{,}39] \quad\text{(nenhuma sobreposição)} . \]
-<p>Na primeira linha, comparo \(\lambda = 0{,}5\) com \(\lambda = 0\). Na segunda, as seis sementes com cabeça a mais (\(\lambda = 0{,}5\) e \(1\)) contra as três sem ela.</p>
+<p><strong>A cabeça nova aprende de verdade.</strong> A multa dela na validação, \(\mathcal{L}_2^{\text{val}}\), mostra isso. Com \(\lambda = 0\), ela nunca treina e fica em 5,82, um pouco pior que chutar ao acaso entre 256 bytes (\(\ln 256 \approx 5{,}55\)): uma cabeça sorteada é pior que o chute uniforme. Com \(\lambda = 0{,}5\), cai para 3,04 em 36 passos: prever dois à frente saiu mais difícil que um (2,91), o que combina com a desigualdade da pílula 16a, mas muito melhor que o acaso. A desigualdade fala do melhor modelo possível: com 150 passos e \(\lambda = 0{,}5\), a cabeça 2 fica em 3,46, abaixo da cabeça 1 (3,98). Quem decorou está longe do melhor possível.</p>
+<p><strong>Pista ou conclusão.</strong> Como na pílula 10d, a pergunta é se as faixas das sementes se separam:</p>
+\[ 36 \text{ passos:}\;\; \lambda = 0{,}5:\ [2{,}903;\; 2{,}923] \;\text{ contra }\; \lambda = 0:\ [2{,}923;\; 2{,}955] \quad\text{(as faixas se tocam)} , \]
+\[ 150 \text{ passos:}\;\; \lambda \in \{0{,}5;\, 1\}:\ [3{,}53;\; 3{,}99] \;\text{ contra }\; \lambda = 0:\ [4{,}18;\; 4{,}39] \quad\text{(nenhuma sobreposição)} . \]
+<p>Na segunda linha, entram as seis sementes com a cabeça a mais contra as três sem ela.</p>
 <p><strong>Por que um freio.</strong> As duas cabeças leem o mesmo \(\mathbf{h}_t\) e são só multiplicações por uma tabela, \(\mathbf{h}_t W^{(1)}\) e \(\mathbf{h}_t W^{(2)}\). Decorar o treino para a cabeça de sempre significa pôr em \(\mathbf{h}_t\) o que identifica cada janela decorada. Com a segunda cabeça, esse mesmo vetor também precisa servir para o byte \(u_{t+2}\), por uma leitura linear diferente. É uma exigência a mais sobre o mesmo resumo, o que se chama regularização: o modelo tem menos liberdade para decorar. É uma explicação provável; o experimento mede o efeito, não a causa.</p>
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Uma segunda cabeça que prevê o byte depois do próximo, com peso 0,5 ou 1 na multa de treino, mudou pouco a prova do próximo byte com 36 e 72 passos (2,907 contra 2,929, dentro da variação das sementes). Com 150 passos, quando o modelo decora, ela segurou bem: 3,77 a 3,98 contra 4,33, com todas as sementes do lado melhor. Um objetivo a mais deixa decorar mais difícil.</div>

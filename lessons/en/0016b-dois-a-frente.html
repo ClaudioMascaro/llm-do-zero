@@ -26,7 +26,7 @@
 </tbody></table>
 <p>Read the table in two parts.</p>
 
-<figure><img src="../../assets/fig/f16b-curvas.en.svg" alt="The next-byte penalty on validation, using only the usual head, for each weight on the new head. Lines: medians; light dots: each seed. At 36 and 72 steps, the three nearly overlap. At 150, when the model memorizes, the extra head holds back the damage." loading="lazy"><figcaption>The next-byte penalty on validation, using only the usual head, for each weight on the new head. Lines: medians; light dots: each seed. At 36 and 72 steps, the three nearly overlap. At 150, when the model memorizes, the extra head holds back the damage.</figcaption></figure>
+<figure><img src="../../assets/fig/f16b-curvas.en.svg" alt="The next-byte penalty on validation, using only the usual head, for each weight on the new head. Lines: medians; light dots: each seed. At 36 and 72 steps, the three nearly overlap. At 150, when the model memorizes, the extra head holds back the damage. Only three budgets were measured; the lines just connect the dots." loading="lazy"><figcaption>The next-byte penalty on validation, using only the usual head, for each weight on the new head. Lines: medians; light dots: each seed. At 36 and 72 steps, the three nearly overlap. At 150, when the model memorizes, the extra head holds back the damage. Only three budgets were measured; the lines just connect the dots.</figcaption></figure>
 
 <h2>With short training: a hint, not proof</h2>
 <p>At 36 steps, weight 0.5 ended at 2.907, versus 2.929. At 72, 2.849 versus 2.872. It looks better, but look at the seeds. Without the extra head, at 36 steps, they gave 2.923, 2.929 and 2.955. With weight 0.5, 2.903, 2.907 and 2.923. The ranges touch: a bad seed on one side lands where a good seed lands on the other. And weight 1, at 36 steps, came out slightly worse (2.933).</p>
@@ -42,16 +42,16 @@
 
 <section class="teoria">
 <h2>In equations</h2>
-<p><strong>What gets trained and what gets measured.</strong> In the lab, \(\lambda \in \{0,\; 0.5,\; 1\}\) and</p>
-\[ \mathcal{L}_{\text{train}} = \mathcal{L}_1 + \lambda\, \mathcal{L}_2, \qquad \text{test} = \mathcal{L}_1^{\text{val}} . \]
+<p><strong>What gets trained and what gets measured.</strong> In the lab, \(\lambda\) is lesson 16a’s \(\lambda_2\), \(\lambda \in \{0,\; 0.5,\; 1\}\), and</p>
+\[ \mathcal{L}_{\text{train}} = \mathcal{L}_1 + \lambda\, \mathcal{L}_2, \qquad \text{exam} = \mathcal{L}_1^{\text{val}} . \]
 <p>With \(\lambda = 0\), the new head gets no gradient, and the model is exactly chapter 10’s: 2.929 at 36 steps.</p>
-<p><strong>The new head really learns.</strong> Its validation penalty, \(\mathcal{L}_2^{\text{val}}\), shows it. With \(\lambda = 0\), it never trains and stays at 5.82, close to \(\ln 256 \approx 5.55\), the penalty for guessing at random among 256 bytes. With \(\lambda = 0.5\), it drops to 3.04 at 36 steps: predicting two ahead is harder than one (2.91), as lesson 16a’s inequality says, but far better than chance.</p>
-<p><strong>A hint or a conclusion.</strong> As in lesson 10d, the question is whether the gap between medians is bigger than the seeds’ range:</p>
-\[ 36 \text{ steps:}\;\; [2.903,\; 2.923] \text{ vs } [2.923,\; 2.955] \quad\text{(the ranges touch)} , \]
-\[ 150 \text{ steps:}\;\; [3.53,\; 3.99] \text{ vs } [4.18,\; 4.39] \quad\text{(no overlap)} . \]
-<p>In the first line, I compare \(\lambda = 0.5\) with \(\lambda = 0\). In the second, the six seeds with the extra head (\(\lambda = 0.5\) and \(1\)) against the three without it.</p>
+<p><strong>The new head really learns.</strong> Its validation penalty, \(\mathcal{L}_2^{\text{val}}\), shows it. With \(\lambda = 0\), it never trains and stays at 5.82, a bit worse than guessing at random among 256 bytes (\(\ln 256 \approx 5.55\)): a randomly initialized head is worse than the uniform guess. With \(\lambda = 0.5\), it drops to 3.04 at 36 steps: predicting two ahead came out harder than one (2.91), which fits the inequality in lesson 16a, but far better than chance. The inequality is about the best possible model: at 150 steps and \(\lambda = 0.5\), head 2 sits at 3.46, below head 1 (3.98). A model that memorized is far from the best possible.</p>
+<p><strong>A hint or a conclusion.</strong> As in lesson 10d, the question is whether the seeds’ ranges separate:</p>
+\[ 36 \text{ steps:}\;\; \lambda = 0.5:\ [2.903,\; 2.923] \;\text{ vs }\; \lambda = 0:\ [2.923,\; 2.955] \quad\text{(the ranges touch)} , \]
+\[ 150 \text{ steps:}\;\; \lambda \in \{0.5,\, 1\}:\ [3.53,\; 3.99] \;\text{ vs }\; \lambda = 0:\ [4.18,\; 4.39] \quad\text{(no overlap)} . \]
+<p>The second line puts the six seeds with the extra head against the three without it.</p>
 <p><strong>Why a brake.</strong> Both heads read the same \(\mathbf{h}_t\) and are just multiplications by a table, \(\mathbf{h}_t W^{(1)}\) and \(\mathbf{h}_t W^{(2)}\). Memorizing the training set for the usual head means putting into \(\mathbf{h}_t\) whatever identifies each memorized window. With the second head, that same vector also has to work for byte \(u_{t+2}\), through a different linear readout. It’s an extra demand on the same summary, which is called regularization: the model has less freedom to memorize. It’s a likely explanation; the experiment measures the effect, not the cause.</p>
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> A second head that predicts the byte after the next one, with a weight of 0.5 or 1 in the training penalty, changed the next-byte exam very little at 36 and 72 steps (2.907 versus 2.929, within the variation between seeds). At 150 steps, when the model memorizes, it was a good brake: 3.77 to 3.98 versus 4.33, with every seed on the better side. An extra objective makes memorizing harder.</div>
