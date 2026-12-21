@@ -1,6 +1,7 @@
 """Gráficos dos capítulos 12 a 16, a partir das evidências dos experimentos. Rode na raiz do código:
 PYTHONPATH=.:<pasta desta ferramenta> python cap12_16.py"""
 import json
+import sys
 import math
 import statistics as st
 
@@ -48,10 +49,10 @@ def f12b_troca(lang, T):
         if not r["multa_so_na_resposta"]:
             continue
         m = r["mediana"]
-        rot = (T(f"completo {num(r['taxa'], lang, 3)}", f"full {r['taxa']}") if r["metodo"] == "completo"
-               else T(f"LoRA r={r['posto']}, {num(r['taxa'], lang, 2)}", f"LoRA r={r['posto']}, {r['taxa']}"))
+        rot = (T(f"completo · taxa {num(r['taxa'], lang, 3)}", f"full · rate {r['taxa']}") if r["metodo"] == "completo"
+               else T(f"LoRA r={r['posto']} · taxa {num(r['taxa'], lang, 2)}", f"LoRA r={r['posto']} · rate {r['taxa']}"))
         pts.append((m["multa_prosa"], m["acertos_treino"], rot, VERDE if r["metodo"] == "completo" else LARANJA))
-    desloc = {0: (6, 5), 1: (6, -14), 2: (6, 5), 3: (6, 5), 4: (-70, 8), 5: (8, -14), 6: (6, 5)}
+    desloc = {0: (6, 5), 1: (6, -15), 2: (-60, 8), 3: (6, 5), 4: (-96, 8), 5: (-80, -16), 6: (6, 5)}
     fig, ax = plt.subplots(figsize=(6.6, 4.0))
     for i, (x, y, rot, cor) in enumerate(pts):
         ax.plot(x, y, "o", color=cor, ms=8)
@@ -61,7 +62,7 @@ def f12b_troca(lang, T):
     ax.set_xlabel(T("multa na prosa (esquecimento →)", "penalty on prose (forgetting →)"))
     ax.set_ylabel(T("respostas certas no treino (de 6)", "right answers on training (out of 6)"))
     ax.set_title(T("Aprender contra esquecer: medianas de 3 sementes", "Learning versus forgetting: medians of 3 seeds"), fontsize=11)
-    ax.set_xlim(2.8, 5.2)
+    ax.set_xlim(2.8, 5.4)
     ax.set_ylim(-.5, 6.8)
     virgula(ax, lang, "x")
     return fig
@@ -74,6 +75,11 @@ def f13a_sigmoide(lang, T):
     ax.plot(m, 1 / (1 + np.exp(m)), color=LARANJA, lw=2, label=T(r"força do empurrão $\sigma(-m)$", r"strength of the push $\sigma(-m)$"))
     for x in (0, 2, 6):
         ax.plot([x], [1 / (1 + math.exp(x))], "o", color=LARANJA, ms=5)
+    for x in (0, 2):
+        y = math.log1p(math.exp(-x))
+        ax.plot([x], [y], "o", color=VERDE, ms=5)
+        ax.annotate(num(y, lang, 2), (x, y), textcoords="offset points", xytext=(6, 6), fontsize=9, color=VERDE)
+    ax.set_ylabel(T("valor", "value"))
     ax.axvline(0, color=TINTA, lw=.6)
     ax.set_xlabel(T("margem m", "margin m"))
     ax.set_ylim(0, 3)
@@ -104,7 +110,7 @@ def f13b_mudancas(lang, T):
     axs[0].set_xticks(x, nomes, fontsize=8.5)
     axs[0].set_ylabel(T("multa por byte", "penalty per byte"))
     axs[0].legend(fontsize=8.5)
-    axs[0].set_title(T("O DPO puro derruba a rejeitada", "DPO alone knocks the rejected answer down"), fontsize=10)
+    axs[0].set_title(T("Com o DPO puro, a multa da rejeitada dispara", "With DPO alone, the rejected answer’s penalty shoots up"), fontsize=10)
     axs[1].bar(x, fim, color=[VERDE if f > .9 else (VERMELHO if f < .6 else CINZA) for f in fim])
     axs[1].set_xticks(x, nomes, fontsize=8.5)
     axs[1].set_ylim(0, 1.05)
@@ -131,7 +137,8 @@ def f14a_grupo(lang, T):
     a = (r - r.mean()) / r.std()
     axs[1].bar(["Lia.", "Lio.", "Ana.", "Li a."], a, color=[VERDE, LARANJA, LARANJA, LARANJA])
     for i, v in enumerate(a):
-        axs[1].text(i, v + (.06 if v > 0 else -.2), num(v, lang), ha="center")
+        axs[1].text(i, v + .06 if v > 0 else v / 2, num(v, lang), ha="center", va="bottom" if v > 0 else "center",
+                    color=TINTA if v > 0 else "white")
     axs[1].axhline(0, color=TINTA, lw=.6)
     axs[1].set_ylabel(T("vantagem", "advantage"))
     axs[1].set_title(T("Um grupo de 4 com uma certa", "A group of 4 with one right answer"), fontsize=10)
@@ -152,7 +159,7 @@ def f14b_trajetorias(lang, T):
         ax.plot(passos, med, "o-", color=cor, ms=4, label=q)
     ax.set_xlabel(T("passo do GRPO", "GRPO step"))
     ax.set_ylabel(T("acerto em 32 sorteios (mediana)", "success over 32 samples (median)"))
-    ax.set_title(T("G = 8: as que acertavam às vezes sobem; as que nunca acertavam, não", "G = 8: the sometimes-right ones rise; the never-right ones don’t"),
+    ax.set_title(T("G = 8: as que acertavam às vezes sobem; as raras e a canoa vão a zero", "G = 8: the sometimes-right ones rise; the rare ones and the canoe go to zero"),
                  fontsize=10)
     ax.legend(fontsize=8, loc="center right")
     ax.set_ylim(-.03, 1.05)
@@ -162,15 +169,15 @@ def f14b_trajetorias(lang, T):
 
 def f15a_pareto(lang, T):
     fig, ax = plt.subplots(figsize=(5.6, 3.6))
-    pts = {"A": (.5, 0), "B": (.75, 0), "C": (0, 1)}
+    pts = {"A": (2 / 3, 0), "B": (1, 0), "C": (0, 1)}
     for k, (x, y) in pts.items():
         cor = CINZA if k == "A" else VERDE
         ax.plot(x, y, "o", ms=12, color=cor)
         ax.annotate(k, (x, y), textcoords="offset points", xytext=(9, 6), fontsize=12)
-    ax.annotate("", xy=(.75, 0), xytext=(.5, 0), arrowprops=dict(arrowstyle="->", color=CINZA))
-    ax.set_xlabel(T("acerto nas tarefas 1 a 3", "success on tasks 1 to 3"))
+    ax.annotate("", xy=(.97, 0), xytext=(2 / 3 + .03, 0), arrowprops=dict(arrowstyle="->", color=CINZA))
+    ax.set_xlabel(T("fração certa nas tarefas 1 a 3", "share right on tasks 1 to 3"))
     ax.set_ylabel(T("acerto na tarefa 4", "success on task 4"))
-    ax.set_xlim(-.1, 1.05)
+    ax.set_xlim(-.1, 1.15)
     ax.set_ylim(-.2, 1.25)
     ax.set_title(T("Frente de Pareto: B e C ficam; A é superado por B", "Pareto front: B and C stay; A is beaten by B"), fontsize=10.5)
     virgula(ax, lang, "x", 2)
@@ -195,7 +202,7 @@ def f15b_barras(lang, T):
     ax.set_ylim(0, 4.6)
     ax.tick_params(axis="x", labelsize=8.5)
     ax.grid(axis="x", visible=False)
-    ax.set_title(T("Pesos congelados quase não saem do lugar", "Frozen weights barely move"), fontsize=11)
+    ax.set_title(T("Com os pesos congelados, a multa quase não sai do lugar", "With the weights frozen, the penalty barely moves"), fontsize=11)
     virgula(ax, lang)
     return fig
 
@@ -203,14 +210,15 @@ def f15b_barras(lang, T):
 def f16b_curvas(lang, T):
     d = ev("0016-objetivos")
     fig, ax = plt.subplots(figsize=(6.4, 3.9))
-    for peso, cor in ((0., CINZA), (.5, AZUL), (1., VERDE)):
+    for peso, cor, dx in ((0., CINZA, -4), (.5, AZUL, 0), (1., VERDE, 4)):
         linhas = sorted((r for r in d["receitas"] if r["peso"] == peso), key=lambda r: r["passos"])
-        x = [r["passos"] for r in linhas]
-        ax.plot(x, [r["mediana_proximo"] for r in linhas], "o-", color=cor,
+        x = [r["passos"] + dx for r in linhas]
+        ax.plot(x, [r["mediana_proximo"] for r in linhas], "o--", color=cor,
                 label=T(f"peso {num(peso, lang, 1)}", f"weight {peso}") + (T(" (capítulo 10)", " (chapter 10)") if peso == 0 else ""))
         for r in linhas:
-            ax.plot([r["passos"]] * 3, [x["multa_proximo"] for x in r["rodadas"]], ".", color=cor, alpha=.5)
-    ax.set_xlabel(T("passos de treino", "training steps"))
+            ax.plot([r["passos"] + dx] * 3, [x["multa_proximo"] for x in r["rodadas"]], "_", color=cor, ms=9, mew=1.5)
+    ax.set_xticks([36, 72, 150])
+    ax.set_xlabel(T("passos de treino (só 3 orçamentos medidos)", "training steps (only 3 budgets measured)"))
     ax.set_ylabel(T("multa do próximo byte (validação)", "next-byte penalty (validation)"))
     ax.set_title(T("A cabeça a mais segura o modelo quando ele começa a decorar", "The extra head holds the model back when it starts memorizing"),
                  fontsize=10)
@@ -219,9 +227,42 @@ def f16b_curvas(lang, T):
     return fig
 
 
-if __name__ == "__main__":
+def f16a_jepa(lang, T):
+    rng = np.random.default_rng(3)
+    textos = [T("Lia leva a cesta", "Lia leva a cesta"), T("O gato entra", "O gato entra"), T("A canoa passa", "A canoa passa"),
+              T("Beto seca a porta", "Beto seca a porta")]
+    centros = np.array([[1, 0], [0, 1], [-1, .2], [.3, -.9]])
+    fig, axs = plt.subplots(1, 2, figsize=(10, 3.9), sharex=True, sharey=True)
+    for i, (c, t, cor) in enumerate(zip(centros, textos, [VERDE, AZUL, LARANJA, VERMELHO])):
+        prev = np.array([.9, .1]) if i == 0 else c + rng.normal(0, .08, 2)
+        axs[0].plot(*c, "o", color=cor, ms=10)
+        axs[0].plot(*prev, "x", color=cor, ms=9, mew=2)
+        axs[0].annotate(t, c, textcoords="offset points", xytext=(8, 6), fontsize=8.5)
+        axs[1].plot(0, 0, "o", color=cor, ms=10, alpha=.5)
+    axs[1].plot(0, 0, "x", color=TINTA, ms=10, mew=2)
+    axs[1].annotate(T("todos os alvos em [0; 0]\no chute [0; 0] acerta todos", "every target at [0; 0]\nthe guess [0; 0] hits them all"),
+                    (0, 0), textcoords="offset points", xytext=(12, -34), fontsize=9)
+    axs[0].set_title(T("Alvos espalhados: o preditor precisa entender", "Spread-out targets: the predictor must understand"), fontsize=10)
+    axs[1].set_title(T("Colapso: multa zero, nada aprendido", "Collapse: zero penalty, nothing learned"), fontsize=10)
+    for ax in axs:
+        ax.set_xlim(-1.6, 1.9)
+        ax.set_ylim(-1.4, 1.5)
+        ax.set_aspect("equal")
+        virgula(ax, lang)
+        virgula(ax, lang, "x")
+    axs[0].plot([], [], "o", color=CINZA, label=T("alvo", "target"))
+    axs[0].plot([], [], "x", color=CINZA, mew=2, label=T("previsão", "prediction"))
+    axs[0].legend(fontsize=8.5, loc="lower left")
+    return fig
+
+
+if __name__ == "__main__" and len(sys.argv) > 1:
+    duas_linguas(globals()[sys.argv[1]], sys.argv[2])
+
+
+if __name__ == "__main__" and len(sys.argv) == 1:
     for nome, f in [("f12a-mascara", f12a_mascara), ("f12b-troca", f12b_troca), ("f13a-sigmoide", f13a_sigmoide),
                     ("f13b-mudancas", f13b_mudancas), ("f14a-grupo", f14a_grupo), ("f14b-trajetorias", f14b_trajetorias),
-                    ("f15a-pareto", f15a_pareto), ("f15b-barras", f15b_barras), ("f16b-curvas", f16b_curvas)]:
+                    ("f15a-pareto", f15a_pareto), ("f15b-barras", f15b_barras), ("f16a-jepa", f16a_jepa), ("f16b-curvas", f16b_curvas)]:
         duas_linguas(f, nome)
         print("ok", nome, flush=True)

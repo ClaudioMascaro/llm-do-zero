@@ -26,7 +26,7 @@
 <p>Com números, usando C = 1: x = 1, e a primeira matriz abre para [1, −1, 2, −2]. A GELU dobra: cerca de [0,84; −0,16; 1,95; −0,05]. Os positivos quase passam; os negativos encolhem para perto de zero. A segunda matriz junta esses 4 números de volta num só (se ela simplesmente somasse tudo, daria cerca de 2,59).</p>
 <p>A dobra é o que permite combinações novas: sem ela, abrir e fechar com duas matrizes daria no mesmo que uma única matriz de C para C, e a MLP não acrescentaria nada. Dizendo de novo: a atenção é a conversa entre posições; a MLP é cada posição pensando, uma de cada vez, sem olhar para as outras.</p>
 
-<figure><img src="../assets/fig/f09a-gelu.pt.svg" alt="A GELU, a curva do MLP, comparada à ReLU. Para negativos grandes ela vai a zero; para positivos grandes ela vira a reta ; perto de zero, ela faz uma curva suave." loading="lazy"><figcaption>A GELU, a curva do MLP, comparada à ReLU. Para negativos grandes ela vai a zero; para positivos grandes ela vira a reta \(y = x\); perto de zero, ela faz uma curva suave.</figcaption></figure>
+<figure><img src="../assets/fig/f09a-gelu.pt.svg" alt="A GELU, a curva do MLP, comparada à ReLU. Para negativos grandes ela vai a zero; para positivos grandes ela vira a reta y = x; perto de zero, ela faz uma curva suave." loading="lazy"><figcaption>A GELU, a curva do MLP, comparada à ReLU. Para negativos grandes ela vai a zero; para positivos grandes ela vira a reta \(y = x\); perto de zero, ela faz uma curva suave.</figcaption></figure>
 
 <h2>Somar, não substituir: o atalho residual</h2>
 <p class="story">Pense no rascunho da reunião. Se cada passo reescrevesse o rascunho do zero, um passo ruim apagaria tudo o que veio antes. Em vez disso, cada passo só escreve correções nas margens, e elas são somadas ao texto. Se um passo não tiver nada a dizer, o rascunho passa intacto.</p>
@@ -42,24 +42,24 @@ b = a + MLP(norm(a))</pre>
 <p>A conta: tire a média do vetor e divida pelo desvio padrão. Para [2, 4, 6, 8], a média é 5; os desvios são −3, −1, 1 e 3; o desvio padrão é √((9 + 1 + 1 + 9) / 4) = √5 ≈ 2,24. O vetor vira cerca de [−1,34; −0,45; 0,45; 1,34]. (Depois disso, o modelo ainda multiplica por uma escala aprendida e soma um deslocamento aprendido, que aqui começam em 1 e 0.)</p>
 <p>Aqui a normalização vem <strong>antes</strong> de cada passo, por isso o nome <dfn>pre-norm</dfn>. Repare que ela normaliza o que entra no passo, não o atalho: x continua passando intacto pelo caminho residual.</p>
 
-<figure><img src="../assets/fig/f09a-norma.pt.svg" alt="Os 32 números de uma posição do mini-GPT treinado, antes e depois de centrar e escalar. O desenho fica igual; só a régua muda." loading="lazy"><figcaption>Os 32 números de uma posição do mini-GPT treinado, antes e depois de centrar e escalar. O desenho fica igual; só a régua muda.</figcaption></figure>
+<figure><img src="../assets/fig/f09a-norma.pt.svg" alt="Os 32 números da última posição, na saída do bloco 1 do mini-GPT treinado, antes e depois de centrar e escalar (antes de γ e β). Cada painel tem a sua escala: o desenho fica igual; só a régua muda." loading="lazy"><figcaption>Os 32 números da última posição, na saída do bloco 1 do mini-GPT treinado, antes e depois de centrar e escalar (antes de \(\gamma\) e \(\beta\)). Cada painel tem a sua escala: o desenho fica igual; só a régua muda.</figcaption></figure>
 
 <section class="teoria">
 <h2>Em equações</h2>
-<p>O bloco tem dois passos, cada um com o seu atalho. Com \(H\) a tabela de vetores (uma linha por posição) e \(\operatorname{LN}\) a normalização:</p>
+<p>O bloco tem dois passos, cada um com o seu atalho. Com \(H\) a tabela de vetores (uma linha por posição), \(\operatorname{LN}\) a normalização e \(\operatorname{MultiCabeça}\) a atenção da pílula 8c:</p>
 \[ H' = H + \operatorname{MultiCabeça}\big(\operatorname{LN}(H)\big), \qquad H'' = H' + \operatorname{MLP}\big(\operatorname{LN}(H')\big) . \]
 <p>É a ordem <em>pré-norma</em>: normalizar antes de cada passo, somar depois. O MLP age em cada posição sozinha:</p>
 \[ \operatorname{MLP}(\mathbf{h}) = \operatorname{GELU}(\mathbf{h} W_1 + \mathbf{b}_1)\, W_2 + \mathbf{b}_2, \qquad W_1 \in \mathbb{R}^{C \times 4C},\; W_2 \in \mathbb{R}^{4C \times C} . \]
 <p>Ele abre os 32 números em 128, passa cada um pela curva e fecha de volta em 32. A curva é</p>
 \[ \operatorname{GELU}(x) = x\, \Phi(x), \]
-<p>em que \(\Phi(x)\) é a chance de um número sorteado da curva normal ficar abaixo de \(x\): perto de 0 para \(x\) muito negativo, perto de 1 para \(x\) muito positivo. Por isso a GELU desliga os negativos e deixa os positivos passarem, com uma transição suave.</p>
+<p>em que \(\Phi(x)\) é a chance de um número sorteado da curva normal padrão (média 0, desvio 1) ficar abaixo de \(x\): perto de 0 para \(x\) muito negativo, perto de 1 para \(x\) muito positivo. Por isso a GELU desliga os negativos e deixa os positivos passarem, com uma transição suave: \(\operatorname{GELU}(1) = 1 \cdot \Phi(1) \approx 0{,}84\) e \(\operatorname{GELU}(-1) \approx -0{,}16\).</p>
 <p>A normalização centra e escala os \(C\) números de uma posição:</p>
-\[ \mu = \frac{1}{C} \sum_{i=1}^{C} h_i, \qquad \sigma^2 = \frac{1}{C} \sum_{i=1}^{C} (h_i - \mu)^2, \qquad \operatorname{LN}(\mathbf{h})_i = \gamma_i\, \frac{h_i - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta_i . \]
-<p>O \(\epsilon\) é um número minúsculo que evita dividir por zero; \(\boldsymbol{\gamma}\) e \(\boldsymbol{\beta}\) são aprendidos e começam em 1 e 0.</p>
-<p><strong>Por que o atalho ajuda o treino.</strong> Derive \(H' = H + F(H)\) em relação a \(H\):</p>
+\[ \mu = \frac{1}{C} \sum_{i=1}^{C} h_i, \qquad \operatorname{Var} = \frac{1}{C} \sum_{i=1}^{C} (h_i - \mu)^2, \qquad \operatorname{LN}(\mathbf{h})_i = \gamma_i\, \frac{h_i - \mu}{\sqrt{\operatorname{Var} + \epsilon}} + \beta_i . \]
+<p>O \(\epsilon = 10^{-5}\) é um número minúsculo que evita dividir por zero; \(\boldsymbol{\gamma}\) e \(\boldsymbol{\beta}\) são aprendidos e começam em 1 e 0.</p>
+<p><strong>Por que o atalho ajuda o treino.</strong> Chame de \(F(H) = \operatorname{MultiCabeça}(\operatorname{LN}(H))\) a correção do primeiro passo e derive \(H' = H + F(H)\) em relação a \(H\):</p>
 \[ \frac{\partial H'}{\partial H} = I + \frac{\partial F}{\partial H} . \]
-<p>O \(I\) (a identidade) é o atalho: mesmo que a parte de \(F\) seja pequena ou bagunçada no começo do treino, o gradiente atravessa o bloco inteiro pelo caminho do \(I\). Somar, não substituir, também vale para o gradiente.</p>
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p>O \(I\) (a identidade) é o atalho: mesmo que a parte de \(F\) seja pequena ou bagunçada no começo do treino, o gradiente atravessa o bloco inteiro pelo caminho do \(I\). Com dois blocos, \(\frac{\partial H^{(2)}}{\partial H^{(0)}} = (I + J_2)(I + J_1) = I + J_1 + J_2 + J_2 J_1\), com \(J_k\) a derivada da correção do bloco \(k\): o \(I\) sobrevive ao produto. Somar em vez de substituir também compensa para o gradiente. No código, \(H'\) é o <code>a</code> e \(H''\) é o <code>b</code>.</p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Um bloco é uma reunião em dois passos. Na atenção, as posições conversam (só com o passado). Na MLP, cada posição pensa sozinha: abre para 4 × C, dobra com a GELU e fecha. Cada passo recebe a entrada normalizada e devolve uma correção que é somada ao vetor pelo atalho residual. Se os dois passos devolverem zero, o bloco devolve a própria entrada.</div>

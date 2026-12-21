@@ -49,7 +49,7 @@ soma            =  [7,2   2,8]</pre>
 <h2>A softmax aqui escolhe posições, não letras</h2>
 <p>Na pílula 3b, a softmax dava a chance de cada letra do vocabulário. Aqui ela dá o peso de cada <strong>posição</strong> da janela. É a mesma fórmula, aplicada a outra coisa. Na tabela de pesos da 8a, cada linha continua somando 1.</p>
 
-<figure><img src="../assets/fig/f08b-atencao.pt.svg" alt="Pesos de atenção aprendidos pelo mini-GPT do capítulo 10 para “Lia leva a cesta” (bloco 1, cabeça 1). Diferente da média da pílula 8a, cada linha escolhe onde olhar; acima da diagonal, continua tudo zero." loading="lazy"><figcaption>Pesos de atenção \(w_{ts}\) aprendidos pelo mini-GPT do capítulo 10 para “Lia leva a cesta” (bloco 1, cabeça 1). Diferente da média da pílula 8a, cada linha escolhe onde olhar; acima da diagonal, continua tudo zero.</figcaption></figure>
+<figure><img src="../assets/fig/f08b-atencao.pt.svg" alt="Pesos de atenção w_ts aprendidos pelo mini-GPT do capítulo 10 para “Lia leva a cesta” (bloco 1, cabeça 1). Diferente da média da pílula 8a, cada linha escolhe onde olhar; acima da diagonal, continua tudo zero." loading="lazy"><figcaption>Pesos de atenção \(w_{ts}\) aprendidos pelo mini-GPT do capítulo 10 para “Lia leva a cesta” (bloco 1, cabeça 1). Diferente da média da pílula 8a, cada linha escolhe onde olhar; acima da diagonal, continua tudo zero.</figcaption></figure>
 
 <h2>A máscara, agora com −∞</h2>
 <p>Como impedir que uma posição olhe para o futuro? Antes da softmax, trocamos as notas do futuro por <strong>−∞</strong> (menos infinito). A softmax eleva e à nota, e e<sup>−∞</sup> é 0. Peso zero: o futuro some da média. Esse 0 é o triângulo de zeros da tabela da 8a.</p>
@@ -59,16 +59,17 @@ soma            =  [7,2   2,8]</pre>
 <h2>Em equações</h2>
 <p>Cada posição ganha três vetores, todos feitos de \(\mathbf{h}_t\) com tabelas aprendidas. Neste curso, os vetores são linhas, como as linhas da tabela \(H\); por isso a tabela vem à direita:</p>
 \[ \mathbf{q}_t = \mathbf{h}_t W_Q, \qquad \mathbf{k}_t = \mathbf{h}_t W_K, \qquad \mathbf{v}_t = \mathbf{h}_t W_V, \qquad W_Q, W_K, W_V \in \mathbb{R}^{C \times d} . \]
-<p>A consulta \(\mathbf{q}\) é a pergunta (“o que eu procuro?”), a chave \(\mathbf{k}\) é a etiqueta (“o que eu tenho?”) e o valor \(\mathbf{v}\) é o conteúdo que passa adiante. A nota de quanto a posição \(t\) quer olhar para \(s\) é o produto escalar:</p>
-\[ a_{ts} = \mathbf{q}_t \cdot \mathbf{k}_s = \sum_{i=1}^{d} q_{t,i}\, k_{s,i} . \]
-<p>As notas viram pesos pela softmax, só sobre o passado:</p>
+<p>\(d\) é o tamanho de \(\mathbf{q}\), \(\mathbf{k}\) e \(\mathbf{v}\); com uma cabeça só, \(d = C\). A consulta \(\mathbf{q}\) é a pergunta (“o que eu procuro?”), a chave \(\mathbf{k}\) é a etiqueta (“o que eu tenho?”) e o valor \(\mathbf{v}\) é o conteúdo que passa adiante. A nota de quanto a posição \(t\) quer olhar para \(s\) é o produto escalar:</p>
+\[ a_{ts} = \frac{\mathbf{q}_t \cdot \mathbf{k}_s}{\sqrt{d}} = \frac{1}{\sqrt{d}} \sum_{i=1}^{d} q_{t,i}\, k_{s,i} . \]
+<p>A divisão por \(\sqrt{d}\) é o ajuste de escala do passo 2 da conta à mão; o porquê fica para a pílula 8c. As notas viram pesos pela softmax, só sobre o passado (\(s'\) é só outro nome para percorrer as posições até \(t\)):</p>
 \[ w_{ts} = \frac{e^{a_{ts}}}{\sum_{s' \le t} e^{a_{ts'}}} \;\; (s \le t), \qquad w_{ts} = 0 \;\; (s > t) . \]
 <p>E a saída é a média ponderada dos valores, a mesma ideia da pílula 8a com pesos aprendidos:</p>
 \[ \mathbf{o}_t = \sum_{s \le t} w_{ts}\, \mathbf{v}_s . \]
-<p>O truque do \(-\infty\) junta as duas linhas de \(w_{ts}\) numa só. Some à nota uma máscara \(M_{ts} = 0\) quando \(s \le t\) e \(M_{ts} = -\infty\) quando \(s > t\). Como \(e^{-\infty} = 0\), a softmax dá peso zero ao futuro sem nenhuma regra especial. Em forma de tabela, com \(Q = H W_Q\), \(K = H W_K\) e \(V = H W_V\):</p>
-\[ O = \operatorname{softmax}\!\big(Q K^{\top} + M\big)\, V . \]
-<p>A softmax é aplicada em cada linha. Na pílula 8c, a nota ainda ganha uma divisão por \(\sqrt{d}\).</p>
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p>Na conta à mão, para a posição 2: notas \(a_{2s} = (1{,}41;\; 0;\; 0{,}71)\), pesos \(w_{2s} \approx (0{,}58;\; 0{,}14;\; 0{,}28)\) e saída \(\mathbf{o}_2 \approx [7{,}2;\; 2{,}8]\).</p>
+<p>O truque do \(-\infty\) junta os dois casos de \(w_{ts}\) numa fórmula só. Some à nota uma máscara \(M_{ts} = 0\) quando \(s \le t\) e \(M_{ts} = -\infty\) quando \(s > t\). Como \(e^{-\infty} = 0\), a softmax dá peso zero ao futuro sem nenhuma regra especial. Em forma de tabela, com \(Q = H W_Q\), \(K = H W_K\) e \(V = H W_V\):</p>
+\[ O = \operatorname{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d}} + M\right) V . \]
+<p>A softmax é aplicada em cada linha.</p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O produto escalar mede quanto dois vetores combinam. Cada posição vira três vetores, cada um saído de uma matriz aprendida: consulta (a pergunta), chave (a etiqueta) e valor (o conteúdo). A nota de cada posição é o produto escalar da consulta com a chave dela, dividido por √d. A softmax transforma as notas em pesos que somam 1, com o futuro em −∞, ou seja, peso zero. A saída é a média ponderada dos valores. É a média da 8a, só que com pesos escolhidos pelo próprio modelo.</div>

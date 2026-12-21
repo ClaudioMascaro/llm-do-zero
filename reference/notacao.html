@@ -36,13 +36,58 @@
 <tr><td>\(\lambda\)</td><td>decaimento dos pesos</td><td>5</td></tr>
 <tr><td>\(r;\; \mathbf{A}, \mathbf{B}\)</td><td>posto da LoRA e as duas tabelas magras da correção (negrito, para não confundir com o lote \(B\))</td><td>12</td></tr>
 <tr><td>\(x \,\Vert\, y;\; m_t\)</td><td>pergunta e resposta coladas; máscara que vale 1 quando o alvo da posição \(t\) é da resposta</td><td>12</td></tr>
-<tr><td>\(\alpha\)</td><td>volume da correção da LoRA, que entra como \(\alpha / r\); nessa pílula a camada é escrita como o PyTorch, \(\mathbf{y} = W\mathbf{x}\)</td><td>12</td></tr>
+<tr><td>\(\alpha\)</td><td>escala da correção da LoRA, que entra como \(\alpha / r\)</td><td>12</td></tr>
 <tr><td>\(\pi_\theta,\; \pi_{\text{ref}}\)</td><td>o modelo como política e a referência congelada</td><td>13</td></tr>
 <tr><td>\(\beta\)</td><td>no DPO, quanto vale cada passo para longe da referência</td><td>13</td></tr>
 <tr><td>\(y_w,\; y_l;\; \succ\)</td><td>resposta preferida (vencedora) e rejeitada (perdedora); “é preferida a”</td><td>13</td></tr>
 <tr><td>\(\operatorname{KL}(\pi \,\Vert\, \pi_{\text{ref}})\)</td><td>o quanto uma distribuição se afasta de outra; vale 0 quando são iguais</td><td>13</td></tr>
 <tr><td>\(m;\; \hat{r}_\theta\)</td><td>margem do DPO e recompensa implícita, \(\beta \ln(\pi_\theta / \pi_{\text{ref}})\)</td><td>13</td></tr>
 <tr><td>\(G,\; \hat{A}_i\)</td><td>tamanho do grupo e vantagem da resposta \(i\) no GRPO</td><td>14</td></tr>
+<tr><td>\(r(x, y);\; y^\star\)</td><td>recompensa conferida por um programa; a resposta certa</td><td>13, 14</td></tr>
+<tr><td>\(\mu,\; s\)</td><td>média e desvio das notas de um grupo</td><td>14</td></tr>
+<tr><td>\(\rho_i;\; \varepsilon\)</td><td>razão entre a política atual e a que sorteou; largura do recorte</td><td>14</td></tr>
+<tr><td>\(c;\; f_\theta(c \,\Vert\, x)\)</td><td>o contexto (prompt) e a resposta do modelo a ele seguido da pergunta</td><td>15</td></tr>
+<tr><td>\(c \succ c';\; \mathcal{F}\)</td><td>\(c\) domina \(c'\) (melhor ou igual em toda tarefa, melhor em alguma); a frente de Pareto</td><td>15</td></tr>
+<tr><td>\(H(p)\)</td><td>entropia, em bits (com \(\log_2\)), de uma nota 0 ou 1 que dá 1 com chance \(p\)</td><td>15</td></tr>
+<tr><td>\(W^{(k)};\; \mathcal{L}_k;\; \lambda_k\)</td><td>cabeça de saída que prevê \(k\) passos à frente, sua multa e seu peso no treino</td><td>16</td></tr>
+<tr><td>\(H(U \mid V)\)</td><td>entropia condicional, em nats: a incerteza sobre \(U\) que sobra depois de saber \(V\)</td><td>16</td></tr>
+<tr><td>\(E_\theta,\; E_\xi,\; P_\phi;\; \operatorname{sg}\)</td><td>no JEPA, codificador, codificador de alvo e preditor; “não mande gradiente por aqui”</td><td>16</td></tr>
+<tr><td>\(\kappa\)</td><td>quanto o codificador de alvo guarda de si mesmo a cada passo da média móvel</td><td>16</td></tr>
+<tr><td>\(\mathbf{e}_v\)</td><td>vetor com 1 na posição \(v\) e 0 no resto (a resposta certa, como vetor)</td><td>9</td></tr>
+<tr><td>\(\mathbf{p}_t\)</td><td>vetor das 256 chances na posição \(t\)</td><td>9</td></tr>
+<tr><td>\(E,\; P\)</td><td>tabelas de embeddings: de byte (\(256 \times C\)) e de posição (\(T \times C\))</td><td>9</td></tr>
+<tr><td>\(\operatorname{LN};\; \gamma, \beta\)</td><td>normalização de camada e seus dois vetores aprendidos</td><td>9</td></tr>
+<tr><td>\(W_1, W_2;\; \mathbf{b}\)</td><td>tabelas e vieses do MLP</td><td>9</td></tr>
+<tr><td>\(\Phi(x)\)</td><td>chance de um número da curva normal padrão ficar abaixo de \(x\)</td><td>9</td></tr>
+<tr><td>\(a_{ts};\; M\)</td><td>nota de atenção (já dividida por \(\sqrt{d}\)) e a máscara com \(-\infty\) no futuro</td><td>8</td></tr>
+<tr><td>\(\mathbf{q}, \mathbf{k}, \mathbf{v};\; \mathbf{o}_t\)</td><td>consulta, chave e valor de uma posição; saída da atenção</td><td>8</td></tr>
+<tr><td>\([\,a \,;\, b\,]\)</td><td>colar lado a lado</td><td>8</td></tr>
+<tr><td>\(\arg\max_v\)</td><td>o \(v\) que dá o maior valor</td><td>10</td></tr>
+<tr><td>\(\bar{\ell},\; e^{\bar{\ell}}\)</td><td>multa média em nats por byte; perplexidade</td><td>10</td></tr>
+<tr><td>\(g_t;\; m_t, v_t;\; \hat{m}_t, \hat{v}_t\)</td><td>gradiente; médias do Adam; as médias com correção de viés</td><td>5</td></tr>
+<tr><td>\(U \Sigma V^{\top};\; \sigma_i\)</td><td>decomposição em direções e volumes; os valores singulares</td><td>10</td></tr>
+<tr><td>\(u_t\)</td><td>byte \(t\) de pergunta e resposta coladas (capítulos 12 e 16)</td><td>12</td></tr>
+<tr><td>\(Z(x);\; \pi^*\)</td><td>número que faz as chances somarem 1; a melhor política para uma nota</td><td>13</td></tr>
+<tr><td>\(\pi_\theta^{\tau};\; \hat{p}\)</td><td>a política que sorteia, com temperatura; fração certa do grupo</td><td>14</td></tr>
+<tr><td>\(\omega_t;\; \mathbf{c}_i\)</td><td>peso total da atenção no prefixo; vetores do prompt suave</td><td>15</td></tr>
+<tr><td>\(\mathbf{s}_x, \mathbf{s}_y;\; d(\cdot, \cdot)\)</td><td>resumos do contexto e do alvo no JEPA; distância entre vetores</td><td>16</td></tr>
+</tbody></table>
+<h2>Letras com mais de um papel</h2>
+<p>Há mais ideias que letras. Estas mudam de papel de um capítulo para outro; o número entre parênteses diz onde. Cada seção “Em equações” diz qual papel vale ali.</p>
+<table><tbody>
+<tr><td>\(s\)</td><td>passo entre janelas (7); posição lida, em \(w_{ts}\) (8); desvio do grupo (14)</td></tr>
+<tr><td>\(\lambda\)</td><td>decaimento dos pesos (5); peso de um termo a mais na multa (16)</td></tr>
+<tr><td>\(\beta\)</td><td>memória do momento e do Adam (5, 10c); vetor da LN (9); peso do freio no DPO (13)</td></tr>
+<tr><td>\(\sigma\)</td><td>sigmoide (4, 13); valor singular \(\sigma_i\) (10c)</td></tr>
+<tr><td>\(\mu\)</td><td>média da LN (9); média do grupo (14)</td></tr>
+<tr><td>\(m\)</td><td>média do Adam \(m_t\) (5); máscara \(m_t\) (12); margem \(m\) (13)</td></tr>
+<tr><td>\(k\)</td><td>passo de treino (5, 10, 11); acertos no grupo (14); pass@\(k\) (11, 14); vetores do prefixo (15); passos à frente (16)</td></tr>
+<tr><td>\(H\)</td><td>tabela \(T \times C\) (8, 9); entropia \(H(\cdot)\) (15, 16)</td></tr>
+<tr><td>\(G\)</td><td>gradiente de uma matriz no Muon (10c); tamanho do grupo (14)</td></tr>
+<tr><td>\(\mathbf{v}\)</td><td>velocidade do momento (5c); valor da atenção (8)</td></tr>
+<tr><td>\(V\)</td><td>tabela dos valores (8); \(|V|\) é o vocabulário (6)</td></tr>
+<tr><td>\(\alpha\)</td><td>suavização do bigrama (10); escala da LoRA (12)</td></tr>
+<tr><td>\(h\)</td><td>número de cabeças; não confundir com \(\mathbf{h}_t\), o vetor da posição</td></tr>
 </tbody></table>
 <p><a href="glossario.html">Glossário</a></p>
 </main></html>

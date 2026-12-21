@@ -48,17 +48,17 @@ scores (logits)           [B, T, V]</pre>
 <h2>In equations</h2>
 <p>The whole path, in four lines. \(E \in \mathbb{R}^{256 \times C}\) is the byte embedding table and \(P \in \mathbb{R}^{T \times C}\) the position table:</p>
 \[ \mathbf{h}^{(0)}_t = E[x_t] + P[t], \]
-\[ H^{(\ell)} = \operatorname{Block}_\ell\big(H^{(\ell-1)}\big), \qquad \ell = 1, 2, \]
+\[ H^{(k)} = \operatorname{Block}_k\big(H^{(k-1)}\big), \qquad k = 1, 2, \]
 \[ \mathbf{z}_t = \operatorname{LN}\big(\mathbf{h}^{(2)}_t\big)\, W_{\text{out}} \in \mathbb{R}^{256}, \qquad W_{\text{out}} \in \mathbb{R}^{C \times 256}, \]
 \[ p_\theta(v \mid x_{\le t}) = \operatorname{softmax}(\mathbf{z}_t)_v = \frac{e^{z_{t,v}}}{\sum_{u=0}^{255} e^{z_{t,u}}} . \]
-<p>The shapes follow along: \([B, T] \to [B, T, C] \to [B, T, C] \to [B, T, 256]\). The letter \(\theta\) gathers all the parameters: \(E\), \(P\), the blocks’ tables and \(W_{\text{out}}\).</p>
-<p><strong>The penalty straight from the scores.</strong> The penalty at position \(t\) is \(-\ln p_\theta(y_t \mid x_{\le t})\). Opening up the softmax:</p>
+<p>\(H^{(0)}\) is the table whose rows are the \(\mathbf{h}^{(0)}_t\). The shapes follow along: \([B, T] \to [B, T, C] \to [B, T, C] \to [B, T, 256]\). The letter \(\theta\) gathers all the parameters: \(E\), \(P\), the blocks’ tables and \(W_{\text{out}}\).</p>
+<p><strong>The penalty straight from the scores.</strong> The penalty at position \(t\) is \(-\ln p_\theta(y_t \mid x_{\le t})\). Expanding the softmax:</p>
 \[ \ell_t = -\ln \frac{e^{z_{t,y_t}}}{\sum_u e^{z_{t,u}}} = \ln \sum_{u} e^{z_{t,u}} \;-\; z_{t, y_t}, \qquad \mathcal{L}(\theta) = \frac{1}{BT} \sum_{b, t} \ell_{b,t} . \]
-<p>That’s why the code calls <code>cross_entropy</code> with the scores, without computing the softmax first: it’s the same calculation, done in a way that doesn’t blow up with large numbers. And the derivative with respect to each score is lesson 4b’s rule, now with 256 options:</p>
+<p>That’s why the code calls <code>cross_entropy</code> with the scores, without computing the softmax first: it’s the same calculation, done in a way that doesn’t overflow with large numbers: with \(m = \max_u z_{t,u}\), \(\ln \sum_u e^{z_{t,u}} = m + \ln \sum_u e^{z_{t,u} - m}\), and no exponent goes above 0. And the derivative with respect to each score is lesson 4b’s rule, now with 256 options:</p>
 \[ \frac{\partial \ell_t}{\partial z_{t,v}} = p_\theta(v \mid x_{\le t}) - \mathbb{1}[v = y_t] . \]
-<p>\(\mathbb{1}[\cdot]\) is 1 when what’s inside is true and 0 when it isn’t. It’s the usual <em>p − y</em>.</p>
+<p>\(\mathbb{1}[\cdot]\) is 1 when what’s inside is true and 0 when it isn’t. It’s the familiar <em>p − y</em>. With lesson 4b’s scores \([2, 0, 0]\) and the first one right, that gives \([-0.21,\; 0.11,\; 0.11]\): the right one goes up, the wrong ones go down. Here \(|V| = 256\); in the PR’s test, \(|V| = 5\).</p>
 <p><strong>A starting point you can check.</strong> If the scores all started equal, each byte would have probability \(1/256\) and the penalty would be \(\ln 256 \approx 5.55\). Chapter 10’s randomly initialized model starts at 5.71: close to that, as expected.</p>
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> The mini-GPT adds the token embedding (who it is) to the position embedding (where it is), passes it through a few blocks, normalizes it and turns each vector into V scores: logits [B, T, V]. Cross-entropy computes the penalty from lesson 2b straight from the scores, with softmax built in. Getting 4 out of 4 on its own training batch proves the pieces work, not that the model generalizes.</div>

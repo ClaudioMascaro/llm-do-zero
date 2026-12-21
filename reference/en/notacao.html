@@ -36,13 +36,58 @@
 <tr><td>\(\lambda\)</td><td>weight decay</td><td>5</td></tr>
 <tr><td>\(r;\; \mathbf{A}, \mathbf{B}\)</td><td>LoRA’s rank and the correction’s two thin tables (bold, so they aren’t confused with the batch \(B\))</td><td>12</td></tr>
 <tr><td>\(x \,\Vert\, y;\; m_t\)</td><td>question and answer glued together; mask that is 1 when the target at position \(t\) belongs to the answer</td><td>12</td></tr>
-<tr><td>\(\alpha\)</td><td>volume of LoRA’s correction, which enters as \(\alpha / r\); in that lesson the layer is written PyTorch-style, \(\mathbf{y} = W\mathbf{x}\)</td><td>12</td></tr>
+<tr><td>\(\alpha\)</td><td>scale of LoRA’s correction, which enters as \(\alpha / r\)</td><td>12</td></tr>
 <tr><td>\(\pi_\theta,\; \pi_{\text{ref}}\)</td><td>the model as a policy and the frozen reference</td><td>13</td></tr>
 <tr><td>\(\beta\)</td><td>in DPO, how much each step away from the reference is worth</td><td>13</td></tr>
 <tr><td>\(y_w,\; y_l;\; \succ\)</td><td>chosen (winner) and rejected (loser) answer; “is preferred to”</td><td>13</td></tr>
 <tr><td>\(\operatorname{KL}(\pi \,\Vert\, \pi_{\text{ref}})\)</td><td>how far one distribution strays from another; 0 when they’re equal</td><td>13</td></tr>
 <tr><td>\(m;\; \hat{r}_\theta\)</td><td>DPO’s margin and implicit reward, \(\beta \ln(\pi_\theta / \pi_{\text{ref}})\)</td><td>13</td></tr>
 <tr><td>\(G,\; \hat{A}_i\)</td><td>group size and the advantage of answer \(i\) in GRPO</td><td>14</td></tr>
+<tr><td>\(r(x, y);\; y^\star\)</td><td>reward checked by a program; the right answer</td><td>13, 14</td></tr>
+<tr><td>\(\mu,\; s\)</td><td>mean and standard deviation of a group’s scores</td><td>14</td></tr>
+<tr><td>\(\rho_i;\; \varepsilon\)</td><td>ratio between the current policy and the one that sampled; clipping range</td><td>14</td></tr>
+<tr><td>\(c;\; f_\theta(c \,\Vert\, x)\)</td><td>the context (prompt) and the model’s answer to the context followed by the question</td><td>15</td></tr>
+<tr><td>\(c \succ c';\; \mathcal{F}\)</td><td>\(c\) dominates \(c'\) (better or equal on every task, better on some); the Pareto front</td><td>15</td></tr>
+<tr><td>\(H(p)\)</td><td>entropy, in bits (with \(\log_2\)), of a 0-or-1 score that comes out 1 with chance \(p\)</td><td>15</td></tr>
+<tr><td>\(W^{(k)};\; \mathcal{L}_k;\; \lambda_k\)</td><td>output head that predicts \(k\) steps ahead, its penalty and its weight in training</td><td>16</td></tr>
+<tr><td>\(H(U \mid V)\)</td><td>conditional entropy, in nats: the uncertainty about \(U\) left after knowing \(V\)</td><td>16</td></tr>
+<tr><td>\(E_\theta,\; E_\xi,\; P_\phi;\; \operatorname{sg}\)</td><td>in JEPA, encoder, target encoder and predictor; “don’t send gradient through here”</td><td>16</td></tr>
+<tr><td>\(\kappa\)</td><td>how much the target encoder keeps of itself at each moving-average step</td><td>16</td></tr>
+<tr><td>\(\mathbf{e}_v\)</td><td>vector with 1 at position \(v\) and 0 elsewhere (the right answer, as a vector)</td><td>9</td></tr>
+<tr><td>\(\mathbf{p}_t\)</td><td>vector of the 256 chances at position \(t\)</td><td>9</td></tr>
+<tr><td>\(E,\; P\)</td><td>embedding tables: byte (\(256 \times C\)) and position (\(T \times C\))</td><td>9</td></tr>
+<tr><td>\(\operatorname{LN};\; \gamma, \beta\)</td><td>layer normalization and its two learned vectors</td><td>9</td></tr>
+<tr><td>\(W_1, W_2;\; \mathbf{b}\)</td><td>the MLP’s tables and biases</td><td>9</td></tr>
+<tr><td>\(\Phi(x)\)</td><td>chance that a number from the standard normal curve lands below \(x\)</td><td>9</td></tr>
+<tr><td>\(a_{ts};\; M\)</td><td>attention score (already divided by \(\sqrt{d}\)) and the mask with \(-\infty\) on the future</td><td>8</td></tr>
+<tr><td>\(\mathbf{q}, \mathbf{k}, \mathbf{v};\; \mathbf{o}_t\)</td><td>a position’s query, key and value; attention output</td><td>8</td></tr>
+<tr><td>\([\,a \,;\, b\,]\)</td><td>place side by side</td><td>8</td></tr>
+<tr><td>\(\arg\max_v\)</td><td>the \(v\) that gives the largest value</td><td>10</td></tr>
+<tr><td>\(\bar{\ell},\; e^{\bar{\ell}}\)</td><td>average penalty in nats per byte; perplexity</td><td>10</td></tr>
+<tr><td>\(g_t;\; m_t, v_t;\; \hat{m}_t, \hat{v}_t\)</td><td>gradient; Adam’s averages; the bias-corrected averages</td><td>5</td></tr>
+<tr><td>\(U \Sigma V^{\top};\; \sigma_i\)</td><td>decomposition into directions and volumes; the singular values</td><td>10</td></tr>
+<tr><td>\(u_t\)</td><td>byte \(t\) of the glued question and answer (chapters 12 and 16)</td><td>12</td></tr>
+<tr><td>\(Z(x);\; \pi^*\)</td><td>number that makes the chances add up to 1; the best policy for a score</td><td>13</td></tr>
+<tr><td>\(\pi_\theta^{\tau};\; \hat{p}\)</td><td>the sampling policy, with temperature; fraction right in the group</td><td>14</td></tr>
+<tr><td>\(\omega_t;\; \mathbf{c}_i\)</td><td>total attention weight on the prefix; the soft prompt’s vectors</td><td>15</td></tr>
+<tr><td>\(\mathbf{s}_x, \mathbf{s}_y;\; d(\cdot, \cdot)\)</td><td>summaries of the context and the target in JEPA; distance between vectors</td><td>16</td></tr>
+</tbody></table>
+<h2>Letters with more than one role</h2>
+<p>There are more ideas than letters. These change roles from one chapter to another; the number in parentheses says where. Each “In equations” section says which role applies there.</p>
+<table><tbody>
+<tr><td>\(s\)</td><td>stride between windows (7); position read, in \(w_{ts}\) (8); group standard deviation (14)</td></tr>
+<tr><td>\(\lambda\)</td><td>weight decay (5); weight of an extra term in the penalty (16)</td></tr>
+<tr><td>\(\beta\)</td><td>memory of momentum and Adam (5, 10c); LN vector (9); weight of DPO’s brake (13)</td></tr>
+<tr><td>\(\sigma\)</td><td>sigmoid (4, 13); singular value \(\sigma_i\) (10c)</td></tr>
+<tr><td>\(\mu\)</td><td>LN mean (9); group mean (14)</td></tr>
+<tr><td>\(m\)</td><td>Adam’s average \(m_t\) (5); mask \(m_t\) (12); margin \(m\) (13)</td></tr>
+<tr><td>\(k\)</td><td>training step (5, 10, 11); right answers in the group (14); pass@\(k\) (11, 14); prefix vectors (15); steps ahead (16)</td></tr>
+<tr><td>\(H\)</td><td>\(T \times C\) table (8, 9); entropy \(H(\cdot)\) (15, 16)</td></tr>
+<tr><td>\(G\)</td><td>gradient of a matrix in Muon (10c); group size (14)</td></tr>
+<tr><td>\(\mathbf{v}\)</td><td>momentum’s velocity (5c); attention value (8)</td></tr>
+<tr><td>\(V\)</td><td>table of values (8); \(|V|\) is the vocabulary (6)</td></tr>
+<tr><td>\(\alpha\)</td><td>bigram smoothing (10); LoRA’s scale (12)</td></tr>
+<tr><td>\(h\)</td><td>number of heads; not to be confused with \(\mathbf{h}_t\), the position’s vector</td></tr>
 </tbody></table>
 <p><a href="glossario.html">Glossary</a></p>
 </main></html>
