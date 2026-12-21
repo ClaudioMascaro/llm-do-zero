@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>8c · Várias cabeças</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0008c-varias-cabecas.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 8 · pílula 3 de 3 · 10 min</p>
 <h1>Várias cabeças</h1>
@@ -14,6 +17,8 @@
 <p>Na conta da 8b, as notas eram divididas por √d, e o porquê ficou para agora. Com vetores longos, o produto escalar soma muitos termos e as notas crescem. Notas grandes deixam a softmax “decidida demais”: quase todo o peso vai para uma posição só.</p>
 <p>Lembra da temperatura na pílula 3b? Notas grandes funcionam como temperatura baixa. Dividir por √d é usar uma temperatura fixa de valor √d, que mantém as notas numa escala razoável. (Lá a temperatura tinha a letra T; aqui T é o tamanho da janela, então chamamos só de √d.) No exemplo da 8b, sem dividir, os pesos seriam cerca de 66%, 9% e 25%, mais concentrados que 58%, 14% e 28%.</p>
 <p>E o que é d? É a largura dos vetores que a cabeça compara. Com uma cabeça só, d é a largura C. Com várias cabeças, você vai ver logo abaixo que d fica menor.</p>
+
+<figure><img src="../assets/fig/f08c-escala.pt.svg" alt="Com entradas sorteadas de média 0 e variância 1, o desvio das notas cresce como (linha verde). Dividindo por , ele fica em 1 para qualquer (linha laranja)." loading="lazy"><figcaption>Com entradas sorteadas de média 0 e variância 1, o desvio das notas \(q \cdot k\) cresce como \(\sqrt{d}\) (linha verde). Dividindo por \(\sqrt{d}\), ele fica em 1 para qualquer \(d\) (linha laranja).</figcaption></figure>
 
 <h2>Por que mais de uma?</h2>
 <p>Na pílula 8b, cada posição levava uma pergunta só. Mas, para prever a próxima letra, várias coisas podem importar ao mesmo tempo: a letra logo antes, o começo da palavra, se a última letra era vogal. Uma pergunta só obriga o modelo a escolher. Com várias cabeças, cada uma pode prestar atenção em uma coisa diferente.</p>
@@ -31,6 +36,22 @@ cabeça 2 usa largura 2:  Q, K e V com 2 números</pre>
 <pre>cabeça 1: [a1 a2]     cabeça 2: [b1 b2]
 coladas:  [a1 a2 b1 b2]</pre>
 <p>Por último, uma matriz aprendida chamada <dfn>projeção</dfn> mistura esses 4 números, como quem passa as anotações do grupo a limpo numa folha só. A saída tem o mesmo formato da entrada: B janelas, T posições, C números por posição, ou [B, T, C].</p>
+
+<figure><img src="../assets/fig/f08c-cabecas.pt.svg" alt="As quatro cabeças do bloco 2 do mini-GPT treinado, no mesmo texto: cada uma aprendeu um padrão próprio de onde olhar." loading="lazy"><figcaption>As quatro cabeças do bloco 2 do mini-GPT treinado, no mesmo texto: cada uma aprendeu um padrão próprio de onde olhar.</figcaption></figure>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>Por que \(\sqrt{d}\).</strong> Suponha que cada número de \(\mathbf{q}\) e de \(\mathbf{k}\) seja sorteado com média 0 e variância 1, um independente do outro. Cada parcela \(q_i k_i\) tem média 0 e variância \(1 \cdot 1 = 1\). Variâncias de parcelas independentes se somam:</p>
+\[ \operatorname{Var}(\mathbf{q} \cdot \mathbf{k}) = \sum_{i=1}^{d} \operatorname{Var}(q_i k_i) = d, \qquad \text{desvio} = \sqrt{d} . \]
+<p>Com \(d = 64\), as notas espalham 8 vezes mais que com \(d = 1\), e a softmax fica quase sempre com um vencedor só (pílula 3b: notas grandes funcionam como temperatura baixa). Dividindo por \(\sqrt{d}\), a variância volta a 1, qualquer que seja \(d\). A figura acima é essa conta feita com números sorteados. A atenção completa fica:</p>
+\[ \operatorname{Att}(Q, K, V) = \operatorname{softmax}\!\left( \frac{Q K^{\top}}{\sqrt{d}} + M \right) V . \]
+<p><strong>Várias cabeças.</strong> Com \(h\) cabeças e largura \(C\), cada cabeça trabalha com \(d = C/h\) números (no mini-GPT, \(32/4 = 8\)). A cabeça \(j\) tem as suas tabelas \(W_Q^{(j)}, W_K^{(j)}, W_V^{(j)}\), cada uma de \(C \times d\):</p>
+\[ \operatorname{cabeça}_j = \operatorname{Att}\big(H W_Q^{(j)},\; H W_K^{(j)},\; H W_V^{(j)}\big) \in \mathbb{R}^{T \times d} . \]
+<p>Colar e misturar é uma concatenação seguida de uma tabela \(W_O\) de \(C \times C\):</p>
+\[ \operatorname{MultiCabeça}(H) = \big[\operatorname{cabeça}_1 \;;\; \cdots \;;\; \operatorname{cabeça}_h\big]\, W_O . \]
+<p>Conte os parâmetros: \(W_Q, W_K, W_V\) somam \(3 C^2\) (é a camada <code>qkv</code>) e \(W_O\) mais \(C^2\). Total \(4 C^2 = 4 \cdot 32^2 = 4096\) por bloco, com 1 ou com 4 cabeças: dividir em cabeças não custa parâmetros, só muda quem conversa com quem.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> A atenção causal do capítulo 8 tem três partes. 8a: cada posição vira a média das posições até ela, com o futuro proibido. 8b: os pesos dessa média vêm da combinação entre a consulta e as chaves, com a softmax. 8c: as notas são divididas por √d para a softmax não ficar decidida demais, e várias cabeças fazem isso em paralelo, cada uma com um pedaço da largura, e no fim as saídas são coladas e misturadas. Entra [B, T, C], sai [B, T, C].</div>
 

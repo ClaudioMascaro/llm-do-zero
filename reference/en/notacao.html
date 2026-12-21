@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM do zero · Notation</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
+<a class="lang" href="../notacao.html" hreflang="pt-BR">PT</a>
+<main><h1>Notation</h1>
+<p>The symbols used in the “In equations” sections. The right-hand column gives the chapter where the idea first appears, in words. Convention: vectors are rows, and a weight table multiplies from the right.</p>
+<table><thead><tr><th>Symbol</th><th>Meaning</th><th>Ch.</th></tr></thead><tbody>
+<tr><td>\(x_0, x_1, \dots\)</td><td>the text’s IDs, one per byte</td><td>6, 7</td></tr>
+<tr><td>\(L\)</td><td>length of the text, in IDs</td><td>7</td></tr>
+<tr><td>\(T\)</td><td>window size (the context the model reads)</td><td>7</td></tr>
+<tr><td>\(s\)</td><td>stride between windows</td><td>7</td></tr>
+<tr><td>\(B\)</td><td>batch: how many windows per step</td><td>7</td></tr>
+<tr><td>\(\mathbf{x}, \mathbf{y}\)</td><td>input window and target window; \(y_t = x_{t+1}\)</td><td>7</td></tr>
+<tr><td>\(|V| = 256\)</td><td>vocabulary size (bytes)</td><td>6</td></tr>
+<tr><td>\(C\)</td><td>width: how many numbers each position’s vector has (32)</td><td>8</td></tr>
+<tr><td>\(h,\; d = C/h\)</td><td>number of attention heads (4) and size of each one (8)</td><td>8</td></tr>
+<tr><td>\(\mathbf{h}_t,\; H\)</td><td>vector at position \(t\) (a row) and the table of all positions, \(T \times C\)</td><td>8</td></tr>
+<tr><td>\(W_Q, W_K, W_V, W_O\)</td><td>attention’s learned tables; vectors are rows, so we write \(\mathbf{h} W\)</td><td>8</td></tr>
+<tr><td>\(w_{ts}\)</td><td>weight position \(t\) gives position \(s\); zero if \(s > t\)</td><td>8</td></tr>
+<tr><td>\(\theta\)</td><td>all of the model’s parameters together</td><td>4</td></tr>
+<tr><td>\(\mathbf{z}_t\)</td><td>scores (logits) of the 256 options at position \(t\)</td><td>3, 9</td></tr>
+<tr><td>\(\operatorname{softmax}(\mathbf{z})_v = e^{z_v} / \sum_u e^{z_u}\)</td><td>turns scores into probabilities that add up to 1</td><td>3</td></tr>
+<tr><td>\(p_\theta(v \mid x_{\le t})\)</td><td>probability the model gives byte \(v\), having read up to position \(t\)</td><td>2, 9</td></tr>
+<tr><td>\(\ell_t = -\ln p_\theta(y_t \mid x_{\le t})\)</td><td>penalty for one target</td><td>2</td></tr>
+<tr><td>\(\mathcal{L}(\theta)\)</td><td>average penalty (the loss); training tries to lower it</td><td>2, 4</td></tr>
+<tr><td>\(\nabla \mathcal{L}\)</td><td>gradient: the slopes of the penalty with respect to each parameter</td><td>4</td></tr>
+<tr><td>\(\eta\)</td><td>learning rate</td><td>4</td></tr>
+<tr><td>\(\tau\)</td><td>temperature</td><td>3</td></tr>
+<tr><td>\(\sigma(x) = 1/(1 + e^{-x})\)</td><td>sigmoid</td><td>4</td></tr>
+<tr><td>\(\mathbb{1}[\cdot]\)</td><td>equals 1 if what’s inside is true, 0 if not</td><td>9</td></tr>
+<tr><td>\(\mathbb{E}[\cdot],\; \operatorname{Var}(\cdot)\)</td><td>mean and variance</td><td>5, 8</td></tr>
+<tr><td>\(\beta_1, \beta_2, \epsilon\)</td><td>Adam’s constants: memory of the averages and a tiny number</td><td>5</td></tr>
+<tr><td>\(\lambda\)</td><td>weight decay</td><td>5</td></tr>
+<tr><td>\(r;\; \mathbf{A}, \mathbf{B}\)</td><td>LoRA’s rank and the correction’s two thin tables (bold, so they aren’t confused with the batch \(B\))</td><td>12</td></tr>
+<tr><td>\(x \,\Vert\, y;\; m_t\)</td><td>question and answer glued together; mask that is 1 when the target at position \(t\) belongs to the answer</td><td>12</td></tr>
+<tr><td>\(\alpha\)</td><td>volume of LoRA’s correction, which enters as \(\alpha / r\); in that lesson the layer is written PyTorch-style, \(\mathbf{y} = W\mathbf{x}\)</td><td>12</td></tr>
+<tr><td>\(\pi_\theta,\; \pi_{\text{ref}}\)</td><td>the model as a policy and the frozen reference</td><td>13</td></tr>
+<tr><td>\(\beta\)</td><td>in DPO, how much each step away from the reference is worth</td><td>13</td></tr>
+<tr><td>\(y_w,\; y_l;\; \succ\)</td><td>chosen (winner) and rejected (loser) answer; “is preferred to”</td><td>13</td></tr>
+<tr><td>\(\operatorname{KL}(\pi \,\Vert\, \pi_{\text{ref}})\)</td><td>how far one distribution strays from another; 0 when they’re equal</td><td>13</td></tr>
+<tr><td>\(m;\; \hat{r}_\theta\)</td><td>DPO’s margin and implicit reward, \(\beta \ln(\pi_\theta / \pi_{\text{ref}})\)</td><td>13</td></tr>
+<tr><td>\(G,\; \hat{A}_i\)</td><td>group size and the advantage of answer \(i\) in GRPO</td><td>14</td></tr>
+<tr><td>\(r(x, y);\; y^\star\)</td><td>reward checked by a program; the right answer</td><td>14</td></tr>
+<tr><td>\(\mu,\; s\)</td><td>mean and spread of a group’s scores</td><td>14</td></tr>
+<tr><td>\(\rho_i;\; \varepsilon\)</td><td>ratio between the current policy and the one that sampled; width of the clip</td><td>14</td></tr>
+<tr><td>\(c;\; f_\theta(c \,\Vert\, x)\)</td><td>the context (prompt) and the model’s answer to it followed by the question</td><td>15</td></tr>
+<tr><td>\(c \succ c';\; \mathcal{F}\)</td><td>\(c\) dominates \(c'\) (better or equal on every task, better on some); the Pareto front</td><td>15</td></tr>
+<tr><td>\(H(p)\)</td><td>information, in bits, of a 0-or-1 score that comes out 1 with chance \(p\)</td><td>15</td></tr>
+<tr><td>\(\mathbf{v}_1, \dots, \mathbf{v}_k\)</td><td>the soft prompt’s trainable vectors</td><td>15</td></tr>
+</tbody></table>
+<p><a href="glossario.html">Glossary</a></p>
+</main></html>

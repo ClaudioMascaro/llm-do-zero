@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>7b · Don’t invent boundaries</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0007b-fronteiras.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 7 · part 2 of 2 · 10 min</p>
 <h1>Don’t invent boundaries</h1>
@@ -18,6 +21,8 @@ input [7, 9]  →  answers [9, 2]</pre>
 <p>That’s why, here, each text is cut on its own. And the second text, <code>[90, 91]</code>? It has only 2 IDs, and T = 2 needs 3. It yields no window, and the leftover is discarded. We lose a few questions, but none of them are made up. In this chapter, to keep things simple, the leftover is always discarded. In chapter 10, on the exam, the last window may be shorter and still count, as long as it stays inside a single text.</p>
 <p>Saying it again: a window lives inside a single text. Large models join texts so as not to waste anything, but they put a boundary marker (an end-of-text token) between them. This lab uses no marker, so it simply doesn’t join them.</p>
 
+<figure><img src="../../assets/fig/f07b-fronteiras.en.svg" alt="Gluing “gato.” and “sol.” into a single text creates windows that cross the boundary (in red). Cutting each text separately avoids those false questions." loading="lazy"><figcaption>Gluing “gato.” and “sol.” into a single text creates windows that cross the boundary (in red). Cutting each text separately avoids those false questions.</figcaption></figure>
+
 <h2>Second boundary: between training and exam</h2>
 <p>Remember lesson 2a? The exam only counts if the student has never seen the questions. With windows, there’s a trap.</p>
 <p>In lesson 7a, the neighboring windows of “banana” shared almost everything: “b a n” and “a n a” have “a n” in common. Now imagine we cut all the windows first and then randomly assigned each one to training or the exam. Nearly identical windows would land on both sides. The exam would be full of questions the student had already seen, one letter off. The grade would look good, but it would be memorization.</p>
@@ -33,6 +38,18 @@ input [7, 9]  →  answers [9, 2]</pre>
 <p>How do we prove the exam didn’t leak? This chapter’s test uses an exam text that looks like nothing in training: <code>§§§§</code>. The symbol § becomes the bytes 194 and 167, which don’t appear in “mar azul” or “mar calmo” (Portuguese for “blue sea” and “calm sea”), the two training texts.</p>
 <p>BPE trained on those two texts learns three merges: “ar,” then “mar,” then “mar ” with the space. None of them fits §, so the exam stays as 8 raw bytes. The test checks that both sides have windows, that bytes 194 and 167 show up in the exam windows and <strong>never</strong> in the training windows, and that the exam stays as raw bytes, with no merges.</p>
 <p>Here, with numbers, is what it would catch: if <code>§§§§</code> went into fitting BPE, the first merge learned would be § itself (194 with 167), and the second, the pair “§§.” The exam would shrink from 8 IDs to 2. The tokenizer would have studied the exam ahead of time, and the test would fail. A test that can’t fail proves nothing.</p>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p>Write the collection of texts as \(D_1, D_2, \dots, D_m\), with lengths \(L_1, \dots, L_m\). The rule of the first boundary is: windows come from each text separately, and the total is the sum of lesson 7a’s counts,</p>
+\[ N_{\text{total}} = \sum_{i=1}^{m} N(L_i), \qquad N(L) = \left\lfloor \frac{L - T - 1}{s} \right\rfloor + 1 . \]
+<p>If you glued everything into a single text, extra windows would appear: the ones that start near the end of \(D_1\) and end inside \(D_2\). With stride 1, a window starting at position \(j\) of the glued text crosses the boundary when \(L_1 - T \le j \le L_1 - 1\): that’s up to \(T\) false questions per boundary, all asking the model to guess the start of one text from the end of another.</p>
+<p>The second boundary is about sets. Split the texts into training and validation before anything else:</p>
+\[ \mathcal{D}_{\text{train}} \cap \mathcal{D}_{\text{val}} = \varnothing . \]
+<p>Read the symbol \(\cap\) as “what’s in both” and \(\varnothing\) as “nothing.” The order matters: first split, then train BPE (chapter 6) only on \(\mathcal{D}_{\text{train}}\), and only then cut windows. If BPE saw the validation data, the exam would no longer be new.</p>
+<p>A test that can fail is a statement of the form “if \(A\) breaks, the test warns you.” Here: if a window crossed the boundary, it would contain bytes from two texts, and the check “every ID in the window comes from the same \(D_i\)” would fail.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> Two boundaries must not be crossed. Between two texts: a window lives in a single text, and a short leftover is discarded, so we don’t invent transitions like 2 → 90. Between training and exam: split by whole texts, fit BPE on training only, and only then cut the windows; otherwise nearly identical windows land on both sides. First split, then fit, then cut.</div>
 

@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>14a · Tentar, conferir, reforçar: o GRPO</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0014-grpo.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 14 · pílula 1 de 2 · 12 min</p>
 <h1>Tentar, conferir, reforçar: o GRPO</h1>
@@ -47,11 +50,40 @@
 <p class="story">A criança que erra a conta oito vezes seguidas, e não tem ninguém para mostrar o caminho, não aprende nada com essas oito tentativas. Ela só aprende quando, por sorte, acerta uma vez e pode comparar com as que errou.</p>
 <p>Essa é a regra mais importante do capítulo: <strong>o GRPO só aprende com perguntas em que o modelo às vezes acerta e às vezes erra</strong>. Se o modelo nunca acerta, o grupo nunca tem uma resposta acima da média.</p>
 
+<figure><img src="../assets/fig/f14a-grupo.pt.svg" alt="À esquerda, a chance de um grupo de G respostas ter pelo menos uma certa e uma errada, para uma pergunta que o modelo acerta com chance p. Com p pequeno, G = 2 quase nunca dá sinal. À direita, as vantagens do grupo de 4 da conta à mão: +1,73 para a certa, −0,58 para cada errada, somando zero." loading="lazy"><figcaption>À esquerda, a chance de um grupo de G respostas ter pelo menos uma certa e uma errada, para uma pergunta que o modelo acerta com chance p. Com p pequeno, G = 2 quase nunca dá sinal. À direita, as vantagens do grupo de 4 da conta à mão: +1,73 para a certa, −0,58 para cada errada, somando zero.</figcaption></figure>
+
 <h2>Onde o GRPO fica na família</h2>
 <p>O GRPO nasceu como uma variante do PPO, o algoritmo do RLHF (pílula 13a). O PPO precisa de um segundo modelo, o <dfn>crítico</dfn>, que tenta adivinhar a nota que cada pergunta costuma tirar. O GRPO troca o crítico pela média do grupo: a média das notas das irmãs já diz o que é “normal” para aquela pergunta. Um modelo a menos para treinar e guardar.</p>
 <p>A versão completa ainda tem dois freios: um <dfn>recorte</dfn> (<em>clipping</em>), que limita quanto a chance de cada resposta pode mudar num passo, para o caso de o modelo reaproveitar as mesmas respostas em várias atualizações, e uma multa por se afastar da referência, como no DPO. No nosso laboratório, cada lote de respostas é usado uma vez só, então o recorte não age; e não usamos a multa de afastamento.</p>
 
 <p>Volte à criança da tabuada: ela não precisou de professor, só do caderno de respostas e de acertar de vez em quando. O GRPO é isso: tentar várias vezes, conferir, e repetir o jeito que deu certo.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>A recompensa.</strong> Para a pergunta \(x\) com resposta certa \(y^\star\), um programa confere:</p>
+\[ r(x, y) = \mathbb{1}\!\left[\, y = y^\star \,\right] \in \{0, 1\} . \]
+<p><strong>O grupo.</strong> O modelo sorteia \(G\) respostas, byte a byte, com temperatura \(\tau = 0{,}5\), e cada uma recebe sua nota:</p>
+\[ y_1, \dots, y_G \sim \pi_\theta^{\tau}(\cdot \mid x), \qquad r_i = r(x, y_i) . \]
+<p>\(\pi_\theta^{\tau}\) é a política com as notas divididas por \(\tau\) antes da softmax, como na pílula 3b.</p>
+<p><strong>A vantagem.</strong> Com a média \(\mu\) e o desvio \(s\) do grupo,</p>
+\[ \hat{A}_i = \frac{r_i - \mu}{s}, \qquad \mu = \frac{1}{G}\sum_{j=1}^{G} r_j, \qquad s = \sqrt{\frac{1}{G}\sum_{j=1}^{G} \left(r_j - \mu\right)^2} . \]
+<p>Por construção, \(\sum_i \hat{A}_i = 0\) e \(\frac{1}{G}\sum_i \hat{A}_i^2 = 1\). Se \(s = 0\) (grupo todo igual), o código põe toda vantagem em zero.</p>
+<p><strong>Com notas 0 ou 1, a vantagem tem fórmula fechada.</strong> Se \(k\) das \(G\) respostas acertaram, \(\hat{p} = k / G\) é a fração certa, \(\mu = \hat{p}\) e \(s = \sqrt{\hat{p}(1 - \hat{p})}\). Então</p>
+\[ \hat{A}_{\text{certa}} = \sqrt{\frac{1 - \hat{p}}{\hat{p}}}, \qquad \hat{A}_{\text{errada}} = -\sqrt{\frac{\hat{p}}{1 - \hat{p}}} . \]
+<p>Com uma certa em 4, \(\hat{p} = 0{,}25\): \(\sqrt{3} \approx 1{,}73\) e \(-1/\sqrt{3} \approx -0{,}58\), os números da conta à mão. Quanto mais rara a certa, maior o empurrão nela.</p>
+<p><strong>A multa.</strong> Somando sobre as \(N\) respostas dos grupos que têm sinal, com a divisão pelo número de bytes:</p>
+\[ \mathcal{L}_{\text{GRPO}}(\theta) = -\frac{1}{N} \sum_{\text{grupos}} \sum_{i=1}^{G} \hat{A}_i \, \frac{1}{|y_i|} \ln \pi_\theta^{\tau}(y_i \mid x) . \]
+<p><strong>De onde vem essa forma.</strong> O que queremos subir é a nota média, \(J(\theta) = \mathbb{E}_{y \sim \pi_\theta}[r(x, y)]\). Como \(\nabla \pi = \pi \nabla \ln \pi\),</p>
+\[ \nabla_\theta J = \sum_y \pi_\theta(y \mid x)\, r(x, y)\, \nabla_\theta \ln \pi_\theta(y \mid x) = \mathbb{E}_{y \sim \pi_\theta}\!\left[ r(x, y)\, \nabla_\theta \ln \pi_\theta(y \mid x) \right] . \]
+<p>Trocar \(r\) por \(r - \mu\) não muda essa média, porque \(\mathbb{E}_{y \sim \pi}[\nabla \ln \pi(y)] = \sum_y \nabla \pi(y) = \nabla \sum_y \pi(y) = \nabla 1 = 0\). Subtrair a média só tira ruído. O GRPO estima essa média com o grupo e divide pelo desvio para que toda pergunta empurre com força parecida.</p>
+<p><strong>Quando o grupo não ensina.</strong> Se o modelo acerta a pergunta com chance \(p\), o grupo fica todo igual com chance</p>
+\[ P(\text{sem sinal}) = (1 - p)^G + p^G . \]
+<p>Com \(p = 0{,}06\), o primeiro termo é \(0{,}94^G\): 0,88 para \(G = 2\), 0,61 para \(G = 8\), 0,37 para \(G = 16\) (figura acima).</p>
+<p><strong>A versão completa.</strong> O GRPO do artigo reaproveita cada lote de respostas em vários passos. Para isso, ele compara a política atual com a que sorteou, \(\rho_i = \pi_\theta(y_i \mid x) / \pi_{\text{velha}}(y_i \mid x)\), e limita esse número a \([1 - \varepsilon,\, 1 + \varepsilon]\):</p>
+\[ \frac{1}{G}\sum_{i} \min\!\left( \rho_i \hat{A}_i,\; \operatorname{recorte}(\rho_i, 1 - \varepsilon, 1 + \varepsilon)\, \hat{A}_i \right) - \beta\, \operatorname{KL}\!\left(\pi_\theta \,\Vert\, \pi_{\text{ref}}\right) . \]
+<p>No laboratório, cada lote é usado uma vez: \(\rho_i = 1\), o recorte não age, e \(\beta = 0\).</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> No GRPO, o modelo sorteia um grupo de respostas para a mesma pergunta, um programa confere cada uma (recompensa verificável, aqui 1 ou 0), e a vantagem de cada resposta é a distância até a média do grupo, dividida pelo desvio. As respostas acima da média sobem; as abaixo, descem. Num grupo de 4 com uma certa, a certa recebe +1,73 e cada errada −0,58. Se o grupo inteiro erra (ou acerta), toda vantagem é zero e nada se aprende.</div>
 

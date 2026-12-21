@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>8a · The average of what came before</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0008-atencao-causal.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 8 · part 1 of 3 · 9 min</p>
 <h1>The average of what came before</h1>
@@ -39,6 +42,8 @@
 <p>Careful with the word “weight.” These <dfn>attention weights</dfn> are not learned: they are recalculated for every sentence. The learned weights, like those in lesson 4a, live in other tables, which you’ll meet in 8b.</p>
 <p>The diagonal (row 1, column 1) is allowed. That isn’t cheating: in chapter 7, the answer for position 1 is at position 2. Seeing your own input is not seeing the answer.</p>
 
+<figure><img src="../../assets/fig/f08a-media.en.svg" alt="The weight table of the average of the past for “banana”. Each row adds up to 1; above the diagonal, everything is 0: the future stays out." loading="lazy"><figcaption>The weight table \(W\) of the average of the past for “banana”. Each row adds up to 1; above the diagonal, everything is 0: the future stays out.</figcaption></figure>
+
 <h2>Why the future is forbidden</h2>
 <p class="story">Imagine a student taking a fill-in-the-blank exam with the answer sheet under the question sheet, and the paper is thin. If they can read through it, they’ll get a perfect score in training. But on the day they have to write a real text, the next word doesn’t exist yet. The high grade would be worthless.</p>
 <p>It’s the same with the model. During generation, the future hasn’t been written yet. If, in training, position 1 could see position 2, it would see its own answer (chapter 7), and the model would learn to copy instead of predicting.</p>
@@ -53,6 +58,21 @@
 </tbody></table>
 <p>With the mask, positions 0 and 1 stay at 0: the future changed and they didn’t even notice. Without the mask, they jump to 4. The largest difference at the beginning is 0 with the mask and 4 without it.</p>
 <p>The “no mask” column matters. It’s the <dfn>negative control</dfn>: proof that the test <strong>can</strong> see a leak. If both versions gave 0, the test might be blind. Remember lesson 7b? A test that can’t fail proves nothing.</p>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p>Each position \(t\) has a vector \(\mathbf{h}_t \in \mathbb{R}^{C}\): a list of \(C\) numbers (in the mini-GPT, \(C = 32\)). Stacking the \(T\) positions, we get the table \(H \in \mathbb{R}^{T \times C}\), one row per position.</p>
+<p>The average of the past is the first version of attention:</p>
+\[ \mathbf{u}_t = \frac{1}{t+1} \sum_{s=0}^{t} \mathbf{h}_s . \]
+<p>Read it slowly: add up the vectors of positions \(0\) through \(t\), inclusive, and divide by how many there are, \(t + 1\). Position \(t\) never uses \(s > t\).</p>
+<p>The same calculation fits in one table multiplication, \(U = W H\), with</p>
+\[ W_{ts} = \begin{cases} \dfrac{1}{t+1} & \text{if } s \le t, \\[4pt] 0 & \text{if } s > t, \end{cases} \qquad \sum_{s} W_{ts} = 1 . \]
+<p>The figure above is exactly that table. The triangular shape is the causal rule; the sum of 1 in each row says it’s an average. In lesson 8b, the weights \(1/(t+1)\), all equal, become learned weights, different for each pair \((t, s)\), but both properties remain.</p>
+<p>How do you prove nobody peeked? The output at position \(t\) can’t change when we change the future:</p>
+\[ \frac{\partial \mathbf{u}_t}{\partial \mathbf{h}_s} = 0 \quad \text{for every } s > t . \]
+<p>The symbol \(\partial\) is the slope from lesson 4a: how much \(\mathbf{u}_t\) changes when \(\mathbf{h}_s\) changes a tiny bit. The chapter’s test changes a byte in the future and checks that the outputs of the past stay identical; the negative control turns the mask off and shows that, without it, the derivative is no longer zero.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> Each position is a vector, the embedding. Attention replaces each position’s vector with the average of the vectors at positions up to and including it. The weight table has a triangle of zeros over the future, the causal mask, and each row adds up to 1. To prove it works, change only the end and check that the beginning doesn’t change, and show that without the mask it would.</div>
 

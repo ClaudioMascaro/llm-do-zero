@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>15b · Contexto no mini-GPT: só ajuda quem sabe ler</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0015b-contexto-na-pratica.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 15 · pílula 2 de 2 · 12 min</p>
 <h1>Contexto no mini-GPT: só ajuda quem sabe ler</h1>
@@ -42,6 +45,8 @@
 </tbody></table>
 <p>O prompt suave mal se mexe: de 3,99 para 3,65, e passar de 60 para 400 passos quase não ajuda (3,74 para 3,65). As respostas continuam rabiscos como “pa pe p pa a a p”. A LoRA de posto 1, mexendo em pesos, chegou a 2,02 em 60 passos. Ainda não acerta nenhuma resposta, mas está muito mais perto. As duas não têm o mesmo número de parâmetros: 512 contra 1.024. Um prefixo maior não cabe, porque o contexto tem só 64 bytes.</p>
 
+<figure><img src="../assets/fig/f15b-barras.pt.svg" alt="A multa por byte nas respostas de treino. Com os pesos congelados, o prompt suave sai de 3,99 e para entre 3,65 e 3,92, com 4 ou 16 vetores e 60 ou 400 passos. A LoRA de posto 1, mexendo em pesos, chega a 2,02 em 60 passos." loading="lazy"><figcaption>A multa por byte nas respostas de treino. Com os pesos congelados, o prompt suave sai de 3,99 e para entre 3,65 e 3,92, com 4 ou 16 vetores e 60 ou 400 passos. A LoRA de posto 1, mexendo em pesos, chega a 2,02 em 60 passos.</figcaption></figure>
+
 <h2>A lição: o contexto é um poder que vem com a escala</h2>
 <p class="story">A criança de dois anos cresce. Aos oito, ela lê o bilhete e segue. O bilhete é o mesmo; quem mudou foi o leitor.</p>
 <p>O artigo que popularizou o prompt suave mostrou exatamente isso. Em modelos pequenos, ele fica bem atrás de ajustar os pesos. Conforme o modelo cresce, a diferença diminui, e com bilhões de parâmetros o prompt suave empata com o ajuste completo. O GEPA vive no mesmo mundo: ele funciona porque os modelos que leem e escrevem os prompts são grandes.</p>
@@ -49,6 +54,21 @@
 
 <h2>Uma vantagem que o contexto tem, mesmo aqui</h2>
 <p>Com o prefixo desligado, a multa na prosa do capítulo 10 continua exatamente 2,929: nenhum peso mudou, então nada foi esquecido. Isso vale para qualquer coisa que fica <strong>ao lado</strong> do modelo, sem ser fundida nele. Uma LoRA guardada à parte (pílula 12b) também pode ser desligada e devolver o modelo original. A diferença é que o prompt suave nem chega a tocar nas contas internas: ele só muda o que o modelo lê.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>A entrada com um prompt suave.</strong> No capítulo 9, a linha \(t\) da entrada era a embedding do byte mais a da posição, \(\mathbf{x}_t = \mathbf{e}_{u_t} + \mathbf{p}_t\). Com \(k\) vetores treináveis \(\mathbf{v}_1, \dots, \mathbf{v}_k \in \mathbb{R}^{C}\) na frente, a sequência vira</p>
+\[ \mathbf{x}_i = \mathbf{v}_i + \mathbf{p}_i \;\; (i = 1, \dots, k), \qquad \mathbf{x}_{k+t} = \mathbf{e}_{u_t} + \mathbf{p}_{k+t} \;\; (t = 1, \dots, T) . \]
+<p>São \(kC\) números treináveis: 128 com \(k = 4\), 512 com \(k = 16\). Repare no \(\mathbf{p}_{k+t}\): o texto também muda de posição, o mesmo problema da sonda 1, em que o “P” saiu do byte 0.</p>
+<p><strong>O treino.</strong> A multa é a do capítulo 12, com a máscara na resposta, mas só os vetores se mexem:</p>
+\[ \mathbf{v}^\star = \arg\min_{\mathbf{v}_1, \dots, \mathbf{v}_k}\; \mathcal{L}_{\text{SFT}}\!\left(\theta \text{ congelado};\, \mathbf{v}_1, \dots, \mathbf{v}_k\right) . \]
+<p><strong>Por que a alavanca é curta.</strong> O prefixo só chega ao texto pela atenção. Numa cabeça, a saída na posição \(t\) se divide em duas partes, com \(\lambda_t\) o peso total que a softmax dá às \(k\) posições do prefixo:</p>
+\[ \mathbf{o}_t = \lambda_t\, \bar{\mathbf{o}}^{\,\text{prefixo}}_t + (1 - \lambda_t)\, \bar{\mathbf{o}}^{\,\text{texto}}_t, \qquad \lambda_t = \sum_{i=1}^{k} a_{t,i} \in [0, 1] . \]
+<p>\(\bar{\mathbf{o}}^{\,\text{prefixo}}_t\) é a média dos valores do prefixo, pesada pela atenção, e \(\bar{\mathbf{o}}^{\,\text{texto}}_t\) a do texto. O prefixo consegue misturar um vetor à saída de cada cabeça e diluir o resto; ele não muda nenhuma das contas que o modelo faz com o texto. Uma LoRA muda as próprias tabelas \(W\), em toda posição.</p>
+<p><strong>Esquecer zero, por construção.</strong> Sem o prefixo, o modelo é exatamente o de antes, porque \(\theta\) não mudou:</p>
+\[ \mathcal{L}_{\text{prosa}}(\theta) = 2{,}929 \quad \text{antes e depois do treino do prefixo} . \]
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> No mini-GPT, pôr a frase certa antes da pergunta derrubou o SFT de 6 para 0 respostas certas, igual a pôr uma frase sem relação: ele nunca aprendeu a ler o contexto. O prompt suave, com os pesos congelados, levou a multa nas respostas só de 3,99 para 3,65, enquanto uma LoRA de posto 1 chegou a 2,02. Otimizar o contexto, com palavras (GEPA) ou com vetores (prompt suave), funciona em modelos grandes, que sabem ler; no pequeno, é preciso mexer nos pesos.</div>
 
