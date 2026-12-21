@@ -54,7 +54,7 @@
 <p>The size of the push (the gradient) at each step is proportional to σ(−margin). With a margin of 0, it’s 0.5. With a margin of 2, it’s 0.12. With a margin of 6, it’s 0.0025. Once the pair is well ordered, DPO barely touches it anymore. That’s the brake: the model doesn’t have to keep running away from the reference forever.</p>
 <p class="story">It’s like a coach who keeps correcting an athlete while the athlete gets it wrong and goes quiet once the athlete gets it right with room to spare. The problem is that the coach only looks at the comparison: the coach doesn’t check whether the athlete can still do everything else. Lesson 13b shows what that leads to.</p>
 
-<figure><img src="../../assets/fig/f13a-sigmoide.en.svg" alt="DPO’s penalty, −ln σ(m), and the strength of the push, σ(−m), as functions of the margin m. The dots mark the lesson’s margins 0, 2 and 6: the push is 0.5, then 0.12, then 0.0025." loading="lazy"><figcaption>DPO’s penalty, −ln σ(m), and the strength of the push, σ(−m), as functions of the margin m. The dots mark the lesson’s margins 0, 2 and 6: the push is 0.5, then 0.12, then 0.0025.</figcaption></figure>
+<figure><img src="../../assets/fig/f13a-sigmoide.en.svg" alt="DPO’s penalty, −ln σ(m), and the strength of the push, σ(−m), as functions of the margin m. The dots mark the lesson’s margins 0, 2 and 6: the push is 0.5, then 0.12, then 0.0025. On the green curve, the penalty is 0.69 at m = 0 and 0.13 at m = 2, as in the worked example." loading="lazy"><figcaption>DPO’s penalty, −ln σ(m), and the strength of the push, σ(−m), as functions of the margin m. The dots mark the lesson’s margins 0, 2 and 6: the push is 0.5, then 0.12, then 0.0025. On the green curve, the penalty is 0.69 at m = 0 and 0.13 at m = 2, as in the worked example.</figcaption></figure>
 
 <section class="teoria">
 <h2>In equations</h2>
@@ -67,19 +67,19 @@
 <p><strong>What RLHF looks for.</strong> High scores, without straying too far from the reference:</p>
 \[ \max_{\pi}\; \mathbb{E}_{y \sim \pi(\cdot \mid x)}\!\left[ r(x, y) \right] - \beta\, \operatorname{KL}\!\left(\pi \,\Vert\, \pi_{\text{ref}}\right), \qquad \operatorname{KL}(\pi \,\Vert\, \pi_{\text{ref}}) = \mathbb{E}_{y \sim \pi}\!\left[ \ln \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} \right] . \]
 <p>\(\operatorname{KL}\) measures how far one distribution strays from another; it’s 0 when they’re equal. \(\beta\) is the weight of that brake.</p>
-<p><strong>The DPO derivation, in three lines.</strong> Define \(\pi^*(y \mid x) = \frac{1}{Z(x)}\, \pi_{\text{ref}}(y \mid x)\, e^{r(x, y)/\beta}\), where \(Z(x)\) is the number that makes the chances add up to 1. Combining the logarithms, the objective above equals</p>
-\[ -\beta\, \operatorname{KL}\!\left(\pi \,\Vert\, \pi^*\right) + \beta \ln Z(x) , \]
+<p><strong>The DPO derivation, in three lines.</strong> Define \(\pi^*(y \mid x) = \frac{1}{Z(x)}\, \pi_{\text{ref}}(y \mid x)\, e^{r(x, y)/\beta}\), where \(Z(x)\) is the number that makes the chances add up to 1. Combining the logarithms inside the average:</p>
+\[ \mathbb{E}_{\pi}\!\left[ r - \beta \ln \frac{\pi}{\pi_{\text{ref}}} \right] = -\beta\, \mathbb{E}_{\pi}\!\left[ \ln \frac{\pi}{\pi_{\text{ref}}\, e^{r/\beta}} \right] = -\beta\, \mathbb{E}_{\pi}\!\left[ \ln \frac{\pi}{\pi^*} \right] + \beta \ln Z(x) = -\beta\, \operatorname{KL}\!\left(\pi \,\Vert\, \pi^*\right) + \beta \ln Z(x) , \]
 <p>which is largest when \(\pi = \pi^*\), because \(\operatorname{KL} \ge 0\). Solving the definition of \(\pi^*\) for \(r\):</p>
 \[ r(x, y) = \beta \ln \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \ln Z(x) . \]
-<p>In the difference \(r(x, y_w) - r(x, y_l)\), the \(\beta \ln Z(x)\) term cancels. Replacing \(\pi^*\) with the model we’re training leaves the implicit reward and the DPO penalty:</p>
+<p>In the difference \(r(x, y_w) - r(x, y_l)\), the \(\beta \ln Z(x)\) term cancels. DPO turns the path around: for each \(\pi_\theta\), \(\hat{r}_\theta\) below is the score that would make \(\pi_\theta\) the best policy. Plugging that score into Bradley-Terry, the penalty is \(-\ln P(y_w \succ y_l) = -\ln \sigma(m)\):</p>
 \[ \hat{r}_\theta(x, y) = \beta \ln \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}, \qquad m = \hat{r}_\theta(x, y_w) - \hat{r}_\theta(x, y_l), \qquad \mathcal{L}_{\text{DPO}} = -\ln \sigma(m) . \]
 <p>No judge is trained: the score comes out of the model’s own chances.</p>
-<p><strong>The worked example.</strong> With \(\beta = 0.5\), the chosen answer went from \(-10\) to \(-8\) and the rejected one from \(-4\) to \(-6\):</p>
+<p><strong>The worked example.</strong> With \(\beta = 0.5\), the chosen answer went from \(\ln \pi_{\text{ref}} = -10\) to \(-8\) and the rejected one from \(\ln \pi_{\text{ref}} = -4\) to \(-6\) (the reference is the starting point):</p>
 \[ m = 0.5 \times 2 - 0.5 \times (-2) = 2, \qquad \mathcal{L}_{\text{DPO}} = -\ln \sigma(2) \approx -\ln 0.88 \approx 0.13 . \]
 <p><strong>The brake, in the gradient.</strong> Since \(\frac{d}{dm}\left[-\ln \sigma(m)\right] = -\sigma(-m)\),</p>
 \[ \nabla_\theta \mathcal{L}_{\text{DPO}} = -\beta\, \sigma(-m) \left[ \nabla_\theta \ln \pi_\theta(y_w \mid x) - \nabla_\theta \ln \pi_\theta(y_l \mid x) \right] . \]
 <p>The bracket gives the direction: raise the chosen answer, lower the rejected one. The factor \(\sigma(-m)\) gives the strength: 0.5 at margin 0, 0.12 at margin 2, 0.0025 at margin 6 (figure above).</p>
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> Comparing is easier than writing, so after SFT the model learns from preference pairs. RLHF trains a judge and then the model, with PPO. DPO skips the judge: an answer’s reward is β times how much the model changed the ln of its probability relative to the frozen reference, and the penalty is −ln σ(chosen reward − rejected reward). With a margin of 0, the penalty is ln 2; as the margin grows, the push fades.</div>
