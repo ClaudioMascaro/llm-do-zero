@@ -71,23 +71,23 @@
 
 <section class="teoria">
 <h2>In equations</h2>
-<p><strong>A convention for this lesson only.</strong> Here I write the layer the way PyTorch stores the weight, with a standing vector: \(\mathbf{y} = W\mathbf{x}\), with \(W \in \mathbb{R}^{m \times n}\), \(n\) numbers going in and \(m\) coming out. It matches the worked example and the code.</p>
+<p><strong>A convention for this lesson only.</strong> Here I write the layer the way PyTorch stores the weight, with \(\mathbf{x}\) as a column vector: \(\mathbf{y} = W\mathbf{x}\), with \(W \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}\): \(d_{\text{in}}\) numbers going in and \(d_{\text{out}}\) coming out. It matches the worked example and the code.</p>
 <p><strong>The correction.</strong> LoRA freezes \(W\) and learns two thin matrices:</p>
-\[ \mathbf{y} = W\mathbf{x} + \frac{\alpha}{r}\, \mathbf{B}\mathbf{A}\mathbf{x}, \qquad \mathbf{A} \in \mathbb{R}^{r \times n}, \quad \mathbf{B} \in \mathbb{R}^{m \times r}, \quad r \ll \min(m, n) . \]
-<p>\(r\) is the rank, and \(\alpha\) is a volume knob that the code sets to \(r\) by default, so \(\alpha / r = 1\). I write \(\mathbf{A}\) and \(\mathbf{B}\) in bold so they aren’t confused with the batch size \(B\).</p>
+\[ \mathbf{y} = W\mathbf{x} + \frac{\alpha}{r}\, \mathbf{B}\mathbf{A}\mathbf{x}, \qquad \mathbf{A} \in \mathbb{R}^{r \times d_{\text{in}}}, \quad \mathbf{B} \in \mathbb{R}^{d_{\text{out}} \times r}, \quad r \ll \min(d_{\text{in}}, d_{\text{out}}) . \]
+<p>\(r\) is the rank, and \(\alpha\) is a scaling knob (like a volume control) that the code sets to \(r\) by default, so \(\alpha / r = 1\). I write \(\mathbf{A}\) and \(\mathbf{B}\) in bold so they aren’t confused with the batch size \(B\).</p>
 <p><strong>Why “rank \(r\)”.</strong> Every output \(\mathbf{B}\mathbf{A}\mathbf{x}\) is a mix of the \(r\) columns of \(\mathbf{B}\), because \(\mathbf{A}\mathbf{x}\) has only \(r\) numbers. So</p>
 \[ \operatorname{rank}(\mathbf{B}\mathbf{A}) \le r . \]
-<p>In the worked example, \(\mathbf{A} = [1 \;\; 1]\), \(\mathbf{B} = [2 \;\; 0]^{\top}\) and \(\mathbf{x} = [1 \;\; 2]^{\top}\): \(\mathbf{A}\mathbf{x} = 3\) and \(\mathbf{B}\mathbf{A}\mathbf{x} = [6 \;\; 0]^{\top}\). Any \(\mathbf{x}\) can only push the output along \([2 \;\; 0]^{\top}\).</p>
-<p><strong>How many numbers.</strong> A full correction has \(mn\) numbers; LoRA has \(r(m + n)\). In the matrix that makes \(Q, K, V\), \(n = 32\) and \(m = 96\):</p>
-\[ mn = 3072, \qquad r(m + n) = 128\, r . \]
+<p>In the worked example, \(\mathbf{A} = [1 \;\; 1]\), \(\mathbf{B} = [2 \;\; 0]^{\top}\) and \(\mathbf{x} = [1 \;\; 2]^{\top}\): \(\mathbf{A}\mathbf{x} = 3\) and \(\mathbf{B}\mathbf{A}\mathbf{x} = [6 \;\; 0]^{\top}\). Any \(\mathbf{x}\) can only push the output along \([2 \;\; 0]^{\top}\). The lesson saw the rows of \(\mathbf{B}\mathbf{A}\) as multiples of \([1, 1]\); here the outputs are multiples of \([2 \;\; 0]^{\top}\): it’s the same fact, seen through the rows and through the columns.</p>
+<p><strong>How many numbers.</strong> A full correction has \(d_{\text{out}}\, d_{\text{in}}\) numbers; LoRA has \(r(d_{\text{in}} + d_{\text{out}})\). In the matrix that makes \(Q, K, V\), \(d_{\text{in}} = 32\) and \(d_{\text{out}} = 96\):</p>
+\[ 96 \times 32 = 3{,}072, \qquad r\,(32 + 96) = 128\, r . \]
 <p>Adding up the 4 matrices of each block, \((32 + 96) + (32 + 32) + (32 + 128) + (128 + 32) = 512\) per block, and 1024 over the 2 blocks: \(r \times 1024\) trainable numbers. With \(r = 8\), that’s 8,192, against 43,648 for full fine-tuning.</p>
-<p><strong>Starting without changing anything.</strong> \(\mathbf{B}_0 = 0\), and \(\mathbf{A}_0\) is drawn with spread \(1/\sqrt{n}\). To see what happens on the first step, call \(G = \partial \mathcal{L} / \partial W'\) the gradient the whole matrix \(W' = W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\) would get. By the chain rule,</p>
-\[ \frac{\partial \mathcal{L}}{\partial \mathbf{B}} = \frac{\alpha}{r}\, G \mathbf{A}^{\top}, \qquad \frac{\partial \mathcal{L}}{\partial \mathbf{A}} = \frac{\alpha}{r}\, \mathbf{B}^{\top} G . \]
-<p>With \(\mathbf{B}_0 = 0\), the gradient of \(\mathbf{A}\) starts at zero. On the first step only \(\mathbf{B}\) moves, along the directions the random \(\mathbf{A}\) offers; after that, both move together.</p>
+<p><strong>Starting without changing anything.</strong> \(\mathbf{B}_0 = 0\), and \(\mathbf{A}_0\) is drawn with standard deviation \(1/\sqrt{d_{\text{in}}}\). To see what happens on the first step, look at the gradient \(\nabla_{W'} \mathcal{L}\) the whole matrix \(W' = W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\) would get. By the chain rule,</p>
+\[ \frac{\partial \mathcal{L}}{\partial \mathbf{B}} = \frac{\alpha}{r}\, \big(\nabla_{W'} \mathcal{L}\big) \mathbf{A}^{\top}, \qquad \frac{\partial \mathcal{L}}{\partial \mathbf{A}} = \frac{\alpha}{r}\, \mathbf{B}^{\top} \big(\nabla_{W'} \mathcal{L}\big) . \]
+<p>With \(\mathbf{B}_0 = 0\), the gradient of \(\mathbf{A}\) starts at zero. On the first step only \(\mathbf{B}\) moves, along the directions the random \(\mathbf{A}\) offers (apart from AdamW’s tiny weight-decay shrinkage; with a zero gradient, Adam doesn’t move \(\mathbf{A}\)). After that, both move together.</p>
 <p><strong>Learning less, in chances.</strong> The average penalty is \(-\ln\) of the typical chance of the right byte, so the chance is \(e^{-\mathcal{L}}\):</p>
 \[ e^{-0.24} \approx 0.79 \ \ (\text{full fine-tuning}), \qquad e^{-1.37} \approx 0.25 \ \ (\text{LoRA}, r = 8) . \]
 <p><strong>Merging.</strong> Because multiplication distributes, \(W\mathbf{x} + \frac{\alpha}{r}\mathbf{B}(\mathbf{A}\mathbf{x}) = \left(W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\right)\mathbf{x}\). After training, you replace \(W\) with \(W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\) once, and the model runs at the same cost as before.</p>
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> LoRA freezes each W and trains only B·A, of rank r: in the mini-GPT, r × 1,024 numbers, versus 43,648 for full fine-tuning. B starts at zero, so training starts from the original model. With r = 8, LoRA got 6 out of 6 answers right like full fine-tuning, and the prose went up to 3.69 instead of 4.26: it learns less and forgets less. At the end, W + B·A can be merged into a single matrix.</div>
