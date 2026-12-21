@@ -26,7 +26,7 @@
 <p>With numbers, using C = 1: x = 1, and the first matrix opens it up to [1, −1, 2, −2]. GELU bends it: about [0.84, −0.16, 1.95, −0.05]. Positive numbers nearly pass through; negative ones shrink close to zero. The second matrix combines those 4 numbers back into one (if it simply added them all up, you’d get about 2.59).</p>
 <p>The bend is what allows new combinations: without it, opening and closing with two matrices would be the same as a single matrix from C to C, and the MLP would add nothing. Saying it again: attention is the conversation between positions; the MLP is each position thinking, one at a time, without looking at the others.</p>
 
-<figure><img src="../../assets/fig/f09a-gelu.en.svg" alt="GELU, the MLP’s curve, compared with ReLU. For large negatives it goes to zero; for large positives it becomes the line ; near zero, it bends smoothly." loading="lazy"><figcaption>GELU, the MLP’s curve, compared with ReLU. For large negatives it goes to zero; for large positives it becomes the line \(y = x\); near zero, it bends smoothly.</figcaption></figure>
+<figure><img src="../../assets/fig/f09a-gelu.en.svg" alt="GELU, the MLP’s curve, compared with ReLU. For large negatives it goes to zero; for large positives it becomes the line y = x; near zero, it bends smoothly." loading="lazy"><figcaption>GELU, the MLP’s curve, compared with ReLU. For large negatives it goes to zero; for large positives it becomes the line \(y = x\); near zero, it bends smoothly.</figcaption></figure>
 
 <h2>Add, don’t replace: the residual shortcut</h2>
 <p class="story">Think about the meeting draft. If each step rewrote the draft from scratch, one bad step would erase everything that came before. Instead, each step only writes corrections in the margins, and they get added to the text. If a step has nothing to say, the draft passes through untouched.</p>
@@ -42,24 +42,24 @@ b = a + MLP(norm(a))</pre>
 <p>The calculation: subtract the vector’s mean and divide by the standard deviation. For [2, 4, 6, 8], the mean is 5; the deviations are −3, −1, 1 and 3; the standard deviation is √((9 + 1 + 1 + 9) / 4) = √5 ≈ 2.24. The vector becomes about [−1.34, −0.45, 0.45, 1.34]. (After that, the model still multiplies by a learned scale and adds a learned shift, which here start at 1 and 0.)</p>
 <p>Here the normalization comes <strong>before</strong> each step, hence the name <dfn>pre-norm</dfn>. Notice that it normalizes what goes into the step, not the shortcut: x keeps passing untouched along the residual path.</p>
 
-<figure><img src="../../assets/fig/f09a-norma.en.svg" alt="The 32 numbers of one position in the trained mini-GPT, before and after centering and scaling. The pattern stays the same; only the scale changes." loading="lazy"><figcaption>The 32 numbers of one position in the trained mini-GPT, before and after centering and scaling. The pattern stays the same; only the scale changes.</figcaption></figure>
+<figure><img src="../../assets/fig/f09a-norma.en.svg" alt="The 32 numbers of the last position, at the output of block 1 of the trained mini-GPT, before and after centering and scaling (before γ and β). Each panel has its own scale: the pattern stays the same; only the scale changes." loading="lazy"><figcaption>The 32 numbers of the last position, at the output of block 1 of the trained mini-GPT, before and after centering and scaling (before \(\gamma\) and \(\beta\)). Each panel has its own scale: the pattern stays the same; only the scale changes.</figcaption></figure>
 
 <section class="teoria">
 <h2>In equations</h2>
-<p>The block has two steps, each with its own shortcut. With \(H\) the table of vectors (one row per position) and \(\operatorname{LN}\) the normalization:</p>
+<p>The block has two steps, each with its own shortcut. With \(H\) the table of vectors (one row per position), \(\operatorname{LN}\) the normalization and \(\operatorname{MultiHead}\) the attention from lesson 8c:</p>
 \[ H' = H + \operatorname{MultiHead}\big(\operatorname{LN}(H)\big), \qquad H'' = H' + \operatorname{MLP}\big(\operatorname{LN}(H')\big) . \]
 <p>This is the <em>pre-norm</em> order: normalize before each step, add afterward. The MLP acts on each position by itself:</p>
 \[ \operatorname{MLP}(\mathbf{h}) = \operatorname{GELU}(\mathbf{h} W_1 + \mathbf{b}_1)\, W_2 + \mathbf{b}_2, \qquad W_1 \in \mathbb{R}^{C \times 4C},\; W_2 \in \mathbb{R}^{4C \times C} . \]
 <p>It expands the 32 numbers into 128, passes each one through the curve and folds them back into 32. The curve is</p>
 \[ \operatorname{GELU}(x) = x\, \Phi(x), \]
-<p>where \(\Phi(x)\) is the probability that a number drawn from the normal curve lands below \(x\): close to 0 for very negative \(x\), close to 1 for very positive \(x\). That’s why GELU switches negatives off and lets positives through, with a smooth transition.</p>
+<p>where \(\Phi(x)\) is the probability that a number drawn from the standard normal curve (mean 0, standard deviation 1) lands below \(x\): close to 0 for very negative \(x\), close to 1 for very positive \(x\). That’s why GELU switches negatives off and lets positives through, with a smooth transition: \(\operatorname{GELU}(1) = 1 \cdot \Phi(1) \approx 0.84\) and \(\operatorname{GELU}(-1) \approx -0.16\).</p>
 <p>Normalization centers and scales the \(C\) numbers of one position:</p>
-\[ \mu = \frac{1}{C} \sum_{i=1}^{C} h_i, \qquad \sigma^2 = \frac{1}{C} \sum_{i=1}^{C} (h_i - \mu)^2, \qquad \operatorname{LN}(\mathbf{h})_i = \gamma_i\, \frac{h_i - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta_i . \]
-<p>\(\epsilon\) is a tiny number that avoids dividing by zero; \(\boldsymbol{\gamma}\) and \(\boldsymbol{\beta}\) are learned and start at 1 and 0.</p>
-<p><strong>Why the shortcut helps training.</strong> Differentiate \(H' = H + F(H)\) with respect to \(H\):</p>
+\[ \mu = \frac{1}{C} \sum_{i=1}^{C} h_i, \qquad \operatorname{Var} = \frac{1}{C} \sum_{i=1}^{C} (h_i - \mu)^2, \qquad \operatorname{LN}(\mathbf{h})_i = \gamma_i\, \frac{h_i - \mu}{\sqrt{\operatorname{Var} + \epsilon}} + \beta_i . \]
+<p>\(\epsilon = 10^{-5}\) is a tiny number that avoids dividing by zero; \(\boldsymbol{\gamma}\) and \(\boldsymbol{\beta}\) are learned and start at 1 and 0.</p>
+<p><strong>Why the shortcut helps training.</strong> Call \(F(H) = \operatorname{MultiHead}(\operatorname{LN}(H))\) the first step’s correction and differentiate \(H' = H + F(H)\) with respect to \(H\):</p>
 \[ \frac{\partial H'}{\partial H} = I + \frac{\partial F}{\partial H} . \]
-<p>The \(I\) (the identity) is the shortcut: even if the \(F\) part is small or messy early in training, the gradient crosses the whole block along the \(I\) path. Adding, not replacing, also holds for the gradient.</p>
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+<p>The \(I\) (the identity) is the shortcut: even if the \(F\) part is small or messy early in training, the gradient crosses the whole block along the \(I\) path. With two blocks, \(\frac{\partial H^{(2)}}{\partial H^{(0)}} = (I + J_2)(I + J_1) = I + J_1 + J_2 + J_2 J_1\), with \(J_k\) the derivative of block \(k\)’s correction: the \(I\) survives the product. Adding instead of replacing pays off for the gradient too. In the code, \(H'\) is <code>a</code> and \(H''\) is <code>b</code>.</p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> A block is a meeting in two steps. In attention, the positions talk (only with the past). In the MLP, each position thinks alone: it opens up to 4 × C, bends with GELU and closes back up. Each step receives the normalized input and returns a correction that is added to the vector through the residual shortcut. If both steps return zero, the block returns its own input.</div>

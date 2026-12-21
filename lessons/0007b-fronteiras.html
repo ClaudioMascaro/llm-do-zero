@@ -41,14 +41,14 @@ entrada [7, 9]  →  respostas [9, 2]</pre>
 
 <section class="teoria">
 <h2>Em equações</h2>
-<p>Escreva a coleção de textos como \(D_1, D_2, \dots, D_m\), com tamanhos \(L_1, \dots, L_m\). A regra da primeira fronteira é: as janelas saem de cada texto separado, e o total é a soma das contas da pílula 7a,</p>
-\[ N_{\text{total}} = \sum_{i=1}^{m} N(L_i), \qquad N(L) = \left\lfloor \frac{L - T - 1}{s} \right\rfloor + 1 . \]
-<p>Se você colasse tudo num texto só, apareceriam janelas a mais: as que começam perto do fim de \(D_1\) e terminam dentro de \(D_2\). Com passo 1, uma janela que começa na posição \(j\) do texto colado cruza a fronteira quando \(L_1 - T \le j \le L_1 - 1\): são até \(T\) perguntas falsas por fronteira, todas pedindo ao modelo que adivinhe o começo de um texto a partir do fim de outro.</p>
+<p>Escreva a coleção de textos como \(D_1, D_2, \dots, D_m\), com tamanhos \(L_1, \dots, L_m\). A regra da primeira fronteira é esta: as janelas saem de cada texto separado, e o total é a soma das contas da pílula 7a,</p>
+\[ N_{\text{total}} = \sum_{i=1}^{m} N(L_i), \qquad N(L) = \max\!\left(0,\; \left\lfloor \frac{L - T - 1}{s} \right\rfloor + 1\right) . \]
+<p>Se você colasse tudo num texto só, apareceriam janelas a mais: as que começam perto do fim de \(D_1\) e terminam dentro de \(D_2\). Com passo 1, uma janela que começa na posição \(j\) do texto colado cruza a fronteira quando \(L_1 - T \le j \le L_1 - 1\): são \(T\) janelas a mais por fronteira. Com \(T = 2\) e os textos \([\dots, 9]\) e \([2, 90, 91, \dots]\), elas são \([9, 2] \to [2, 90]\) e \([2, 90] \to [90, 91]\). Juntas, têm \(T(T+1)/2 = 3\) perguntas cuja resposta está no texto 2 e cujo contexto vem, ao menos em parte, do texto 1: o modelo seria cobrado por adivinhar o começo de um texto a partir do fim de outro.</p>
 <p>A segunda fronteira é sobre conjuntos. Separe os textos em treino e validação antes de qualquer outra coisa:</p>
 \[ \mathcal{D}_{\text{treino}} \cap \mathcal{D}_{\text{val}} = \varnothing . \]
 <p>Leia o símbolo \(\cap\) como “o que está nos dois” e \(\varnothing\) como “nada”. A ordem importa: primeiro dividir, depois treinar o BPE (capítulo 6) só com \(\mathcal{D}_{\text{treino}}\), e só então cortar janelas. Se o BPE visse a validação, a prova deixaria de ser nova.</p>
-<p>Um teste que consegue falhar é uma afirmação do tipo “se \(A\) quebrar, o teste avisa”. Aqui: se uma janela cruzasse a fronteira, ela conteria bytes de dois textos, e a verificação “todos os IDs da janela vêm do mesmo \(D_i\)” falharia.</p>
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p>Um teste que consegue falhar é uma afirmação do tipo “se isto quebrar, o teste avisa”. Aqui, o teste compara a lista exata de janelas: se \([9, 2] \to [2, 90]\) aparecesse, ele falharia. E confere que os bytes \(\{194, 167\}\) do “§” da validação não aparecem em nenhuma janela de treino.</p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Duas fronteiras não podem ser atravessadas. Entre dois textos: uma janela vive num texto só, e a sobra curta é descartada, para não inventar transições como 2 → 90. Entre treino e prova: separe por texto inteiro, ajuste o BPE só no treino e só então corte as janelas, senão janelas quase iguais caem dos dois lados. Primeiro separa, depois ajusta, depois corta.</div>
