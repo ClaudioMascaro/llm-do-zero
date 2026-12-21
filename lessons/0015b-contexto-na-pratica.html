@@ -57,17 +57,18 @@
 
 <section class="teoria">
 <h2>Em equações</h2>
-<p><strong>A entrada com um prompt suave.</strong> No capítulo 9, a linha \(t\) da entrada era a embedding do byte mais a da posição, \(\mathbf{x}_t = \mathbf{e}_{u_t} + \mathbf{p}_t\). Com \(k\) vetores treináveis \(\mathbf{v}_1, \dots, \mathbf{v}_k \in \mathbb{R}^{C}\) na frente, a sequência vira</p>
-\[ \mathbf{x}_i = \mathbf{v}_i + \mathbf{p}_i \;\; (i = 1, \dots, k), \qquad \mathbf{x}_{k+t} = \mathbf{e}_{u_t} + \mathbf{p}_{k+t} \;\; (t = 1, \dots, T) . \]
-<p>São \(kC\) números treináveis: 128 com \(k = 4\), 512 com \(k = 16\). Repare no \(\mathbf{p}_{k+t}\): o texto também muda de posição, o mesmo problema da sonda 1, em que o “P” saiu do byte 0.</p>
+<p><strong>A entrada com um prompt suave.</strong> Na pílula 9b, a linha \(t\) da entrada era a embedding do byte mais a da posição, \(\mathbf{h}^{(0)}_t = E[x_t] + P[t]\). Com \(k\) vetores treináveis \(\mathbf{c}_1, \dots, \mathbf{c}_k \in \mathbb{R}^{C}\) na frente (“c” de contexto, como na pílula 15a), a sequência vira</p>
+\[ \mathbf{h}^{(0)}_i = \mathbf{c}_{i+1} + P[i] \;\; (i = 0, \dots, k-1), \qquad \mathbf{h}^{(0)}_{k+t} = E[x_t] + P[k+t] \;\; (t = 0, \dots, T-1) . \]
+<p>São \(kC\) números treináveis: 128 com \(k = 4\), 512 com \(k = 16\). Repare no \(P[k+t]\): o texto também é empurrado para posições mais adiante, o mesmo problema da sonda 1, em que o “P” deixou de ser o byte 0 e passou a usar \(P[k]\).</p>
 <p><strong>O treino.</strong> A multa é a do capítulo 12, com a máscara na resposta, mas só os vetores se mexem:</p>
-\[ \mathbf{v}^\star = \arg\min_{\mathbf{v}_1, \dots, \mathbf{v}_k}\; \mathcal{L}_{\text{SFT}}\!\left(\theta \text{ congelado};\, \mathbf{v}_1, \dots, \mathbf{v}_k\right) . \]
-<p><strong>Por que a alavanca é curta.</strong> O prefixo só chega ao texto pela atenção. Numa cabeça, a saída na posição \(t\) se divide em duas partes, com \(\lambda_t\) o peso total que a softmax dá às \(k\) posições do prefixo:</p>
-\[ \mathbf{o}_t = \lambda_t\, \bar{\mathbf{o}}^{\,\text{prefixo}}_t + (1 - \lambda_t)\, \bar{\mathbf{o}}^{\,\text{texto}}_t, \qquad \lambda_t = \sum_{i=1}^{k} a_{t,i} \in [0, 1] . \]
-<p>\(\bar{\mathbf{o}}^{\,\text{prefixo}}_t\) é a média dos valores do prefixo, pesada pela atenção, e \(\bar{\mathbf{o}}^{\,\text{texto}}_t\) a do texto. O prefixo consegue misturar um vetor à saída de cada cabeça e diluir o resto; ele não muda nenhuma das contas que o modelo faz com o texto. Uma LoRA muda as próprias tabelas \(W\), em toda posição.</p>
+\[ \mathbf{c}^\star = \arg\min_{\mathbf{c}_1, \dots, \mathbf{c}_k}\; \mathcal{L}_{\text{SFT}}\!\left(\theta \text{ congelado};\, \mathbf{c}_1, \dots, \mathbf{c}_k\right) . \]
+<p><strong>Por que a alavanca é curta.</strong> O prefixo só chega ao texto pela atenção. Com os pesos \(w_{t,s}\) da pílula 8b, chame de \(\omega_t\) o peso total que a softmax dá às \(k\) posições do prefixo. Numa cabeça, a saída na posição \(t\) se divide em duas partes:</p>
+\[ \mathbf{o}_t = \omega_t\, \bar{\mathbf{o}}^{\,\text{prefixo}}_t + (1 - \omega_t)\, \bar{\mathbf{o}}^{\,\text{texto}}_t, \qquad \omega_t = \sum_{i < k} w_{t,i} \in [0, 1], \qquad \bar{\mathbf{o}}^{\,\text{prefixo}}_t = \frac{1}{\omega_t} \sum_{i < k} w_{t,i}\, \mathbf{v}_i . \]
+<p>\(\bar{\mathbf{o}}^{\,\text{texto}}_t\) é a mesma média, sobre as posições do texto, dividida por \(1 - \omega_t\). Na primeira camada, o prefixo só mistura um vetor e dilui o resto; as proporções entre as posições do texto ficam as mesmas. Daí em diante, o efeito passa pelas contas seguintes, mas sempre como entrada: nenhuma tabela \(W\) muda. Uma LoRA muda as próprias tabelas, em toda posição.</p>
 <p><strong>Esquecer zero, por construção.</strong> Sem o prefixo, o modelo é exatamente o de antes, porque \(\theta\) não mudou:</p>
 \[ \mathcal{L}_{\text{prosa}}(\theta) = 2{,}929 \quad \text{antes e depois do treino do prefixo} . \]
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p>Com a LoRA de posto 1 ligada, a mesma multa foi para 3,68.</p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> No mini-GPT, pôr a frase certa antes da pergunta derrubou o SFT de 6 para 0 respostas certas, igual a pôr uma frase sem relação: ele nunca aprendeu a ler o contexto. O prompt suave, com os pesos congelados, levou a multa nas respostas só de 3,99 para 3,65, enquanto uma LoRA de posto 1 chegou a 2,02. Otimizar o contexto, com palavras (GEPA) ou com vetores (prompt suave), funciona em modelos grandes, que sabem ler; no pequeno, é preciso mexer nos pesos.</div>

@@ -44,7 +44,7 @@ respostas:   a n a</pre>
 <p>Com passo 2, o cartão pula duas casas. No texto <code>[1, 2, 3, 4, 5]</code> com T = 2, saem duas janelas: entrada [1, 2] com respostas [2, 3], e entrada [3, 4] com respostas [4, 5]. As posições de início são 0 e 2; a próxima seria 4, que já não fica antes de 5 − 2 = 3.</p>
 <p>Com passo 1, janelas vizinhas repetem quase todo o texto: a janela 1 e a janela 2 dividem “a n”. Isso é normal no treino. Na pílula 7b você vai ver por que isso vira problema na prova.</p>
 
-<figure><img src="../assets/fig/f07a-janelas.pt.svg" alt="Três janelas de “banana” com T = 3 e passo 1. A linha verde é a entrada ; a laranja, as respostas , sempre uma casa à direita." loading="lazy"><figcaption>Três janelas de “banana” com T = 3 e passo 1. A linha verde é a entrada \(\mathbf{x}\); a laranja, as respostas \(\mathbf{y}\), sempre uma casa à direita.</figcaption></figure>
+<figure><img src="../assets/fig/f07a-janelas.pt.svg" alt="Três janelas de “banana” com T = 3 e passo 1. A linha verde é a entrada x; a laranja, as respostas y, sempre uma casa à direita." loading="lazy"><figcaption>Três janelas de “banana” com T = 3 e passo 1. A linha verde é a entrada \(\mathbf{x}\); a laranja, as respostas \(\mathbf{y}\), sempre uma casa à direita.</figcaption></figure>
 
 <h2>O lote: várias janelas de uma vez</h2>
 <p class="story">Voltando à sala de aula: em vez de um aluno com um cartão, imagine três alunos, cada um com sua janela, respondendo ao mesmo tempo. A professora corrige as três folhas juntas.</p>
@@ -71,7 +71,7 @@ n a n          a n a</pre>
 \[ N = \left\lfloor \frac{L - T - 1}{s} \right\rfloor + 1 \qquad (\text{quando } L \ge T + 1). \]
 <p>Confira com os exemplos da pílula. Em “banana”, \(L = 6\), \(T = 3\), \(s = 1\): \(\lfloor 2/1 \rfloor + 1 = 3\) janelas. Em <code>[1, 2, 3, 4, 5]</code> com \(T = 2\) e \(s = 2\): \(\lfloor 2/2 \rfloor + 1 = 2\). O símbolo \(\lfloor\cdot\rfloor\) quer dizer “arredonde para baixo”. Com passo 1, a fórmula vira \(N = L - T\), a conta que você já fez.</p>
 <p>Um lote empilha \(B\) janelas numa tabela: \(X \in \{0, \dots, 255\}^{B \times T}\) e \(Y\) do mesmo formato. São \(B \cdot T\) perguntas de uma vez. Com \(B = 4\) e \(T = 64\), como no capítulo 10, são 256 perguntas por passo.</p>
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Uma janela de entrada com T IDs e a janela de respostas, que é a mesma deslocada uma casa para a direita. Cada posição vira uma pergunta: “depois do que você viu até aqui, qual é o próximo?”. Isso exige T + 1 IDs. Deslizando o cartão com um passo, um texto rende várias janelas; empilhando B janelas, temos um lote [B, T]. A resposta está sempre uma casa à direita.</div>

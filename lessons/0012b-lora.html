@@ -71,23 +71,23 @@
 
 <section class="teoria">
 <h2>Em equações</h2>
-<p><strong>Uma convenção só para esta pílula.</strong> Aqui escrevo a camada como o PyTorch guarda o peso, com o vetor em pé: \(\mathbf{y} = W\mathbf{x}\), com \(W \in \mathbb{R}^{m \times n}\), \(n\) números entrando e \(m\) saindo. É o mesmo jeito da conta à mão e do código.</p>
+<p><strong>Uma convenção só para esta pílula.</strong> Aqui escrevo a camada como o PyTorch guarda o peso, com o vetor em pé: \(\mathbf{y} = W\mathbf{x}\), com \(W \in \mathbb{R}^{d_{\text{saída}} \times d_{\text{entrada}}}\): \(d_{\text{entrada}}\) números entrando e \(d_{\text{saída}}\) saindo. É o mesmo jeito da conta à mão e do código.</p>
 <p><strong>A correção.</strong> A LoRA congela \(W\) e aprende duas matrizes finas:</p>
-\[ \mathbf{y} = W\mathbf{x} + \frac{\alpha}{r}\, \mathbf{B}\mathbf{A}\mathbf{x}, \qquad \mathbf{A} \in \mathbb{R}^{r \times n}, \quad \mathbf{B} \in \mathbb{R}^{m \times r}, \quad r \ll \min(m, n) . \]
-<p>\(r\) é o posto, e \(\alpha\) é um volume que o código põe igual a \(r\) por padrão, então \(\alpha / r = 1\). Uso \(\mathbf{A}\) e \(\mathbf{B}\) em negrito para não confundir com o tamanho do lote \(B\).</p>
+\[ \mathbf{y} = W\mathbf{x} + \frac{\alpha}{r}\, \mathbf{B}\mathbf{A}\mathbf{x}, \qquad \mathbf{A} \in \mathbb{R}^{r \times d_{\text{entrada}}}, \quad \mathbf{B} \in \mathbb{R}^{d_{\text{saída}} \times r}, \quad r \ll \min(d_{\text{entrada}}, d_{\text{saída}}) . \]
+<p>\(r\) é o posto, e \(\alpha\) é um botão de escala que o código põe igual a \(r\) por padrão, então \(\alpha / r = 1\). Uso \(\mathbf{A}\) e \(\mathbf{B}\) em negrito para não confundir com o tamanho do lote \(B\).</p>
 <p><strong>Por que “posto \(r\)”.</strong> Toda saída \(\mathbf{B}\mathbf{A}\mathbf{x}\) é uma mistura das \(r\) colunas de \(\mathbf{B}\), porque \(\mathbf{A}\mathbf{x}\) tem só \(r\) números. Então</p>
 \[ \operatorname{posto}(\mathbf{B}\mathbf{A}) \le r . \]
-<p>Na conta à mão, \(\mathbf{A} = [1 \;\; 1]\), \(\mathbf{B} = [2 \;\; 0]^{\top}\) e \(\mathbf{x} = [1 \;\; 2]^{\top}\): \(\mathbf{A}\mathbf{x} = 3\) e \(\mathbf{B}\mathbf{A}\mathbf{x} = [6 \;\; 0]^{\top}\). Qualquer \(\mathbf{x}\) só consegue empurrar a saída na direção \([2 \;\; 0]^{\top}\).</p>
-<p><strong>Quantos números.</strong> Uma correção completa tem \(mn\) números; a LoRA tem \(r(m + n)\). Na matriz que faz \(Q, K, V\), \(n = 32\) e \(m = 96\):</p>
-\[ mn = 3072, \qquad r(m + n) = 128\, r . \]
+<p>Na conta à mão, \(\mathbf{A} = [1 \;\; 1]\), \(\mathbf{B} = [2 \;\; 0]^{\top}\) e \(\mathbf{x} = [1 \;\; 2]^{\top}\): \(\mathbf{A}\mathbf{x} = 3\) e \(\mathbf{B}\mathbf{A}\mathbf{x} = [6 \;\; 0]^{\top}\). Qualquer \(\mathbf{x}\) só consegue empurrar a saída na direção \([2 \;\; 0]^{\top}\). A pílula viu as linhas de \(\mathbf{B}\mathbf{A}\) como múltiplos de \([1, 1]\); aqui as saídas são múltiplos de \([2 \;\; 0]^{\top}\): é o mesmo fato, visto pelas linhas e pelas colunas.</p>
+<p><strong>Quantos números.</strong> Uma correção completa tem \(d_{\text{saída}}\, d_{\text{entrada}}\) números; a LoRA tem \(r(d_{\text{entrada}} + d_{\text{saída}})\). Na matriz que faz \(Q, K, V\), \(d_{\text{entrada}} = 32\) e \(d_{\text{saída}} = 96\):</p>
+\[ 96 \times 32 = 3{.}072, \qquad r\,(32 + 96) = 128\, r . \]
 <p>Somando as 4 matrizes de cada bloco, \((32 + 96) + (32 + 32) + (32 + 128) + (128 + 32) = 512\) por bloco, e 1024 nos 2 blocos: \(r \times 1024\) números treináveis. Com \(r = 8\), são 8192, contra 43.648 do ajuste completo.</p>
-<p><strong>Começar sem mudar nada.</strong> \(\mathbf{B}_0 = 0\) e \(\mathbf{A}_0\) sorteada com desvio \(1/\sqrt{n}\). Para ver o que acontece no primeiro passo, chame de \(G = \partial \mathcal{L} / \partial W'\) o gradiente que a matriz inteira \(W' = W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\) receberia. Pela regra da cadeia,</p>
-\[ \frac{\partial \mathcal{L}}{\partial \mathbf{B}} = \frac{\alpha}{r}\, G \mathbf{A}^{\top}, \qquad \frac{\partial \mathcal{L}}{\partial \mathbf{A}} = \frac{\alpha}{r}\, \mathbf{B}^{\top} G . \]
-<p>Com \(\mathbf{B}_0 = 0\), o gradiente de \(\mathbf{A}\) começa em zero. No primeiro passo só \(\mathbf{B}\) anda, nas direções que o \(\mathbf{A}\) sorteado oferece; depois os dois andam juntos.</p>
+<p><strong>Começar sem mudar nada.</strong> \(\mathbf{B}_0 = 0\) e \(\mathbf{A}_0\) sorteada com desvio \(1/\sqrt{d_{\text{entrada}}}\). Para ver o que acontece no primeiro passo, olhe o gradiente \(\nabla_{W'} \mathcal{L}\) que a matriz inteira \(W' = W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\) receberia. Pela regra da cadeia,</p>
+\[ \frac{\partial \mathcal{L}}{\partial \mathbf{B}} = \frac{\alpha}{r}\, \big(\nabla_{W'} \mathcal{L}\big) \mathbf{A}^{\top}, \qquad \frac{\partial \mathcal{L}}{\partial \mathbf{A}} = \frac{\alpha}{r}\, \mathbf{B}^{\top} \big(\nabla_{W'} \mathcal{L}\big) . \]
+<p>Com \(\mathbf{B}_0 = 0\), o gradiente de \(\mathbf{A}\) começa em zero. No primeiro passo só \(\mathbf{B}\) anda, nas direções que o \(\mathbf{A}\) sorteado oferece (fora o encolhimento minúsculo do decaimento de pesos do AdamW; com gradiente zero, o Adam não move \(\mathbf{A}\)). Depois, os dois andam juntos.</p>
 <p><strong>Aprender menos, em chance.</strong> A multa média é \(-\ln\) da chance típica do byte certo, então a chance é \(e^{-\mathcal{L}}\):</p>
 \[ e^{-0{,}24} \approx 0{,}79 \ \ (\text{ajuste completo}), \qquad e^{-1{,}37} \approx 0{,}25 \ \ (\text{LoRA}, r = 8) . \]
 <p><strong>Fundir.</strong> Como a multiplicação distribui, \(W\mathbf{x} + \frac{\alpha}{r}\mathbf{B}(\mathbf{A}\mathbf{x}) = \left(W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\right)\mathbf{x}\). Depois do treino, troca-se \(W\) por \(W + \frac{\alpha}{r}\mathbf{B}\mathbf{A}\) uma vez, e o modelo roda com o mesmo custo de antes.</p>
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> A LoRA congela cada W e treina só B·A, de posto r: no mini-GPT, r × 1.024 números, contra 43.648 do ajuste completo. B começa em zero, então o treino parte do modelo original. Com r = 8, a LoRA acertou 6 de 6 respostas como o ajuste completo, e a prosa subiu para 3,69 em vez de 4,26: aprende menos e esquece menos. No fim, W + B·A pode ser fundido numa matriz só.</div>

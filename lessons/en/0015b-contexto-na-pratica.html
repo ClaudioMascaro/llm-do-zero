@@ -57,17 +57,18 @@
 
 <section class="teoria">
 <h2>In equations</h2>
-<p><strong>The input with a soft prompt.</strong> In chapter 9, row \(t\) of the input was the byte’s embedding plus the position’s, \(\mathbf{x}_t = \mathbf{e}_{u_t} + \mathbf{p}_t\). With \(k\) trainable vectors \(\mathbf{v}_1, \dots, \mathbf{v}_k \in \mathbb{R}^{C}\) in front, the sequence becomes</p>
-\[ \mathbf{x}_i = \mathbf{v}_i + \mathbf{p}_i \;\; (i = 1, \dots, k), \qquad \mathbf{x}_{k+t} = \mathbf{e}_{u_t} + \mathbf{p}_{k+t} \;\; (t = 1, \dots, T) . \]
-<p>That’s \(kC\) trainable numbers: 128 with \(k = 4\), 512 with \(k = 16\). Note the \(\mathbf{p}_{k+t}\): the text also moves position, the same problem as in probe 1, where the “P” left byte 0.</p>
+<p><strong>The input with a soft prompt.</strong> In lesson 9b, row \(t\) of the input was the byte’s embedding plus the position’s, \(\mathbf{h}^{(0)}_t = E[x_t] + P[t]\). With \(k\) trainable vectors \(\mathbf{c}_1, \dots, \mathbf{c}_k \in \mathbb{R}^{C}\) in front (“c” for context, as in lesson 15a), the sequence becomes</p>
+\[ \mathbf{h}^{(0)}_i = \mathbf{c}_{i+1} + P[i] \;\; (i = 0, \dots, k-1), \qquad \mathbf{h}^{(0)}_{k+t} = E[x_t] + P[k+t] \;\; (t = 0, \dots, T-1) . \]
+<p>That’s \(kC\) trainable numbers: 128 with \(k = 4\), 512 with \(k = 16\). Note the \(P[k+t]\): the text is also shifted to later positions, the same problem as in probe 1, where the “P” was no longer byte 0 and used \(P[k]\) instead.</p>
 <p><strong>Training.</strong> The penalty is chapter 12’s, with the mask on the answer, but only the vectors move:</p>
-\[ \mathbf{v}^\star = \arg\min_{\mathbf{v}_1, \dots, \mathbf{v}_k}\; \mathcal{L}_{\text{SFT}}\!\left(\theta \text{ frozen};\, \mathbf{v}_1, \dots, \mathbf{v}_k\right) . \]
-<p><strong>Why the lever is short.</strong> The prefix only reaches the text through attention. In one head, the output at position \(t\) splits into two parts, with \(\lambda_t\) the total weight the softmax gives to the \(k\) prefix positions:</p>
-\[ \mathbf{o}_t = \lambda_t\, \bar{\mathbf{o}}^{\,\text{prefix}}_t + (1 - \lambda_t)\, \bar{\mathbf{o}}^{\,\text{text}}_t, \qquad \lambda_t = \sum_{i=1}^{k} a_{t,i} \in [0, 1] . \]
-<p>\(\bar{\mathbf{o}}^{\,\text{prefix}}_t\) is the attention-weighted average of the prefix’s values, and \(\bar{\mathbf{o}}^{\,\text{text}}_t\) the text’s. The prefix can blend a vector into each head’s output and dilute the rest; it doesn’t change any of the computations the model does on the text. A LoRA changes the tables \(W\) themselves, at every position.</p>
-<p><strong>Forgetting zero, by construction.</strong> Without the prefix, the model is exactly what it was, because \(\theta\) didn’t change:</p>
+\[ \mathbf{c}^\star = \arg\min_{\mathbf{c}_1, \dots, \mathbf{c}_k}\; \mathcal{L}_{\text{SFT}}\!\left(\theta \text{ frozen};\, \mathbf{c}_1, \dots, \mathbf{c}_k\right) . \]
+<p><strong>Why the prefix has little leverage.</strong> The prefix only reaches the text through attention. With lesson 8b’s weights \(w_{t,s}\), call \(\omega_t\) the total weight the softmax gives to the \(k\) prefix positions. In one head, the output at position \(t\) splits into two parts:</p>
+\[ \mathbf{o}_t = \omega_t\, \bar{\mathbf{o}}^{\,\text{prefix}}_t + (1 - \omega_t)\, \bar{\mathbf{o}}^{\,\text{text}}_t, \qquad \omega_t = \sum_{i < k} w_{t,i} \in [0, 1], \qquad \bar{\mathbf{o}}^{\,\text{prefix}}_t = \frac{1}{\omega_t} \sum_{i < k} w_{t,i}\, \mathbf{v}_i . \]
+<p>\(\bar{\mathbf{o}}^{\,\text{text}}_t\) is the same average over the text positions, divided by \(1 - \omega_t\). In the first layer, the prefix only blends in one vector and dilutes the rest; the proportions among the text positions stay the same. From then on, its effect flows through the later computations, but always as input: no table \(W\) changes. A LoRA changes the tables themselves, at every position.</p>
+<p><strong>Zero forgetting, by construction.</strong> Without the prefix, the model is exactly what it was, because \(\theta\) didn’t change:</p>
 \[ \mathcal{L}_{\text{prose}}(\theta) = 2.929 \quad \text{before and after training the prefix} . \]
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+<p>With the rank-1 LoRA switched on, the same penalty went to 3.68.</p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> In the mini-GPT, putting the right sentence before the question knocked the SFT model down from 6 to 0 right answers, the same as putting an unrelated sentence there: it never learned to read the context. The soft prompt, with frozen weights, took the penalty on the answers only from 3.99 to 3.65, while a rank-1 LoRA got to 2.02. Optimizing the context, with words (GEPA) or with vectors (soft prompt), works in large models, which can read; in a small one, you have to change the weights.</div>

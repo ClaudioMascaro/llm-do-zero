@@ -42,7 +42,7 @@
 <p>Cuidado com a palavra “peso”. Estes <dfn>pesos de atenção</dfn> não são aprendidos: são recalculados a cada frase. Os pesos aprendidos, como os da pílula 4a, ficam em outras tabelas, que você vai conhecer na 8b.</p>
 <p>A diagonal (linha 1, coluna 1) é permitida. Não é trapaça: no capítulo 7, a resposta da posição 1 está na posição 2. Ver a própria entrada não é ver a resposta.</p>
 
-<figure><img src="../assets/fig/f08a-media.pt.svg" alt="A tabela de pesos da média do passado para “banana”. Cada linha soma 1; acima da diagonal, tudo é 0: o futuro não entra." loading="lazy"><figcaption>A tabela de pesos \(W\) da média do passado para “banana”. Cada linha soma 1; acima da diagonal, tudo é 0: o futuro não entra.</figcaption></figure>
+<figure><img src="../assets/fig/f08a-media.pt.svg" alt="A tabela de pesos W da média do passado para “banana”. Cada linha soma 1; acima da diagonal, tudo é 0: o futuro não entra." loading="lazy"><figcaption>A tabela de pesos \(W\) da média do passado para “banana”. Cada linha soma 1; acima da diagonal, tudo é 0: o futuro não entra.</figcaption></figure>
 
 <h2>Por que o futuro é proibido</h2>
 <p class="story">Imagine um aluno fazendo uma prova de completar frases com a folha de respostas embaixo da folha de perguntas, e o papel é fino. Se ele conseguir ler por transparência, vai tirar 10 no treino. Mas, no dia de escrever um texto de verdade, a próxima palavra ainda não existe. A nota alta não valeria nada.</p>
@@ -65,13 +65,13 @@
 <p>A média do passado é a primeira versão da atenção:</p>
 \[ \mathbf{u}_t = \frac{1}{t+1} \sum_{s=0}^{t} \mathbf{h}_s . \]
 <p>Leia devagar: some os vetores das posições \(0\) até \(t\), inclusive, e divida pela quantidade, \(t + 1\). A posição \(t\) nunca usa \(s > t\).</p>
-<p>A mesma conta cabe numa multiplicação de tabelas, \(U = W H\), com</p>
-\[ W_{ts} = \begin{cases} \dfrac{1}{t+1} & \text{se } s \le t, \\[4pt] 0 & \text{se } s > t, \end{cases} \qquad \sum_{s} W_{ts} = 1 . \]
-<p>A figura acima é exatamente essa tabela. A forma triangular é a regra causal; a soma 1 em cada linha diz que é uma média. No capítulo 8b, os pesos \(1/(t+1)\), todos iguais, vão virar pesos aprendidos, diferentes para cada par \((t, s)\), mas as duas propriedades continuam.</p>
+<p>A mesma conta cabe numa multiplicação de tabelas, \(U = \Omega H\), em que a linha \(t\) da tabela \(\Omega\) guarda os pesos \(w_{ts}\):</p>
+\[ w_{ts} = \begin{cases} \dfrac{1}{t+1} & \text{se } s \le t, \\[4pt] 0 & \text{se } s > t, \end{cases} \qquad \sum_{s} w_{ts} = 1 . \]
+<p>A figura da seção sobre a tabela de pesos é exatamente essa tabela. Estes pesos não são aprendidos: são fixos. A forma triangular é a regra causal; a soma 1 em cada linha diz que é uma média. Na pílula 8b, os pesos \(1/(t+1)\), todos iguais, vão virar pesos aprendidos, diferentes para cada par \((t, s)\), mas as duas propriedades continuam.</p>
 <p>Como provar que ninguém espiou? A saída da posição \(t\) não pode mudar quando mexemos no futuro:</p>
 \[ \frac{\partial \mathbf{u}_t}{\partial \mathbf{h}_s} = 0 \quad \text{para todo } s > t . \]
-<p>O símbolo \(\partial\) é a inclinação da pílula 4a: quanto \(\mathbf{u}_t\) muda quando \(\mathbf{h}_s\) muda um pouquinho. O teste do capítulo troca um byte do futuro e confere que as saídas do passado ficam idênticas; o controle negativo desliga a máscara e mostra que, sem ela, a derivada deixa de ser zero.</p>
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p>O símbolo \(\partial\) é a inclinação da pílula 4a: quanto \(\mathbf{u}_t\) muda quando \(\mathbf{h}_s\) muda um pouquinho. Esse 0 é uma tabela \(C \times C\) inteira de zeros. O teste não calcula a derivada: ele confere a consequência. Muda os vetores das posições 2 e 3 e confere que as saídas das posições 0 e 1 ficam idênticas; o controle negativo desliga a máscara e mostra que, sem ela, a derivada deixa de ser zero.</p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Cada posição é um vetor, o embedding. A atenção troca o vetor de cada posição pela média dos vetores das posições até ela, inclusive. A tabela de pesos tem um triângulo de zeros sobre o futuro, a máscara causal, e cada linha soma 1. Para provar que funciona, mude só o final e confira que o começo não muda, e mostre que sem a máscara ele mudaria.</div>
