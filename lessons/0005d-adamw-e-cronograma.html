@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>5d · AdamW e o cronograma da taxa</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0005d-adamw-e-cronograma.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 5 · pílula 4 de 4 · 12 min</p>
 <h1>AdamW e o cronograma da taxa</h1>
@@ -36,6 +39,8 @@
 <pre>0,33  0,67  1  1  0,93  0,75  0,5  0,25  0,07  0</pre>
 <p>O aquecimento começa em um terço do pico e sobe um terço por passo. O pico aparece duas vezes: é o último passo do aquecimento e o primeiro do cosseno.</p>
 
+<figure><img src="../assets/fig/f05d-cronograma.pt.svg" alt="À esquerda, a taxa ao longo de 100 passos: sobe em 10 passos e desce em cosseno. À direita, o tamanho do passo do Adam com gradiente constante: sem a correção de viés, ele começa 3,16 vezes maior e só volta a 1 depois de milhares de passos." loading="lazy"><figcaption>À esquerda, a taxa ao longo de 100 passos: sobe em 10 passos e desce em cosseno. À direita, o tamanho do passo do Adam com gradiente constante: sem a correção de viés, ele começa 3,16 vezes maior e só volta a 1 depois de milhares de passos.</figcaption></figure>
+
 <h2>O placar no vale</h2>
 <p>Todas as receitas partem de [1, 1] e dão 100 passos no vale da pílula 5c. Nas receitas com AdamW, o decaimento está em zero, para comparar só o jeito de andar; o W serve para outro problema, o de decorar.</p>
 <table><thead><tr><th>Receita</th><th>Multa no fim</th></tr></thead><tbody>
@@ -46,6 +51,24 @@
 </tbody></table>
 <p>Com taxa fixa, o AdamW chega perto do fundo e fica pulando em volta dele: cada passo ainda pode andar até cerca de 0,1 em cada direção. Com o cronograma, os passos do fim são minúsculos, e a multa cai mais mil vezes. Dizendo de novo: o otimizador escolhe a marcha de cada direção; o cronograma escolhe quando acelerar e quando frear.</p>
 <p>Um cuidado: este é um vale de dois pesos, escolhido para caber no papel. A receita “AdamW com aquecimento e cosseno” é o padrão em modelos de linguagem, mas qual receita vence depende do problema e dos ajustes. Comparar otimizadores de forma justa é difícil, e é o assunto de um capítulo mais adiante.</p>
+
+<figure><img src="../assets/fig/f05d-placar.pt.svg" alt="As quatro receitas no mesmo vale, 100 passos, em escala log. O AdamW com aquecimento e cosseno chega mais fundo." loading="lazy"><figcaption>As quatro receitas no mesmo vale, 100 passos, em escala log. O AdamW com aquecimento e cosseno chega mais fundo.</figcaption></figure>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p>O Adam guarda duas médias por direção: a do gradiente \(g\) e a do seu quadrado.</p>
+\[ m_t = \beta_1 m_{t-1} + (1 - \beta_1)\, g_t, \qquad v_t = \beta_2 v_{t-1} + (1 - \beta_2)\, g_t^2, \qquad m_0 = v_0 = 0 . \]
+<p>As duas começam em zero, então os primeiros valores saem pequenos demais. Com um gradiente constante \(g\), dá para somar a série: \(m_t = (1 - \beta_1^t)\, g\) e \(v_t = (1 - \beta_2^t)\, g^2\). A correção de viés divide exatamente por esse fator:</p>
+\[ \hat{m}_t = \frac{m_t}{1 - \beta_1^{t}}, \qquad \hat{v}_t = \frac{v_t}{1 - \beta_2^{t}} . \]
+<p>Sem ela, no primeiro passo, o Adam andaria \(\dfrac{0{,}1\, g}{\sqrt{0{,}001\, g^2}} \approx 3{,}16\) vezes a taxa. A figura acima mostra que o erro piora antes de melhorar, porque \(v\) esquece mais devagar que \(m\).</p>
+<p>O passo do AdamW, com decaimento \(\lambda\), é</p>
+\[ w_{t+1} = w_t - \eta_t \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \lambda\, w_t \right) . \]
+<p>Leia o primeiro termo: com gradiente estável, \(\hat{m} \approx g\) e \(\sqrt{\hat{v}} \approx |g|\), então o passo é \(\eta\) vezes o sinal de \(g\). Ele não depende de quão íngreme é a direção. É a “marcha para cada direção” da pílula: o chão e a parede andam no mesmo ritmo. O segundo termo é o W: encolhe o peso por \(\eta \lambda\) a cada passo, por fora da divisão. Se o decaimento fosse somado ao gradiente antes, ele também seria dividido por \(\sqrt{\hat{v}}\), e encolheria menos justamente os pesos de gradiente grande.</p>
+<p>O cronograma, com aquecimento de \(W\) passos e \(N\) passos no total:</p>
+\[ \eta_t = \begin{cases} \eta_{\max}\, \dfrac{t+1}{W} & t < W, \\[8pt] \eta_{\max} \cdot \tfrac{1}{2}\left(1 + \cos\!\left(\pi\, \dfrac{t - W}{N - 1 - W}\right)\right) & t \ge W . \end{cases} \]
+<p>No começo, as médias do Adam ainda são instáveis, e passos pequenos evitam estragos. No fim, a taxa vai a zero e o peso para no fundo em vez de ficar pulando em volta dele.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O Adam guarda, para cada direção, a média do gradiente (m) e a média do gradiente ao quadrado (v), e anda taxa × m / √v: direções com gradiente grande dão passos menores, e direções com gradiente pequeno, passos maiores. O W encolhe os pesos um pouco a cada passo, separado do gradiente. O cronograma aquece no começo e desce em cosseno até zero. No vale, o AdamW com cronograma chegou a uma multa mil vezes menor que com taxa fixa.</div>
 
