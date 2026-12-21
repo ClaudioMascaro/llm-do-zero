@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>11a · The model becomes what it reads</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0011-portugues-e-codigo.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 11 · part 1 of 2 · 10 min</p>
 <h1>The model becomes what it reads</h1>
@@ -36,9 +39,28 @@
 <p>Now the Python column. No copy wrote a function with <code>return</code>. But the “code only” copy is the only one where some answers already pass the Python checker (a program that only checks whether the text is well-formed Python, without running it; lesson 11b explains): 6 of 24. The only one kept in the samples is just a stray <code>f</code>. It started to pick up the look of code, still without the content.</p>
 <p>Saying it again: training pulls the model toward what it reads. What it gains on one side it can lose on the other, and that has a name: <dfn>forgetting</dfn>.</p>
 
+<figure><img src="../../assets/fig/f11a-placar.en.svg" alt="The penalty on validation prose for the three versions of the model. Training further on prose only improves prose; on code only, it gets worse." loading="lazy"><figcaption>The penalty on validation prose for the three versions of the model. Training further on prose only improves prose; on code only, it gets worse.</figcaption></figure>
+
 <h2>How much to trust these numbers</h2>
 <p class="story">A coach who sees a player sink 3 baskets in a row doesn’t conclude they’re the best on the team. It could have been luck. The coach needs to watch more games.</p>
 <p>Same here. It’s 12 training steps, a single random draw (seed), six prose texts and two short exams. The direction, “prose helps prose, code hurts prose,” is the expected one and shows up clearly. The exact gap between 2.73 and 2.96 shouldn’t be treated as a general measure of ability. For that, we’d need to repeat it with other seeds and more texts.</p>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p>Call \(\mathcal{L}_{\text{prose}}(\theta)\) the penalty on validation prose and \(\mathcal{L}_{\text{code}}(\theta)\) the penalty on training code. Training on code only means taking steps</p>
+\[ \theta_{k+1} = \theta_k - \eta\, \nabla \mathcal{L}_{\text{code}}(\theta_k), \]
+<p>with learning rate \(\eta\) (lesson 4a). The vector \(\nabla \mathcal{L}\), the gradient, gathers the slopes of all the parameters. What happens to prose in one step? Using the straight-line approximation (the same one behind the finite difference, lesson 4a):</p>
+\[ \mathcal{L}_{\text{prose}}(\theta_{k+1}) - \mathcal{L}_{\text{prose}}(\theta_k) \;\approx\; -\,\eta\; \nabla \mathcal{L}_{\text{prose}}(\theta_k) \cdot \nabla \mathcal{L}_{\text{code}}(\theta_k) . \]
+<p>Everything depends on the dot product between the two gradients (the same dot product as in lesson 8b):</p>
+<ul>
+<li><strong>Positive:</strong> both tasks want to move the weights the same way. Learning code also helps prose.</li>
+<li><strong>Close to zero:</strong> the tasks don’t get in each other’s way.</li>
+<li><strong>Negative:</strong> the step that helps code pushes prose backward. That’s <dfn>forgetting</dfn>, in one line.</li>
+</ul>
+<p>The scoreboard shows the third case: prose went from 2.96 to 3.22 with code. Training on prose only, by contrast, went down to 2.73, because then both gradients come from the same task.</p>
+<p>The formula also shows the ways out: mixing prose into training (adding the two gradients) or taking smaller steps (smaller \(\eta\)) reduces the rise. Chapters 12 and 16 come back to this idea.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> Copies of the same checkpoint, each with 3,072 extra training questions, head in different directions. Prose only: the prose penalty drops from 2.96 to 2.73. Code only: the prose penalty rises to 3.22, and some answers already look like Python, still without <code>return</code>. Continuing training shifts the model toward what it reads, and can make it forget a bit of the rest. With so little data, trust the direction, not the exact size.</div>
 
