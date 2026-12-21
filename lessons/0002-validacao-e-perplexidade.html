@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0002 · Como saber se a previsão melhorou?</title><link rel="stylesheet" href="../assets/lesson.css">
+<main><p class="eyebrow">LLM do zero · capítulo 0002 · 8 min</p>
+<h1>Como saber se a previsão melhorou?</h1>
+<p>Na lição 1, você montou uma tabela contando fichas. Isso já foi treino. Hoje vamos usar essa mesma tabela para fazer uma prova, sem deixar o modelo ver as respostas antes de apostar.</p>
+<h2>1. Duas pilhas: o que o modelo vê e o que fica pra prova</h2>
+<pre aria-label="Exemplo resolvido">TREINO:  aba · aba · aca
+PROVA:   abaca · az</pre>
+<p>Eu escrevi as cinco tirinhas à mão para o exercício. O modelo só conta as da primeira pilha. Depois de a, viu b, b e c. Para a prova, fixei de antemão duas regras de aposta: usar só as fichas reais ou dar uma ficha extra a cada opção. Vamos comparar as duas, sem mudar a regra ao ver a resposta.</p>
+<details><summary>Se a prova tiver uma letra nova, posso colocá-la na tabela?</summary><p>Não. O caderno foi montado com o treino. A prova mede o que o modelo sabia sem vê-la.</p></details>
+<h2>2. Abra abaca: uma pergunta que o modelo já sabe fazer</h2>
+<p>Cubra tudo depois do primeiro a de abaca. Nessa primeira pergunta, o modelo vê a. Com as fichas reais, dá 2 em 3 para b e 1 em 3 para c. Agora quem corrige destampa a próxima letra: era b. Anotamos a chance que o modelo deu a b. Nenhuma ficha muda de lugar.</p>
+<pre aria-label="Exemplo resolvido">Modelo vê:          a _
+Gabarito revela:     b
+Chance anotada:      2 em 3</pre>
+<p>A tirinha inteira abaca é nova, mas seus pares são familiares. Seguimos com a letra real como próxima pista: a→b, b→a, a→c, c→a. São quatro perguntas. O primeiro a é a pista, não uma resposta.</p>
+<h2>3. Abra az: por que escolhi justamente z?</h2>
+<p>Escrevi az de propósito: a é uma pista conhecida; z nunca apareceu no treino. O modelo vê a _, igual à primeira pergunta de abaca. Só quem corrige revela o z. Não abrimos uma caixa para z: usamos a caixa “desconhecido”, que já fazia parte da lista.</p>
+<p>Com as fichas reais, o desconhecido tem 0 em 3. Agora aplique a segunda regra, que já estava combinada: uma ficha extra em cada uma das quatro caixas.</p>
+<pre aria-label="Exemplo resolvido">Caixa        Real + extra = total
+a               0 + 1 = 1
+b               2 + 1 = 3
+c               1 + 1 = 2
+desconhecido    0 + 1 = 1</pre>
+<details><summary>A segunda regra dá chance de 1 em 7 à letra z?</summary><p>Ela dá 1 em 7 à caixa “desconhecido”. Na correção, z cai nessa caixa. O modelo não aprendeu a letra z nem mudou de regra depois de ver a prova.</p></details>
+<h2>4. Dê uma nota à mesma prova</h2>
+<p>Cada resposta real recebe uma multa: chance alta, multa baixa; chance zero, multa infinita. O código calcula essa multa. Você só precisa juntá-las: quatro de abaca e uma de az. Se as multas fossem 1, 1, 1, 1 e 3, a média seria 7 ÷ 5 = 1,4. Tirar a média das duas tirinhas daria 2, mas daria à última pergunta o peso das quatro primeiras juntas.</p>
+<p>O bigrama separa as fichas pela letra da esquerda. O unigrama ignora a esquerda e conta só as respostas à direita: a aparece 3 vezes, b 2, c 1. Com uma ficha extra por caixa e a mesma prova de cinco perguntas, o bigrama ficou com multa média 1,1311; o unigrama, 1,3897. Menor é melhor: o bigrama ganhou nesta prova, não em qualquer texto.</p>
+<details><summary>Se aparecer NLL, nat ou perplexidade, o que eu preciso saber?</summary><p>NLL é o nome da multa média (calculada com menos o logaritmo natural da chance da resposta). Nat é a unidade. Perplexidade é o mesmo placar em outra escala. Você não precisa calcular logaritmo nem converter a nota para fazer o quiz.</p></details>
+<h2>O que o experimento mostra</h2>
+<p>Os dois modelos fazem as mesmas cinco perguntas. Em cada previsão, só contamos a chance da resposta que estava na tirinha, não se o modelo escolheu a letra favorita.</p>
+<h2>Quiz</h2>
+<p>Responda antes de conferir. Justifique a primeira resposta em uma frase.</p>
+<details><summary>Pista para começar</summary><p>Multiplique a multa média de cada texto pelo número de respostas desse texto. Some as multas e divida pelo total de respostas.</p></details>
+<ol>
+<li><p>Um texto tem 9 respostas com multa média 1. Outro tem 1 resposta com multa 3. Qual é a multa média das dez respostas juntas?</p>
+<ol type="A"><li>2,0 nats</li><li>1,2 nats</li><li>3,0 nats</li></ol>
+<details><summary>Conferir depois de responder</summary><p>1,2 nats São 10 multas: (9 × 1 + 3) ÷ 10 = 1,2. Dar peso igual aos dois textos produziria 2.</p></details></li>
+<li><p>O treino tem 6 fichas saindo de x. Temos 3 caixas de resposta. A letra y já tem sua própria caixa, mas nunca veio depois de x. Se dermos uma ficha extra a cada caixa, qual fica sendo a chance de y depois de x?</p>
+<ol type="A"><li>0</li><li>1/6</li><li>1/9</li></ol>
+<details><summary>Conferir depois de responder</summary><p>1/9 A caixa de y ganha 1 ficha e o total cresce de 6 para 9: foram adicionadas 3 fichas, uma por caixa.</p></details></li>
+<li><p>Um PR usa os textos da prova para escolher quais letras terão caixa própria, mas só conta fichas do treino. Você aprova?</p>
+<ol type="A"><li>Não. A prova mudou as opções às quais o modelo pode dar chance.</li><li>Sim. Nada vazou porque as contagens continuam iguais.</li><li>Não. O modelo deveria contar as fichas da prova também.</li></ol>
+<details><summary>Conferir depois de responder</summary><p>Não. A prova mudou as opções às quais o modelo pode dar chance. Mesmo sem mexer nas contagens, mudar as opções muda o caderno de apostas. A lista vem do treino e a caixa “desconhecido” já está reservada.</p></details></li>
+</ol>
+<h2>Revisão do PR</h2>
+<p>Leia os dados e diga o que o teste deveria conferir antes de olhar a linha de código.</p>
+<ol><li>Dados: em abaca há quatro respostas (b, a, c, a). Em az há uma (z).</li><li>Resultado esperado: cada resposta vale um voto. Se as multas forem 1, 1, 1, 1 e 3, qual número fica errado se as tirinhas ganharem o mesmo peso?</li><li>No teste test_media_por_alvo, a e b são as multas médias das duas tirinhas, não letras. Na primeira linha que compara os resultados, onde o código dá quatro votos a uma tirinha e um voto à outra?</li></ol>
+<p><a href="../exercises/0002/test_validation.py">Abrir o arquivo de teste inteiro</a>. Você não precisa escrever nem rodar código.</p>
+<details><summary>Fonte original · leitura extra</summary><p><a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Jurafsky e Martin · N-gram Language Models</a></p></details>
+<p><a href="0001-proximo-token.html">Capítulo anterior</a> · <a href="../ROADMAP.md">Trilha</a></p>
+</main></html>
