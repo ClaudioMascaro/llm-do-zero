@@ -1,6 +1,7 @@
 """Gráficos dos capítulos 12 a 16, a partir das evidências dos experimentos. Rode na raiz do código:
 PYTHONPATH=.:<pasta desta ferramenta> python cap12_16.py"""
 import json
+import sys
 import math
 import statistics as st
 
@@ -219,9 +220,42 @@ def f16b_curvas(lang, T):
     return fig
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and len(sys.argv) == 1:
     for nome, f in [("f12a-mascara", f12a_mascara), ("f12b-troca", f12b_troca), ("f13a-sigmoide", f13a_sigmoide),
                     ("f13b-mudancas", f13b_mudancas), ("f14a-grupo", f14a_grupo), ("f14b-trajetorias", f14b_trajetorias),
                     ("f15a-pareto", f15a_pareto), ("f15b-barras", f15b_barras), ("f16b-curvas", f16b_curvas)]:
         duas_linguas(f, nome)
         print("ok", nome, flush=True)
+
+
+def f16a_jepa(lang, T):
+    rng = np.random.default_rng(3)
+    textos = [T("Lia leva a cesta", "Lia leva a cesta"), T("O gato entra", "O gato entra"), T("A canoa passa", "A canoa passa"),
+              T("Beto seca a porta", "Beto seca a porta")]
+    centros = np.array([[1, 0], [0, 1], [-1, .2], [.3, -.9]])
+    fig, axs = plt.subplots(1, 2, figsize=(10, 3.9), sharex=True, sharey=True)
+    for c, t, cor in zip(centros, textos, [VERDE, AZUL, LARANJA, VERMELHO]):
+        prev = c + rng.normal(0, .08, 2)
+        axs[0].plot(*c, "o", color=cor, ms=10)
+        axs[0].plot(*prev, "x", color=cor, ms=9, mew=2)
+        axs[0].annotate(t, c, textcoords="offset points", xytext=(8, 6), fontsize=8.5)
+        axs[1].plot(0, 0, "o", color=cor, ms=10, alpha=.5)
+    axs[1].plot(0, 0, "x", color=TINTA, ms=10, mew=2)
+    axs[1].annotate(T("todos os alvos em [0; 0]\no chute [0; 0] acerta todos", "every target at [0; 0]\nthe guess [0; 0] hits them all"),
+                    (0, 0), textcoords="offset points", xytext=(12, -34), fontsize=9)
+    axs[0].set_title(T("Alvos espalhados: o preditor precisa entender", "Spread-out targets: the predictor must understand"), fontsize=10)
+    axs[1].set_title(T("Colapso: multa zero, nada aprendido", "Collapse: zero penalty, nothing learned"), fontsize=10)
+    for ax in axs:
+        ax.set_xlim(-1.6, 1.9)
+        ax.set_ylim(-1.4, 1.5)
+        ax.set_aspect("equal")
+        virgula(ax, lang)
+        virgula(ax, lang, "x")
+    axs[0].plot([], [], "o", color=CINZA, label=T("alvo", "target"))
+    axs[0].plot([], [], "x", color=CINZA, mew=2, label=T("previsão", "prediction"))
+    axs[0].legend(fontsize=8.5, loc="lower left")
+    return fig
+
+
+if __name__ == "__main__" and len(sys.argv) > 1:
+    duas_linguas(globals()[sys.argv[1]], sys.argv[2])

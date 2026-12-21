@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>16b · Dois bytes à frente no mini-GPT</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0016b-dois-a-frente.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 16 · pílula 2 de 2 · 12 min</p>
 <h1>Dois bytes à frente no mini-GPT</h1>
@@ -23,6 +26,8 @@
 </tbody></table>
 <p>Leia a tabela em duas partes.</p>
 
+<figure><img src="../assets/fig/f16b-curvas.pt.svg" alt="A multa do próximo byte na validação, só com a cabeça de sempre, para cada peso da cabeça nova. Linhas: medianas; pontos claros: cada semente. Em 36 e 72 passos, as três quase se sobrepõem. Em 150, quando o modelo decora, a cabeça a mais segura a queda." loading="lazy"><figcaption>A multa do próximo byte na validação, só com a cabeça de sempre, para cada peso da cabeça nova. Linhas: medianas; pontos claros: cada semente. Em 36 e 72 passos, as três quase se sobrepõem. Em 150, quando o modelo decora, a cabeça a mais segura a queda.</figcaption></figure>
+
 <h2>Com treino curto: uma pista, não uma prova</h2>
 <p>Com 36 passos, o peso 0,5 ficou em 2,907, contra 2,929. Com 72, 2,849 contra 2,872. Parece melhor, mas olhe as sementes. Sem a cabeça a mais, em 36 passos, elas deram 2,923, 2,929 e 2,955. Com peso 0,5, 2,903, 2,907 e 2,923. As faixas se tocam: uma semente ruim de um lado vale uma semente boa do outro. E o peso 1, em 36 passos, ficou um pouco pior (2,933).</p>
 <p>Dizendo de novo, com a lição da pílula 10d: uma diferença menor que a variação entre sementes não é uma conclusão. Aqui, no regime do capítulo 10, a cabeça a mais é no máximo uma pista de melhora pequena.</p>
@@ -34,6 +39,20 @@
 
 <h2>E nos modelos grandes?</h2>
 <p>O artigo da previsão de vários tokens diz que a vantagem <strong>cresce com o tamanho</strong> do modelo: quanto menor o modelo, menos ela ajuda. O nosso mini-GPT, com 43 mil parâmetros, mostra o lado pequeno da história: no treino normal, quase nada; no treino longo demais, um bom freio. Não dá para concluir daqui que a técnica funciona ou não funciona em modelos grandes; para isso, vale o que os artigos mediram.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>O que se treina e o que se mede.</strong> No laboratório, \(\lambda \in \{0;\; 0{,}5;\; 1\}\) e</p>
+\[ \mathcal{L}_{\text{treino}} = \mathcal{L}_1 + \lambda\, \mathcal{L}_2, \qquad \text{prova} = \mathcal{L}_1^{\text{val}} . \]
+<p>Com \(\lambda = 0\), a cabeça nova não recebe gradiente, e o modelo é exatamente o do capítulo 10: 2,929 em 36 passos.</p>
+<p><strong>A cabeça nova aprende de verdade.</strong> A multa dela na validação, \(\mathcal{L}_2^{\text{val}}\), mostra isso. Com \(\lambda = 0\), ela nunca treina e fica em 5,82, perto de \(\ln 256 \approx 5{,}55\), a multa de chutar ao acaso entre 256 bytes. Com \(\lambda = 0{,}5\), cai para 3,04 em 36 passos: prever dois à frente é mais difícil que um (2,91), como a desigualdade da pílula 16a pede, mas muito melhor que o acaso.</p>
+<p><strong>Pista ou conclusão.</strong> Como na pílula 10d, a pergunta é se a diferença das medianas passa da faixa das sementes:</p>
+\[ 36 \text{ passos:}\;\; [2{,}903;\; 2{,}923] \text{ contra } [2{,}923;\; 2{,}955] \quad\text{(as faixas se tocam)} , \]
+\[ 150 \text{ passos:}\;\; [3{,}53;\; 3{,}99] \text{ contra } [4{,}18;\; 4{,}39] \quad\text{(nenhuma sobreposição)} . \]
+<p>Na primeira linha, comparo \(\lambda = 0{,}5\) com \(\lambda = 0\). Na segunda, as seis sementes com cabeça a mais (\(\lambda = 0{,}5\) e \(1\)) contra as três sem ela.</p>
+<p><strong>Por que um freio.</strong> As duas cabeças leem o mesmo \(\mathbf{h}_t\) e são só multiplicações por uma tabela, \(\mathbf{h}_t W^{(1)}\) e \(\mathbf{h}_t W^{(2)}\). Decorar o treino para a cabeça de sempre significa pôr em \(\mathbf{h}_t\) o que identifica cada janela decorada. Com a segunda cabeça, esse mesmo vetor também precisa servir para o byte \(u_{t+2}\), por uma leitura linear diferente. É uma exigência a mais sobre o mesmo resumo, o que se chama regularização: o modelo tem menos liberdade para decorar. É uma explicação provável; o experimento mede o efeito, não a causa.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Uma segunda cabeça que prevê o byte depois do próximo, com peso 0,5 ou 1 na multa de treino, mudou pouco a prova do próximo byte com 36 e 72 passos (2,907 contra 2,929, dentro da variação das sementes). Com 150 passos, quando o modelo decora, ela segurou bem: 3,77 a 3,98 contra 4,33, com todas as sementes do lado melhor. Um objetivo a mais deixa decorar mais difícil.</div>
 

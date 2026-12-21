@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>16a · Other objectives: predicting further ahead and predicting the meaning</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0016-objetivos.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 16 · part 1 of 2 · 13 min</p>
 <h1>Other objectives: predicting further ahead and predicting the meaning</h1>
@@ -45,9 +48,35 @@
 <p>There’s a trap. If the target encoder learns to turn <strong>everything</strong> into [0, 0], the predictor always says [0, 0] and the distance is always zero: a perfect penalty, and nothing learned. This is called <dfn>collapse</dfn>. JEPA methods avoid collapse, for example by making the target encoder a slow-moving copy of the encoder that doesn’t receive the gradient directly.</p>
 <p>Put another way: in JEPA, a small penalty only counts if the target carries information. Take two texts, “Lia leva a cesta” and “O gato entra” (the cat goes in). If the target encoder gives [1, 0] for one and [0, 1] for the other, the predictor has to tell them apart to get them right. If it gives [0, 0] for both, the guess [0, 0] gets both right, and a penalty of zero says nothing. JEPA swaps the question “what’s the next letter?” for “what’s the meaning of what comes next?”, and the penalty becomes a distance between vectors.</p>
 
+<figure><img src="../../assets/fig/f16a-jepa.en.svg" alt="A drawing, not a measured result: four texts and their targets in a 2-number space. Left, the targets differ, and the predictor only gets close to each one if it tells the texts apart. Right, collapse: the target encoder sends everything to [0; 0], and the fixed guess [0; 0] has zero penalty without having learned anything." loading="lazy"><figcaption>A drawing, not a measured result: four texts and their targets in a 2-number space. Left, the targets differ, and the predictor only gets close to each one if it tells the texts apart. Right, collapse: the target encoder sends everything to [0; 0], and the fixed guess [0; 0] has zero penalty without having learned anything.</figcaption></figure>
+
 <h2>JEPA in language models</h2>
 <p>JEPA started out in images and video, where predicting pixels is even more wasteful. In 2025, LLM-JEPA brought the idea to language models: the model keeps predicting tokens, but gains an extra objective in vector space. In the paper’s benchmarks, such as NL-RX and Spider, there are two descriptions of the same content, such as a request in English and the regular expression or SQL query that solves it; the model learns to predict the vector of one from the other. The authors report that this beat standard training across several models and was more robust to overfitting (memorizing the training data).</p>
 <p>Notice the pattern that ties both halves of this chapter together: the usual question stays, and an extra objective helps the model hold on to something the one-byte question didn’t grade.</p>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p><strong>The usual question.</strong> With the trunk delivering the summary \(\mathbf{h}_t\) at position \(t\) and the output head \(W^{(1)}\):</p>
+\[ p^{(1)}(\cdot \mid u_{\le t}) = \operatorname{softmax}\!\left(\mathbf{h}_t W^{(1)}\right), \qquad \mathcal{L}_1 = -\frac{1}{T}\sum_{t=1}^{T} \ln p^{(1)}\!\left(u_{t+1} \mid u_{\le t}\right) . \]
+<p><strong>Several tokens.</strong> Head \(k\) reads the same \(\mathbf{h}_t\) and predicts \(k\) steps ahead:</p>
+\[ p^{(k)}(\cdot \mid u_{\le t}) = \operatorname{softmax}\!\left(\mathbf{h}_t W^{(k)}\right), \qquad \mathcal{L}_k = -\frac{1}{T - k + 1}\sum_{t=1}^{T-k+1} \ln p^{(k)}\!\left(u_{t+k} \mid u_{\le t}\right) . \]
+<p>The training penalty adds them all, with weights: \(\mathcal{L} = \mathcal{L}_1 + \sum_{k \ge 2} \lambda_k \mathcal{L}_k\). With two heads and \(\lambda_2 = 0.5\), the worked example gives \(1.61 + 0.5 \times 2.30 \approx 2.76\). The last \(k - 1\) positions have no target \(k\) steps ahead, which is why the sum for \(\mathcal{L}_k\) stops early.</p>
+<p><strong>Where the new head acts.</strong> Both heads send gradient to the same summary:</p>
+\[ \frac{\partial \mathcal{L}}{\partial \mathbf{h}_t} \propto \left(\mathbf{p}^{(1)}_t - \mathbf{e}_{u_{t+1}}\right) W^{(1)\top} + \lambda_2 \left(\mathbf{p}^{(2)}_t - \mathbf{e}_{u_{t+2}}\right) W^{(2)\top} . \]
+<p>The second term asks \(\mathbf{h}_t\) to carry what’s needed for byte \(u_{t+2}\). The test is still only \(\mathcal{L}_1\).</p>
+<p><strong>Why it’s a harder question.</strong> In conditional entropy (the uncertainty that remains, measured in nats), knowing one more byte can only help:</p>
+\[ H\!\left(U_{t+2} \mid U_{\le t}\right) \;\ge\; H\!\left(U_{t+2} \mid U_{\le t+1}\right) . \]
+<p>The best possible penalty for head 2 is the left side; for the usual head, one step later, it’s the right side. Predicting two ahead asks the summary for a plan, not just the next letter.</p>
+<p><strong>JEPA.</strong> An encoder \(E_\theta\) summarizes the context \(x\), a target encoder \(E_\xi\) summarizes what comes next, \(y\), and a predictor \(P_\phi\) tries to get from one to the other:</p>
+\[ \mathbf{s}_x = E_\theta(x), \qquad \mathbf{s}_y = E_\xi(y), \qquad \mathcal{L}_{\text{JEPA}} = \left\lVert P_\phi(\mathbf{s}_x) - \operatorname{sg}(\mathbf{s}_y) \right\rVert^2 . \]
+<p>\(\operatorname{sg}\) (stop-gradient) means “use the number, but don’t send gradient through it”. In the worked example, \(\lVert [0.9;\, 0.1] - [1;\, 0] \rVert^2 = 0.1^2 + 0.1^2 = 0.02\).</p>
+<p><strong>Collapse and the brake.</strong> If \(E_\xi(y) = \mathbf{0}\) for every \(y\), the constant predictor \(P_\phi = \mathbf{0}\) gives \(\mathcal{L}_{\text{JEPA}} = 0\) (figure above). A common brake is to not train \(E_\xi\) with gradients and have it follow \(E_\theta\) slowly, with a moving average:</p>
+\[ \xi \leftarrow \kappa\, \xi + (1 - \kappa)\, \theta, \qquad \kappa \text{ close to } 1 \text{ (for example, } 0.996) . \]
+<p><strong>LLM-JEPA.</strong> The language model keeps its token penalty and gains a term for two descriptions of the same content, like a request in text and the code that solves it:</p>
+\[ \mathcal{L} = \mathcal{L}_{\text{tokens}} + \lambda\, d\!\left(P_\phi(E_\theta(\text{text})),\; E_\theta(\text{code})\right) . \]
+<p>\(d\) is a distance between vectors; the paper uses one based on the cosine of the angle between them.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> The training objective is the question the penalty asks. The usual one, “what’s the next byte?”, looks only one step ahead and grades every detail. Multi-token prediction adds heads that predict bytes further ahead (in the hand calculation, 1.61 + 0.5 × 2.30 ≈ 2.76), and the exam is still the next byte. JEPA predicts the vector summary of what comes next and measures the distance to the target, taking care not to collapse everything into a single vector. Both add an objective to the usual one; the reported benefits show up in large models.</div>
 

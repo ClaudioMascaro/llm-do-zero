@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>16a · Outros objetivos: prever mais longe e prever o sentido</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0016-objetivos.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 16 · pílula 1 de 2 · 13 min</p>
 <h1>Outros objetivos: prever mais longe e prever o sentido</h1>
@@ -45,9 +48,35 @@
 <p>Há uma armadilha. Se o codificador de alvo aprender a transformar <strong>tudo</strong> em [0; 0], o preditor diz sempre [0; 0] e a distância é sempre zero: multa perfeita, e nada aprendido. Isso se chama <dfn>colapso</dfn>. Os métodos JEPA evitam o colapso, por exemplo fazendo do codificador de alvo uma cópia do codificador que só se move devagar, sem receber o gradiente direto.</p>
 <p>Dizendo de outro jeito: no JEPA, uma multa pequena só vale se o alvo carregar informação. Pegue dois textos, “Lia leva a cesta” e “O gato entra”. Se o codificador de alvo dá [1; 0] para um e [0; 1] para o outro, o preditor precisa diferenciar os dois para acertar. Se dá [0; 0] para os dois, o chute [0; 0] acerta ambos, e a multa zero não diz nada. O JEPA troca a pergunta “qual é a próxima letra?” por “qual é o sentido do que vem?”, e a multa vira uma distância entre vetores.</p>
 
+<figure><img src="../assets/fig/f16a-jepa.pt.svg" alt="Um desenho, não um resultado medido: quatro textos e seus alvos num espaço de 2 números. À esquerda, os alvos são diferentes, e o preditor só chega perto de cada um se distinguir os textos. À direita, o colapso: o codificador de alvo manda tudo para [0; 0], e o chute fixo [0; 0] tem multa zero sem ter aprendido nada." loading="lazy"><figcaption>Um desenho, não um resultado medido: quatro textos e seus alvos num espaço de 2 números. À esquerda, os alvos são diferentes, e o preditor só chega perto de cada um se distinguir os textos. À direita, o colapso: o codificador de alvo manda tudo para [0; 0], e o chute fixo [0; 0] tem multa zero sem ter aprendido nada.</figcaption></figure>
+
 <h2>JEPA em modelos de linguagem</h2>
 <p>O JEPA nasceu em imagens e vídeos, onde prever pixels é ainda mais desperdício. Em 2025, o LLM-JEPA trouxe a ideia para modelos de linguagem: o modelo continua prevendo tokens, mas ganha um objetivo a mais no espaço dos vetores. Em testes do artigo como o NL-RX e o Spider, há duas descrições do mesmo conteúdo, como um pedido em inglês e a expressão regular ou a consulta SQL que o resolve; o modelo aprende a prever o vetor de uma a partir da outra. Os autores relatam que isso superou o treino de sempre em vários modelos e ficou mais resistente a decorar o treino.</p>
 <p>Repare no padrão que junta os dois lados deste capítulo: a pergunta de sempre fica, e um objetivo a mais ajuda o modelo a guardar algo que a pergunta de um byte não cobrava.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>A pergunta de sempre.</strong> Com o tronco entregando o resumo \(\mathbf{h}_t\) na posição \(t\) e a cabeça de saída \(W^{(1)}\):</p>
+\[ p^{(1)}(\cdot \mid u_{\le t}) = \operatorname{softmax}\!\left(\mathbf{h}_t W^{(1)}\right), \qquad \mathcal{L}_1 = -\frac{1}{T}\sum_{t=1}^{T} \ln p^{(1)}\!\left(u_{t+1} \mid u_{\le t}\right) . \]
+<p><strong>Vários tokens.</strong> A cabeça \(k\) lê o mesmo \(\mathbf{h}_t\) e prevê \(k\) passos à frente:</p>
+\[ p^{(k)}(\cdot \mid u_{\le t}) = \operatorname{softmax}\!\left(\mathbf{h}_t W^{(k)}\right), \qquad \mathcal{L}_k = -\frac{1}{T - k + 1}\sum_{t=1}^{T-k+1} \ln p^{(k)}\!\left(u_{t+k} \mid u_{\le t}\right) . \]
+<p>A multa de treino soma todas, com pesos: \(\mathcal{L} = \mathcal{L}_1 + \sum_{k \ge 2} \lambda_k \mathcal{L}_k\). Com duas cabeças e \(\lambda_2 = 0{,}5\), a conta à mão dá \(1{,}61 + 0{,}5 \times 2{,}30 \approx 2{,}76\). As últimas \(k - 1\) posições não têm alvo \(k\) passos à frente, por isso a soma de \(\mathcal{L}_k\) para antes.</p>
+<p><strong>Onde a cabeça nova age.</strong> As duas cabeças mandam gradiente para o mesmo resumo:</p>
+\[ \frac{\partial \mathcal{L}}{\partial \mathbf{h}_t} \propto \left(\mathbf{p}^{(1)}_t - \mathbf{e}_{u_{t+1}}\right) W^{(1)\top} + \lambda_2 \left(\mathbf{p}^{(2)}_t - \mathbf{e}_{u_{t+2}}\right) W^{(2)\top} . \]
+<p>O segundo termo pede que \(\mathbf{h}_t\) carregue o que é preciso para o byte \(u_{t+2}\). A prova continua sendo só \(\mathcal{L}_1\).</p>
+<p><strong>Por que é uma pergunta mais difícil.</strong> Em entropia condicional (a incerteza que sobra, medida em nats), saber um byte a mais só pode ajudar:</p>
+\[ H\!\left(U_{t+2} \mid U_{\le t}\right) \;\ge\; H\!\left(U_{t+2} \mid U_{\le t+1}\right) . \]
+<p>A melhor multa possível da cabeça 2 é o lado esquerdo; a da cabeça de sempre, um passo depois, é o lado direito. Prever dois à frente é cobrar do resumo um plano, não só a próxima letra.</p>
+<p><strong>JEPA.</strong> Um codificador \(E_\theta\) resume o contexto \(x\), um codificador de alvo \(E_\xi\) resume o que vem, \(y\), e um preditor \(P_\phi\) tenta chegar de um ao outro:</p>
+\[ \mathbf{s}_x = E_\theta(x), \qquad \mathbf{s}_y = E_\xi(y), \qquad \mathcal{L}_{\text{JEPA}} = \left\lVert P_\phi(\mathbf{s}_x) - \operatorname{sg}(\mathbf{s}_y) \right\rVert^2 . \]
+<p>\(\operatorname{sg}\) (stop-gradient) quer dizer “use o número, mas não mande gradiente por ele”. Na conta à mão, \(\lVert [0{,}9;\, 0{,}1] - [1;\, 0] \rVert^2 = 0{,}1^2 + 0{,}1^2 = 0{,}02\).</p>
+<p><strong>O colapso e o freio.</strong> Se \(E_\xi(y) = \mathbf{0}\) para todo \(y\), o preditor constante \(P_\phi = \mathbf{0}\) dá \(\mathcal{L}_{\text{JEPA}} = 0\) (figura acima). Um freio comum é não treinar \(E_\xi\) com gradiente e fazê-lo seguir \(E_\theta\) devagar, com uma média móvel:</p>
+\[ \xi \leftarrow \kappa\, \xi + (1 - \kappa)\, \theta, \qquad \kappa \text{ perto de } 1 \text{ (por exemplo, } 0{,}996) . \]
+<p><strong>LLM-JEPA.</strong> O modelo de linguagem mantém a multa de tokens e ganha um termo para duas descrições do mesmo conteúdo, como um pedido em texto e o código que o resolve:</p>
+\[ \mathcal{L} = \mathcal{L}_{\text{tokens}} + \lambda\, d\!\left(P_\phi(E_\theta(\text{texto})),\; E_\theta(\text{código})\right) . \]
+<p>\(d\) é uma distância entre vetores; o artigo usa uma baseada no cosseno do ângulo entre eles.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O objetivo de treino é a pergunta que a multa faz. A de sempre, “qual é o próximo byte?”, olha um passo só e cobra cada detalhe. A previsão de vários tokens soma cabeças que preveem bytes mais à frente (na conta à mão, 1,61 + 0,5 × 2,30 ≈ 2,76), e a prova continua sendo o próximo byte. O JEPA prevê o resumo em vetor do que vem e mede a distância até o alvo, com cuidado para não colapsar tudo num vetor só. Os dois somam um objetivo ao de sempre; as vantagens relatadas aparecem em modelos grandes.</div>
 
