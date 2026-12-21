@@ -55,13 +55,15 @@
 
 <section class="teoria">
 <h2>Em equações</h2>
-<p>Com \(n\) pedidos, o <strong>pass@1</strong> é a fração em que a primeira resposta passa em todos os testes:</p>
+<p>Com \(n\) pedidos, o <strong>pass@1</strong> é a fração dos pedidos cuja primeira resposta passa em todos os testes:</p>
 \[ \text{pass@}1 = \frac{1}{n} \sum_{i=1}^{n} \mathbb{1}\big[\text{a 1ª resposta ao pedido } i \text{ passa em todos os casos}\big] . \]
-<p>Para \(k\) tentativas, o artigo do Codex usa uma conta que aproveita melhor os sorteios. Gere \(m \ge k\) respostas por pedido; se \(c\) delas passam, a chance de pelo menos uma entre \(k\) escolhidas ao acaso passar é</p>
+<p>Para \(k\) tentativas, o artigo do Codex (Chen e outros, 2021) usa uma conta que aproveita melhor os sorteios. Gere \(m \ge k\) respostas por pedido; se \(c\) delas passam, a chance de pelo menos uma entre \(k\) escolhidas ao acaso passar é a fórmula abaixo. As \(m\) respostas precisam ser sorteadas com temperatura (pílula 3b); com a decisão gulosa, sairiam todas iguais.</p>
 \[ \text{pass@}k = 1 - \frac{\binom{m - c}{k}}{\binom{m}{k}} . \]
 <p>O \(\binom{m}{k}\) conta de quantas formas se escolhem \(k\) respostas entre \(m\); o de cima conta as escolhas só com respostas erradas. Exemplo: \(m = 10\) respostas, \(c = 2\) certas, \(k = 1\): \(1 - 8/10 = 0{,}2\). Com \(k = 5\): \(1 - \binom{8}{5}/\binom{10}{5} = 1 - 56/252 \approx 0{,}78\).</p>
-<p>Repare que o carimbo do verificador não entra em nenhuma dessas contas. Ele mede uma propriedade da forma, \(\mathbb{1}[\text{é uma função com return}]\), e uma função com <code>return 2</code> passa nele e falha em quase todo caso de teste. Aqui \(\text{pass@}1\) fica desconhecido: para escrever um número, seria preciso rodar o código.</p>
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p>Repare que o carimbo do verificador não entra em nenhuma dessas contas. Ele mede uma propriedade da forma, \(\mathbb{1}[\text{é uma função com return}]\), e uma função com <code>return 2</code> passa nele e falha em quase todo caso de teste. Ainda assim, ele dá um teto: uma resposta que nem é Python falha em todo teste, então</p>
+\[ \text{pass@}1 \;\le\; \frac{1}{n} \sum_{i=1}^{n} \mathbb{1}\big[\text{a resposta } i \text{ é Python válido}\big] . \]
+<p>Para as versões cujas 24 respostas não são Python, isso já força pass@1 = 0. Onde há Python válido, o número fica desconhecido: para escrevê-lo, seria preciso rodar o código. A forma é condição necessária, não suficiente.</p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O verificador de sintaxe dá carimbos de forma, e o melhor deles, “forma com return”, ainda pode esconder uma função errada, como <code>return 2</code> para contar. Acerto só se mede rodando a função em casos reservados, numa caixa isolada; aqui nada é executado, e o pass@1 fica desconhecido, não zero. Das 120 respostas, 114 são inválidas e nenhuma tem return. As tarefas de teste ficam guardadas para o fim, para continuarem sendo uma prova.</div>

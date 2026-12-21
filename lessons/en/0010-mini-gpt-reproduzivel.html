@@ -40,20 +40,20 @@
 <p>Perplexity is the same one from lesson 2b: e raised to the penalty, that is, “how many options the model is torn between.” Before training, the perplexity is about 302, more than the 256 bytes that exist. That means the model gives the right byte, on average, less probability than a 1-in-256 guess (penalty ln 256 ≈ 5.55): the randomly initialized model does a bit worse than uniform guessing, as in the test in lesson 9b. The bigram model drops to about 33. The trained mini-GPT, to about 19.</p>
 <p>The mini-GPT won, on this track. What does that win tell us? That, on average, it gives more probability to the right bytes of these two exam texts than the bigram model does. That’s all. It doesn’t say it writes well, as lesson 10b will show, and it doesn’t say it would win on other texts or with another training recipe.</p>
 
-<figure><img src="../../assets/fig/f10a-curva.en.svg" alt="The chapter 10 mini-GPT trained for 150 steps, seed 41. The penalty on the training batches keeps going down; the validation penalty goes down to about 2.9 and then rises. The chapter stops at 36 steps; lesson 10d comes back to this graph." loading="lazy"><figcaption>The chapter 10 mini-GPT trained for 150 steps, seed 41. The penalty on the training batches keeps going down; the validation penalty goes down to about 2.9 and then rises. The chapter stops at 36 steps; lesson 10d comes back to this graph.</figcaption></figure>
+<figure><img src="../../assets/fig/f10a-curva.en.svg" alt="The chapter 10 mini-GPT trained for 150 steps, seed 41. The penalty on the training batches goes down almost every time; the validation penalty goes down to about 2.8, near step 60, and then rises. The dashed line is the bigram trained for 36 steps. The chapter stops at 36 steps; lesson 10d comes back to this graph." loading="lazy"><figcaption>The chapter 10 mini-GPT trained for 150 steps, seed 41. The penalty on the training batches goes down almost every time; the validation penalty goes down to about 2.8, near step 60, and then rises. The dashed line is the bigram trained for 36 steps. The chapter stops at 36 steps; lesson 10d comes back to this graph.</figcaption></figure>
 
 <section class="teoria">
 <h2>In equations</h2>
 <p><strong>The unit.</strong> With \(N\) validation targets, each counted once, the score is the average penalty, in nats per byte:</p>
 \[ \bar{\ell} = \frac{1}{N} \sum_{i=1}^{N} -\ln p_\theta\big(y_i \mid \text{context}_i\big), \qquad N = 147 . \]
-<p>The validation windows use a stride equal to \(T\), so no target enters the sum twice. The same ruler holds for the bigram, which counts pairs in the same sampled batches and smooths with \(\alpha = 0.1\):</p>
+<p>The validation windows use a stride equal to \(T\), so no target enters the sum twice. The same yardstick applies to the bigram, which counts pairs in the same \(36 \times 4\) sampled batches and smooths with \(\alpha = 0.1\):</p>
 \[ p_{\text{bigram}}(b \mid a) = \frac{c(a, b) + \alpha}{c(a) + 256\, \alpha} . \]
 <p>Here \(c(a, b)\) is how many times byte \(b\) came right after \(a\) in training, and \(c(a)\) how many times \(a\) appeared with something after it.</p>
 <p><strong>From the score to an intuition.</strong> The perplexity \(e^{\bar{\ell}}\) says how many equally likely options the model seems torn between at each byte (lesson 2b):</p>
-\[ e^{2.93} \approx 18.7 \quad (\text{mini-GPT}), \qquad e^{3.51} \approx 33.3 \quad (\text{bigram}), \qquad e^{5.71} \approx 302 \quad (\text{start}) . \]
-<p>The start goes above 256 because the random model is worse than guessing every byte with equal probability: it confidently gives high probability to wrong bytes.</p>
-<p><strong>How much the model saw.</strong> Each step uses \(B \cdot T = 4 \cdot 64 = 256\) targets; 36 steps give \(36 \cdot 256 = 9216\) training targets, many of them repeated, because there are few texts. The graph above shows what happens when that number grows too much.</p>
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+\[ e^{2.93} \approx 18.7 \quad (\text{mini-GPT}), \qquad e^{3.506} \approx 33.3 \quad (\text{bigram}), \qquad e^{5.71} \approx 302 \quad (\text{start}) . \]
+<p>The starting perplexity exceeds 256 because the randomly initialized model is worse than guessing every byte with equal probability: it confidently gives high probability to wrong bytes.</p>
+<p><strong>How much the model saw.</strong> Each step uses \(B \cdot T = 4 \cdot 64 = 256\) targets; 36 steps give \(36 \cdot 256 = 9{,}216\) training targets, many of them repeated, because there are few texts. The graph above shows what happens when that number grows too much.</p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> A comparison counts when both models run on the same track: the same training data (the bigram sees exactly the transitions the GPT saw), the same exam split off beforehand (two whole texts neither one saw) and the same stopwatch (penalty per byte, added up question by question and divided by the total). In this race, the mini-GPT scored about 2.93 against the bigram’s 3.51: perplexity 19 against 33.</div>

@@ -40,20 +40,20 @@
 <p>A perplexidade é a da pílula 2b: e elevado à multa, ou seja, “entre quantas opções o modelo está em dúvida”. Antes de treinar, a perplexidade é cerca de 302, mais do que os 256 bytes que existem. Isso quer dizer que o modelo dá ao byte certo, em média, menos chance que o chute de 1 em 256 (multa ln 256 ≈ 5,55): os pesos sorteados no começo ficam um pouco pior que sortear às cegas, como no teste da pílula 9b. O bigrama cai para cerca de 33. O mini-GPT treinado, para cerca de 19.</p>
 <p>O mini-GPT venceu, nesta pista. O que essa vitória diz? Que, em média, ele dá mais chance aos bytes certos destes dois textos de prova que o bigrama. Só isso. Não diz que ele escreve bem, como a pílula 10b vai mostrar, e não diz que venceria com outros textos ou outra receita de treino.</p>
 
-<figure><img src="../assets/fig/f10a-curva.pt.svg" alt="O mini-GPT do capítulo 10 treinado por 150 passos, semente 41. A multa nos lotes de treino desce quase sempre; a da validação desce até uns 2,9 e depois sobe. O capítulo para em 36 passos; a pílula 10d volta a esse gráfico." loading="lazy"><figcaption>O mini-GPT do capítulo 10 treinado por 150 passos, semente 41. A multa nos lotes de treino desce quase sempre; a da validação desce até uns 2,9 e depois sobe. O capítulo para em 36 passos; a pílula 10d volta a esse gráfico.</figcaption></figure>
+<figure><img src="../assets/fig/f10a-curva.pt.svg" alt="O mini-GPT do capítulo 10 treinado por 150 passos, semente 41. A multa nos lotes de treino desce quase sempre; a da validação desce até uns 2,8, perto do passo 60, e depois sobe. A linha tracejada é o bigrama treinado com 36 passos. O capítulo para em 36 passos; a pílula 10d volta a esse gráfico." loading="lazy"><figcaption>O mini-GPT do capítulo 10 treinado por 150 passos, semente 41. A multa nos lotes de treino desce quase sempre; a da validação desce até uns 2,8, perto do passo 60, e depois sobe. A linha tracejada é o bigrama treinado com 36 passos. O capítulo para em 36 passos; a pílula 10d volta a esse gráfico.</figcaption></figure>
 
 <section class="teoria">
 <h2>Em equações</h2>
 <p><strong>A unidade.</strong> Com \(N\) respostas de validação, cada uma contada uma vez, a nota é a multa média, em nats por byte:</p>
 \[ \bar{\ell} = \frac{1}{N} \sum_{i=1}^{N} -\ln p_\theta\big(y_i \mid \text{contexto}_i\big), \qquad N = 147 . \]
-<p>As janelas de validação usam passo igual a \(T\), para que nenhuma resposta entre duas vezes na soma. A mesma régua vale para o bigrama, que conta pares no mesmo lote sorteado e suaviza com \(\alpha = 0{,}1\):</p>
+<p>As janelas de validação usam passo igual a \(T\), para que nenhuma resposta entre duas vezes na soma. A mesma régua vale para o bigrama, que conta pares nos mesmos \(36 \times 4\) lotes sorteados e suaviza com \(\alpha = 0{,}1\):</p>
 \[ p_{\text{bigrama}}(b \mid a) = \frac{c(a, b) + \alpha}{c(a) + 256\, \alpha} . \]
 <p>Aqui \(c(a, b)\) é quantas vezes o byte \(b\) veio logo depois de \(a\) no treino, e \(c(a)\) quantas vezes \(a\) apareceu com alguém depois.</p>
 <p><strong>Do placar para uma intuição.</strong> A perplexidade \(e^{\bar{\ell}}\) diz entre quantas opções igualmente prováveis o modelo parece hesitar a cada byte (pílula 2b):</p>
-\[ e^{2{,}93} \approx 18{,}7 \quad (\text{mini-GPT}), \qquad e^{3{,}51} \approx 33{,}3 \quad (\text{bigrama}), \qquad e^{5{,}71} \approx 302 \quad (\text{início}) . \]
+\[ e^{2{,}93} \approx 18{,}7 \quad (\text{mini-GPT}), \qquad e^{3{,}506} \approx 33{,}3 \quad (\text{bigrama}), \qquad e^{5{,}71} \approx 302 \quad (\text{início}) . \]
 <p>O começo passa de 256 porque o modelo sorteado é pior do que chutar todos os bytes com a mesma chance: ele dá chance alta, com convicção, a bytes errados.</p>
-<p><strong>Quanto o modelo viu.</strong> Cada passo usa \(B \cdot T = 4 \cdot 64 = 256\) respostas; 36 passos dão \(36 \cdot 256 = 9216\) respostas de treino, muitas repetidas, porque há poucos textos. O gráfico acima mostra o que acontece quando esse número cresce demais.</p>
-<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+<p><strong>Quanto o modelo viu.</strong> Cada passo usa \(B \cdot T = 4 \cdot 64 = 256\) respostas; 36 passos dão \(36 \cdot 256 = 9{.}216\) respostas de treino, muitas repetidas, porque há poucos textos. O gráfico acima mostra o que acontece quando esse número cresce demais.</p>
+<p><small>Os símbolos do curso estão na <a href="../reference/notacao.html">tabela de notação</a>, que também avisa quando uma letra muda de papel de um capítulo para outro.</small></p>
 </section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Uma comparação vale quando os dois modelos correm na mesma pista: os mesmos dados de treino (o bigrama vê exatamente as transições que o GPT viu), a mesma prova separada antes (dois textos inteiros que nenhum viu) e o mesmo relógio (multa por byte, somada pergunta a pergunta e dividida pelo total). Nessa corrida, o mini-GPT fez cerca de 2,93 contra 3,51 do bigrama: perplexidade 19 contra 33.</div>
