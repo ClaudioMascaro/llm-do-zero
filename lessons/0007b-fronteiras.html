@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>7b · Não invente fronteiras</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0007b-fronteiras.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 7 · pílula 2 de 2 · 10 min</p>
 <h1>Não invente fronteiras</h1>
@@ -18,6 +21,8 @@ entrada [7, 9]  →  respostas [9, 2]</pre>
 <p>Por isso, aqui, cada texto é cortado sozinho. E o segundo texto, <code>[90, 91]</code>? Ele tem só 2 IDs, e T = 2 pede 3. Ele não rende nenhuma janela, e a sobra é descartada. Perdemos algumas perguntas, mas nenhuma é inventada. Neste capítulo, para simplificar, a sobra é sempre descartada. No capítulo 10, na prova, a última janela pode ser mais curta e ainda contar, desde que continue dentro de um texto só.</p>
 <p>Dizendo de novo: uma janela vive dentro de um texto só. Modelos grandes juntam textos para não desperdiçar, mas colocam um marcador de fronteira entre eles. Este laboratório não usa marcador, então simplesmente não junta.</p>
 
+<figure><img src="../assets/fig/f07b-fronteiras.pt.svg" alt="Colar “gato.” e “sol.” num texto só cria janelas que cruzam a fronteira (em vermelho). Cortar cada texto separado evita essas perguntas falsas." loading="lazy"><figcaption>Colar “gato.” e “sol.” num texto só cria janelas que cruzam a fronteira (em vermelho). Cortar cada texto separado evita essas perguntas falsas.</figcaption></figure>
+
 <h2>Segunda fronteira: entre treino e prova</h2>
 <p>Lembra da pílula 2a? A prova só vale se o aluno nunca viu as questões. Com janelas, isso tem uma armadilha.</p>
 <p>Na pílula 7a, as janelas vizinhas de “banana” dividiam quase tudo: “b a n” e “a n a” têm “a n” em comum. Agora imagine que cortamos todas as janelas primeiro e depois sorteamos quais vão para o treino e quais para a prova. Janelas quase iguais cairiam dos dois lados. A prova estaria cheia de questões que o aluno já viu, com uma letra de diferença. A nota ficaria boa, mas seria decoreba.</p>
@@ -33,6 +38,18 @@ entrada [7, 9]  →  respostas [9, 2]</pre>
 <p>Como provar que a prova não vazou? O teste deste capítulo usa um texto de prova que não se parece com nada do treino: <code>§§§§</code>. O símbolo § vira os bytes 194 e 167, que não aparecem em “mar azul” nem em “mar calmo”, os dois textos de treino.</p>
 <p>O BPE treinado nesses dois textos aprende três fusões: “ar”, depois “mar”, depois “mar ” com o espaço. Nenhuma serve para §, então a prova continua como 8 bytes crus. O teste confere que os dois lados têm janelas, que os bytes 194 e 167 aparecem nas janelas da prova e <strong>nunca</strong> nas do treino, e que a prova continua em bytes crus, sem nenhuma fusão.</p>
 <p>Veja com números o que ele pegaria: se o <code>§§§§</code> entrasse no ajuste do BPE, a primeira fusão aprendida seria justamente o § (194 com 167), e a segunda, o par “§§”. A prova cairia de 8 IDs para 2. O tokenizador teria estudado a prova antes dela, e o teste falharia. Um teste que não consegue falhar não prova nada.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p>Escreva a coleção de textos como \(D_1, D_2, \dots, D_m\), com tamanhos \(L_1, \dots, L_m\). A regra da primeira fronteira é: as janelas saem de cada texto separado, e o total é a soma das contas da pílula 7a,</p>
+\[ N_{\text{total}} = \sum_{i=1}^{m} N(L_i), \qquad N(L) = \left\lfloor \frac{L - T - 1}{s} \right\rfloor + 1 . \]
+<p>Se você colasse tudo num texto só, apareceriam janelas a mais: as que começam perto do fim de \(D_1\) e terminam dentro de \(D_2\). Com passo 1, uma janela que começa na posição \(j\) do texto colado cruza a fronteira quando \(L_1 - T \le j \le L_1 - 1\): são até \(T\) perguntas falsas por fronteira, todas pedindo ao modelo que adivinhe o começo de um texto a partir do fim de outro.</p>
+<p>A segunda fronteira é sobre conjuntos. Separe os textos em treino e validação antes de qualquer outra coisa:</p>
+\[ \mathcal{D}_{\text{treino}} \cap \mathcal{D}_{\text{val}} = \varnothing . \]
+<p>Leia o símbolo \(\cap\) como “o que está nos dois” e \(\varnothing\) como “nada”. A ordem importa: primeiro dividir, depois treinar o BPE (capítulo 6) só com \(\mathcal{D}_{\text{treino}}\), e só então cortar janelas. Se o BPE visse a validação, a prova deixaria de ser nova.</p>
+<p>Um teste que consegue falhar é uma afirmação do tipo “se \(A\) quebrar, o teste avisa”. Aqui: se uma janela cruzasse a fronteira, ela conteria bytes de dois textos, e a verificação “todos os IDs da janela vêm do mesmo \(D_i\)” falharia.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Duas fronteiras não podem ser atravessadas. Entre dois textos: uma janela vive num texto só, e a sobra curta é descartada, para não inventar transições como 2 → 90. Entre treino e prova: separe por texto inteiro, ajuste o BPE só no treino e só então corte as janelas, senão janelas quase iguais caem dos dois lados. Primeiro separa, depois ajusta, depois corta.</div>
 

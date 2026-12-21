@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>5c · Descer um vale comprido</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0005c-descer-o-vale.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 5 · pílula 3 de 4 · 11 min</p>
 <h1>Descer um vale comprido</h1>
@@ -38,6 +41,8 @@ w2: 1 − 0,01 × 100 = 0</pre>
 <p>Com 0,019, a distância no chão só encolhe para 0,981<sup>100</sup> ≈ 0,15 do que era: ainda falta muito. A parede impede uma taxa maior, e o chão fica lento. Dizendo de novo: a direção mais íngreme manda no tamanho do passo, e a mais plana paga o preço.</p>
 <p>Isso explica uma coisa que você vai ver em todo treino de verdade: se a taxa é grande demais, a multa não cai devagar, ela <strong>explode</strong> de uma vez.</p>
 
+<figure><img src="../assets/fig/f05c-teto.pt.svg" alt="O fator que multiplica cada direção a cada passo, . Na parede (), ele passa de 1 quando passa de 0,02: é o teto." loading="lazy"><figcaption>O fator que multiplica cada direção a cada passo, \(|1 - \eta c|\). Na parede (\(c = 100\)), ele passa de 1 quando \(\eta\) passa de 0,02: é o teto.</figcaption></figure>
+
 <h2>O momento: uma bola que ganha velocidade</h2>
 <p class="story">Troque a pessoa de olhos vendados por uma bola de boliche rolando no vale. Ela não para a cada passo para sentir o chão: ela tem velocidade. Na direção do chão, a inclinação empurra sempre para o mesmo lado, e a bola vai acelerando. Na direção da parede, a inclinação troca de lado a cada batida, e os empurrões se cancelam. A bola desce rápido pelo meio do vale, sem quicar tanto.</p>
 <p>O <dfn>momento</dfn> faz isso com uma memória v, a velocidade:</p>
@@ -45,6 +50,25 @@ w2: 1 − 0,01 × 100 = 0</pre>
 w = w − taxa × v</pre>
 <p>Com números: o gradiente é [1, 0] duas vezes seguidas, e a taxa é 0,1. No primeiro passo, v = [1, 0] e w1 anda 0,1. No segundo, v = 0,9 × 1 + 1 = 1,9, e w1 anda 0,19. Se o empurrão continuar igual, a velocidade cresce até perto de 10 vezes o gradiente (1 + 0,9 + 0,81 + … = 10). Quando o empurrão troca de lado, os termos se cancelam.</p>
 <p>E o teto? Se a velocidade chega a 10 vezes o gradiente, a parede não explodiria? Não, porque na parede os empurrões trocam de lado e se cancelam em vez de se somar. Com momento 0,9, o teto da parede sobe de 2 / 100 = 0,02 para 2 × (1 + 0,9) / 100 = 0,038. Perto do teto, porém, a bola quica muito. Por isso usamos uma taxa bem abaixo dele, 0,005: no chão, a velocidade acumulada faz esse 0,005 valer quase 0,05. Em 100 passos, a multa fica em cerca de 0,00042, perto de 25 vezes menor que o melhor SGD da tabela.</p>
+
+<figure><img src="../assets/fig/f05c-vale.pt.svg" alt="À esquerda, os primeiros passos no vale: o SGD ziguezagueia na parede e se arrasta no chão; o momento anda mais no chão. À direita, a multa em 100 passos, com 0,021 explodindo." loading="lazy"><figcaption>À esquerda, os primeiros passos no vale: o SGD ziguezagueia na parede e se arrasta no chão; o momento anda mais no chão. À direita, a multa em 100 passos, com 0,021 explodindo.</figcaption></figure>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p>O vale da pílula é a multa \(\mathcal{L}(\mathbf{w}) = \tfrac{1}{2}\big(c_1 w_1^2 + c_2 w_2^2\big)\) com \(c_1 = 1\) e \(c_2 = 100\). O gradiente é \(\nabla \mathcal{L} = (c_1 w_1,\; c_2 w_2)\). O passo do gradiente é</p>
+\[ \mathbf{w}_{k+1} = \mathbf{w}_k - \eta\, \nabla \mathcal{L}(\mathbf{w}_k) . \]
+<p>Como cada direção só depende dela mesma, o passo se separa em duas contas:</p>
+\[ w_{i,k+1} = (1 - \eta c_i)\, w_{i,k} \qquad\Longrightarrow\qquad w_{i,k} = (1 - \eta c_i)^{k}\, w_{i,0} . \]
+<p>Leia o fator \(1 - \eta c_i\). Se \(|1 - \eta c_i| < 1\), a direção encolhe a cada passo e chega ao fundo. Se passa de 1, ela cresce: explode. Resolvendo a desigualdade:</p>
+\[ |1 - \eta c_i| < 1 \iff 0 < \eta < \frac{2}{c_i} . \]
+<p>Todas as direções precisam obedecer, então a mais íngreme manda: \(\eta < 2/c_{\max} = 2/100 = 0{,}02\). É o teto da figura acima. Exatamente em 0,02, o fator na parede é \(-1\): o peso troca de sinal para sempre, e a multa fica parada em 50.</p>
+<p>E o chão? Com \(\eta = 0{,}019\), ele encolhe pelo fator \(0{,}981\) a cada passo. Depois de 100 passos, \(0{,}981^{100} \approx 0{,}15\), e a multa fica em \(\tfrac{1}{2}(0{,}15)^2 \approx 0{,}011\): o número do placar. A parede limita a taxa, e o chão paga a conta.</p>
+<p><strong>O momento</strong> guarda uma velocidade \(\mathbf{v}\) que soma os gradientes, com memória \(\beta\):</p>
+\[ \mathbf{v}_{k+1} = \beta\, \mathbf{v}_k + \nabla \mathcal{L}(\mathbf{w}_k), \qquad \mathbf{w}_{k+1} = \mathbf{w}_k - \eta\, \mathbf{v}_{k+1} . \]
+<p>Onde o gradiente aponta sempre para o mesmo lado, a velocidade se acumula: \(1 + \beta + \beta^2 + \cdots = 1/(1-\beta)\). Com \(\beta = 0{,}9\), o passo no chão fica até 10 vezes maior. Onde o gradiente troca de lado, as parcelas se cancelam. A mesma análise de antes, agora com duas variáveis por direção, dá um teto mais alto:</p>
+\[ \eta\, c < 2(1 + \beta) \qquad\Longrightarrow\qquad \eta < \frac{2(1 + 0{,}9)}{100} = 0{,}038 . \]
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Num vale comprido, uma direção é muito mais íngreme que a outra. Cada passo multiplica a distância de cada direção por (1 − taxa × curva), e, se esse número ficar abaixo de −1, o treino explode. Por isso a direção íngreme impõe o teto da taxa (aqui 2 / 100 = 0,02), e a direção plana anda devagar. O momento guarda uma velocidade: soma empurrões que vão sempre para o mesmo lado e cancela os que trocam de lado. Com ele, a multa caiu de 0,011 para 0,00042 nos mesmos 100 passos.</div>
 
