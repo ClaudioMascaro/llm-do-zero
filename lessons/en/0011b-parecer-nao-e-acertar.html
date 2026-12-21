@@ -55,13 +55,15 @@
 
 <section class="teoria">
 <h2>In equations</h2>
-<p>With \(n\) requests, <strong>pass@1</strong> is the fraction in which the first answer passes every test:</p>
+<p>With \(n\) requests, <strong>pass@1</strong> is the fraction of requests whose first answer passes every test:</p>
 \[ \text{pass@}1 = \frac{1}{n} \sum_{i=1}^{n} \mathbb{1}\big[\text{the 1st answer to request } i \text{ passes every case}\big] . \]
-<p>For \(k\) tries, the Codex paper uses a calculation that makes better use of the samples. Generate \(m \ge k\) answers per request; if \(c\) of them pass, the probability that at least one of \(k\) answers picked at random passes is</p>
+<p>For \(k\) tries, the Codex paper (Chen et al., 2021) uses a calculation that makes better use of the samples. Generate \(m \ge k\) answers per request; if \(c\) of them pass, the probability that at least one of \(k\) answers picked at random passes is the formula below. The \(m\) answers have to be sampled with temperature (lesson 3b); with greedy decoding, they’d all come out the same.</p>
 \[ \text{pass@}k = 1 - \frac{\binom{m - c}{k}}{\binom{m}{k}} . \]
-<p>\(\binom{m}{k}\) counts how many ways there are to choose \(k\) answers out of \(m\); the one on top counts the choices made only of wrong answers. Example: \(m = 10\) answers, \(c = 2\) right, \(k = 1\): \(1 - 8/10 = 0.2\). With \(k = 5\): \(1 - \binom{8}{5}/\binom{10}{5} = 1 - 56/252 \approx 0.78\).</p>
-<p>Notice that the checker’s stamp doesn’t enter either calculation. It measures a property of the shape, \(\mathbb{1}[\text{is a function with return}]\), and a function with <code>return 2</code> passes it and fails almost every test case. Here \(\text{pass@}1\) stays unknown: to write a number, you’d have to run the code.</p>
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+<p>\(\binom{m}{k}\) counts how many ways there are to choose \(k\) answers out of \(m\); the numerator counts the choices made only of wrong answers. Example: \(m = 10\) answers, \(c = 2\) right, \(k = 1\): \(1 - 8/10 = 0.2\). With \(k = 5\): \(1 - \binom{8}{5}/\binom{10}{5} = 1 - 56/252 \approx 0.78\).</p>
+<p>Notice that the checker’s stamp doesn’t enter either calculation. It measures a property of the form, \(\mathbb{1}[\text{is a function with return}]\), and a function with <code>return 2</code> passes it and fails almost every test case. Even so, it gives a ceiling: an answer that isn’t even Python fails every test, so</p>
+\[ \text{pass@}1 \;\le\; \frac{1}{n} \sum_{i=1}^{n} \mathbb{1}\big[\text{answer } i \text{ is valid Python}\big] . \]
+<p>For the versions whose 24 answers aren’t Python, that already forces pass@1 = 0. Where there is valid Python, the number stays unknown: to write it, you’d have to run the code. The form is a necessary condition, not a sufficient one.</p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> The syntax checker gives shape stamps, and the best one, “shape with return,” can still hide a wrong function, like <code>return 2</code> for counting. Correctness can only be measured by running the function on held-out cases, in an isolated sandbox; here nothing is executed, and pass@1 stays unknown, not zero. Of the 120 answers, 114 are invalid and none has a return. The test tasks are saved for the end, so they stay a real exam.</div>

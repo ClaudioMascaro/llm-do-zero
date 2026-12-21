@@ -49,7 +49,7 @@ sum             =  [7.2   2.8]</pre>
 <h2>Here softmax picks positions, not letters</h2>
 <p>In lesson 3b, softmax gave the probability of each letter in the vocabulary. Here it gives the weight of each <strong>position</strong> in the window. Same formula, applied to something else. In the weight table from 8a, each row still adds up to 1.</p>
 
-<figure><img src="../../assets/fig/f08b-atencao.en.svg" alt="Attention weights learned by the chapter 10 mini-GPT for “Lia leva a cesta” (block 1, head 1). Unlike the average from lesson 8a, each row chooses where to look; above the diagonal, everything is still zero." loading="lazy"><figcaption>Attention weights \(w_{ts}\) learned by the chapter 10 mini-GPT for “Lia leva a cesta” (block 1, head 1). Unlike the average from lesson 8a, each row chooses where to look; above the diagonal, everything is still zero.</figcaption></figure>
+<figure><img src="../../assets/fig/f08b-atencao.en.svg" alt="Attention weights w_ts learned by the chapter 10 mini-GPT for “Lia leva a cesta” (block 1, head 1). Unlike the average from lesson 8a, each row chooses where to look; above the diagonal, everything is still zero." loading="lazy"><figcaption>Attention weights \(w_{ts}\) learned by the chapter 10 mini-GPT for “Lia leva a cesta” (block 1, head 1). Unlike the average from lesson 8a, each row chooses where to look; above the diagonal, everything is still zero.</figcaption></figure>
 
 <h2>The mask, now with −∞</h2>
 <p>How do we stop a position from looking at the future? Before softmax, we replace the future scores with <strong>−∞</strong> (minus infinity). Softmax raises e to the score, and e<sup>−∞</sup> is 0. Zero weight: the future drops out of the average. That 0 is the triangle of zeros in the table from 8a.</p>
@@ -59,16 +59,17 @@ sum             =  [7.2   2.8]</pre>
 <h2>In equations</h2>
 <p>Each position gets three vectors, all made from \(\mathbf{h}_t\) with learned tables. In this course, vectors are rows, like the rows of the table \(H\); that’s why the table goes on the right:</p>
 \[ \mathbf{q}_t = \mathbf{h}_t W_Q, \qquad \mathbf{k}_t = \mathbf{h}_t W_K, \qquad \mathbf{v}_t = \mathbf{h}_t W_V, \qquad W_Q, W_K, W_V \in \mathbb{R}^{C \times d} . \]
-<p>The query \(\mathbf{q}\) is the question (“what am I looking for?”), the key \(\mathbf{k}\) is the label (“what do I have?”) and the value \(\mathbf{v}\) is the content that gets passed along. The score for how much position \(t\) wants to look at \(s\) is the dot product:</p>
-\[ a_{ts} = \mathbf{q}_t \cdot \mathbf{k}_s = \sum_{i=1}^{d} q_{t,i}\, k_{s,i} . \]
-<p>The scores become weights through the softmax, over the past only:</p>
+<p>\(d\) is the size of \(\mathbf{q}\), \(\mathbf{k}\) and \(\mathbf{v}\); with a single head, \(d = C\). The query \(\mathbf{q}\) is the question (“what am I looking for?”), the key \(\mathbf{k}\) is the label (“what do I have?”) and the value \(\mathbf{v}\) is the content that gets passed along. The score for how much position \(t\) wants to look at \(s\) is the dot product:</p>
+\[ a_{ts} = \frac{\mathbf{q}_t \cdot \mathbf{k}_s}{\sqrt{d}} = \frac{1}{\sqrt{d}} \sum_{i=1}^{d} q_{t,i}\, k_{s,i} . \]
+<p>Dividing by \(\sqrt{d}\) is the rescaling from step 2 of the worked example; the reason comes in lesson 8c. The scores become weights through the softmax, over the past only (\(s'\) is just another name for running through the positions up to \(t\)):</p>
 \[ w_{ts} = \frac{e^{a_{ts}}}{\sum_{s' \le t} e^{a_{ts'}}} \;\; (s \le t), \qquad w_{ts} = 0 \;\; (s > t) . \]
 <p>And the output is the weighted average of the values, the same idea as lesson 8a with learned weights:</p>
 \[ \mathbf{o}_t = \sum_{s \le t} w_{ts}\, \mathbf{v}_s . \]
-<p>The \(-\infty\) trick merges the two lines of \(w_{ts}\) into one. Add to the score a mask \(M_{ts} = 0\) when \(s \le t\) and \(M_{ts} = -\infty\) when \(s > t\). Since \(e^{-\infty} = 0\), the softmax gives the future zero weight without any special rule. In table form, with \(Q = H W_Q\), \(K = H W_K\) and \(V = H W_V\):</p>
-\[ O = \operatorname{softmax}\!\big(Q K^{\top} + M\big)\, V . \]
-<p>The softmax is applied to each row. In lesson 8c, the score also gets divided by \(\sqrt{d}\).</p>
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+<p>In the worked example, for position 2: scores \(a_{2s} = (1.41,\; 0,\; 0.71)\), weights \(w_{2s} \approx (0.58,\; 0.14,\; 0.28)\) and output \(\mathbf{o}_2 \approx [7.2,\; 2.8]\).</p>
+<p>The \(-\infty\) trick merges the two cases of \(w_{ts}\) into one. Add to the score a mask \(M_{ts} = 0\) when \(s \le t\) and \(M_{ts} = -\infty\) when \(s > t\). Since \(e^{-\infty} = 0\), the softmax gives the future zero weight without any special rule. In table form, with \(Q = H W_Q\), \(K = H W_K\) and \(V = H W_V\):</p>
+\[ O = \operatorname{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d}} + M\right) V . \]
+<p>The softmax is applied to each row.</p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> The dot product measures how well two vectors match. Each position becomes three vectors, each from a learned matrix: query (the question), key (the label) and value (the content). Each position’s score is the dot product of the query with its key, divided by √d. Softmax turns the scores into weights that add up to 1, with the future at −∞, meaning zero weight. The output is the weighted average of the values. It’s the average from 8a, only with weights the model picks itself.</div>

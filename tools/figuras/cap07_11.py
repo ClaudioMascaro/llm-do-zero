@@ -60,7 +60,7 @@ def f07a_v2(lang, T):
     ax.axis("off")
     for j, ch in enumerate(texto):
         caixa(ax, j, 3.2, ch, CINZA, alpha=.25)
-        ax.text(j, 3.82, f"t={j}", ha="center", fontsize=9, color=CINZA)
+        ax.text(j, 3.82, f"$x_{j}$", ha="center", fontsize=10, color=CINZA)
     for k in range(3):
         y = 2.0 - k * 1.0
         for j in range(3):
@@ -85,14 +85,14 @@ def f07b(lang, T):
         caixa(ax, j, 2, ch, VERDE if j < len(a) else AZUL, w=.85, h=.7, alpha=.22)
     ax.axvline(len(a) - .5, ymin=.35, ymax=.95, color=TINTA, lw=1, ls=":")
     ax.text(len(a) - .5, 2.75, T("fronteira", "boundary"), ha="center", fontsize=9)
-    ax.annotate("", xy=(len(a) + 1.45, 1.05), xytext=(len(a) - 2.45, 1.05),
+    ax.annotate("", xy=(len(a) + .45, 1.05), xytext=(len(a) - 3.45, 1.05),
                 arrowprops=dict(arrowstyle="<->", color=VERMELHO, lw=1.6))
-    ax.text(len(a) - .5, .6, T("janela que cruza: “to.s” → prevê o começo de outro texto",
-                               "window that crosses: “to.s” → predicts the start of another text"),
+    ax.text(len(a) - .5, .6, T("janela que cruza (T = 3): entrada “to.”, respostas “o.s” → adivinhar “s” depois do ponto",
+                               "window that crosses (T = 3): input “to.”, targets “o.s” → guess “s” after the period"),
             ha="center", color=VERMELHO, fontsize=10)
     ax.annotate("", xy=(len(a) - .6, -.15), xytext=(-.4, -.15), arrowprops=dict(arrowstyle="<->", color=VERDE, lw=1.6))
     ax.annotate("", xy=(len(junto) - .6, -.15), xytext=(len(a) - .4, -.15), arrowprops=dict(arrowstyle="<->", color=AZUL, lw=1.6))
-    ax.text(len(a) - .5, -.55, T("janelas certas: cada uma dentro de um texto só", "right windows: each one inside a single text"),
+    ax.text(len(a) - .5, -.55, T("texto 1 / texto 2: toda janela certa cabe dentro de uma destas setas", "text 1 / text 2: every right window fits inside one of these arrows"),
             ha="center", fontsize=10)
     ax.set_xlim(-1, len(junto))
     ax.set_ylim(-.9, 3)
@@ -154,6 +154,7 @@ def f08b(lang, T):
     ax.set_yticks(range(len(rot)), rot)
     ax.set_xlabel(T("chave: posição lida", "key: position read"))
     ax.set_ylabel(T("consulta: posição que pergunta", "query: position asking"))
+    fig.colorbar(ax.images[0], ax=ax, fraction=.046, pad=.04, label=T("peso", "weight"))
     ax.set_title(T("Pesos de atenção aprendidos (bloco 1, cabeça 1)", "Learned attention weights (block 1, head 1)"), fontsize=11)
     return fig
 
@@ -173,7 +174,8 @@ def f08c_escala(lang, T):
     ax.plot(ds, com, "s-", label=T(r"$q\cdot k/\sqrt{d}$", r"$q\cdot k/\sqrt{d}$"))
     ax.plot(ds, [math.sqrt(d) for d in ds], ":", color=CINZA, label=r"$\sqrt{d}$")
     ax.set_xscale("log", base=2)
-    ax.set_xlabel(T("tamanho d de cada vetor", "size d of each vector"))
+    ax.set_xticks(ds, [str(d) for d in ds])
+    ax.set_xlabel(T("tamanho d de cada vetor (cada marca dobra o d)", "size d of each vector (each mark doubles d)"))
     ax.set_ylabel(T("desvio padrão das notas", "standard deviation of the scores"))
     ax.set_title(T("Notas com entradas sorteadas de variância 1", "Scores for random inputs with variance 1"), fontsize=11)
     ax.legend()
@@ -188,10 +190,11 @@ def f08c_cabecas(lang, T):
     for h, ax in enumerate(axs):
         ax.imshow(np.where(np.tril(np.ones_like(w[h])) > 0, w[h], np.nan), cmap="Greens", vmin=0, vmax=1)
         ax.grid(False)
-        ax.set_xticks([])
+        ax.set_xticks(range(len(rot)), rot, fontsize=8)
         ax.set_yticks([])
         ax.set_title(T(f"cabeça {h + 1}", f"head {h + 1}"), fontsize=10)
-    axs[0].set_yticks(range(len(rot)), rot, fontsize=7)
+    axs[0].set_yticks(range(len(rot)), rot, fontsize=8)
+    fig.colorbar(axs[-1].images[0], ax=list(axs), fraction=.012, pad=.02, label=T("peso", "weight"))
     fig.suptitle(T("As 4 cabeças do bloco 2 olham para lugares diferentes", "The 4 heads of block 2 look at different places"),
                  fontsize=11)
     return fig
@@ -221,7 +224,7 @@ def f09a_norma(lang, T):
         v = x[0, -1].numpy()
         n = model.blocks[1].norm_a(x)[0, -1].numpy()
         z = (v - v.mean()) / v.std()
-    fig, axs = plt.subplots(1, 2, figsize=(9, 3.3), sharey=True)
+    fig, axs = plt.subplots(1, 2, figsize=(9, 3.3), sharey=False)
     axs[0].bar(range(32), v, color=LARANJA)
     axs[0].set_title(T(f"antes: média {num(v.mean(), lang)}, desvio {num(v.std(), lang)}",
                        f"before: mean {num(v.mean(), lang)}, std {num(v.std(), lang)}"), fontsize=10)
@@ -240,7 +243,7 @@ def f09b_param(lang, T):
               (T("atenção (2 blocos)", "attention (2 blocks)"), sum(p.numel() for b in model.blocks for p in b.attn.parameters())),
               (T("MLP (2 blocos)", "MLP (2 blocks)"), sum(p.numel() for b in model.blocks for p in b.mlp.parameters())),
               (T("normalizações", "normalizations"), sum(p.numel() for n, p in model.named_parameters() if "norm" in n)),
-              (T("cabeça de saída", "output head"), model.head.weight.numel())]
+              (T("tabela de saída", "output table"), model.head.weight.numel())]
     total = sum(v for _, v in partes)
     fig, ax = plt.subplots(figsize=(6.8, 3.4))
     nomes = [p for p, _ in partes][::-1]
@@ -313,9 +316,11 @@ def f10b(lang, T):
         ax.bar(rot, top.values.numpy(), color=VERDE if tau == 1 else (AZUL if tau < 1 else LARANJA))
         ax.set_title(T(f"temperatura τ = {num(tau, lang, 1)}", f"temperature τ = {num(tau, lang, 1)}"), fontsize=10)
         ax.grid(axis="x", visible=False)
+        ax.axhline(1 / 256, color=CINZA, ls=":", lw=.9)
         virgula(ax, lang)
     axs[0].set_ylabel(T("chance do próximo byte", "probability of the next byte"))
-    fig.suptitle(T("Depois de “A a a a ”: as 6 maiores chances", "After “A a a a ”: the 6 largest probabilities"), fontsize=11, y=1.04)
+    axs[2].text(5.4, 1 / 256 + .012, "1/256", ha="right", fontsize=8, color=CINZA)
+    fig.suptitle(T("Depois de “A a a a ”: as 6 maiores chances", "After “A a a a ”: the 6 largest probabilities"), fontsize=11, y=1.1)
     return fig
 
 
@@ -326,7 +331,7 @@ def f11a(lang, T):
     ax.bar(nomes, vals, color=[CINZA, VERDE, LARANJA])
     for i, v in enumerate(vals):
         ax.text(i, v + .03, num(v, lang), ha="center")
-    ax.set_ylim(2.4, 3.4)
+    ax.set_ylim(0, 3.6)
     ax.set_ylabel(T("multa na prosa (nats por byte)", "penalty on prose (nats per byte)"))
     ax.grid(axis="x", visible=False)
     ax.set_title(T("Ler só código fez o modelo esquecer prosa", "Reading only code made the model forget prose"), fontsize=11)
