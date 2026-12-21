@@ -41,14 +41,14 @@ input [7, 9]  →  answers [9, 2]</pre>
 
 <section class="teoria">
 <h2>In equations</h2>
-<p>Write the collection of texts as \(D_1, D_2, \dots, D_m\), with lengths \(L_1, \dots, L_m\). The rule of the first boundary is: windows come from each text separately, and the total is the sum of lesson 7a’s counts,</p>
-\[ N_{\text{total}} = \sum_{i=1}^{m} N(L_i), \qquad N(L) = \left\lfloor \frac{L - T - 1}{s} \right\rfloor + 1 . \]
-<p>If you glued everything into a single text, extra windows would appear: the ones that start near the end of \(D_1\) and end inside \(D_2\). With stride 1, a window starting at position \(j\) of the glued text crosses the boundary when \(L_1 - T \le j \le L_1 - 1\): that’s up to \(T\) false questions per boundary, all asking the model to guess the start of one text from the end of another.</p>
+<p>Write the collection of texts as \(D_1, D_2, \dots, D_m\), with lengths \(L_1, \dots, L_m\). The first boundary’s rule is: windows come from each text separately, and the total is the sum of lesson 7a’s counts,</p>
+\[ N_{\text{total}} = \sum_{i=1}^{m} N(L_i), \qquad N(L) = \max\!\left(0,\; \left\lfloor \frac{L - T - 1}{s} \right\rfloor + 1\right) . \]
+<p>If you glued everything into a single text, extra windows would appear: the ones that start near the end of \(D_1\) and end inside \(D_2\). With stride 1, a window starting at position \(j\) of the glued text crosses the boundary when \(L_1 - T \le j \le L_1 - 1\): that’s \(T\) extra windows per boundary. With \(T = 2\) and the texts \([\dots, 9]\) and \([2, 90, 91, \dots]\), they are \([9, 2] \to [2, 90]\) and \([2, 90] \to [90, 91]\). Together, they hold \(T(T+1)/2 = 3\) questions whose answer is in text 2 and whose context comes, at least in part, from text 1: the model would be charged for guessing the start of one text from the end of another.</p>
 <p>The second boundary is about sets. Split the texts into training and validation before anything else:</p>
 \[ \mathcal{D}_{\text{train}} \cap \mathcal{D}_{\text{val}} = \varnothing . \]
-<p>Read the symbol \(\cap\) as “what’s in both” and \(\varnothing\) as “nothing.” The order matters: first split, then train BPE (chapter 6) only on \(\mathcal{D}_{\text{train}}\), and only then cut windows. If BPE saw the validation data, the exam would no longer be new.</p>
-<p>A test that can fail is a statement of the form “if \(A\) breaks, the test warns you.” Here: if a window crossed the boundary, it would contain bytes from two texts, and the check “every ID in the window comes from the same \(D_i\)” would fail.</p>
-<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+<p>Read the symbol \(\cap\) as “what’s in both” and \(\varnothing\) as “nothing.” The order matters: first split, then train BPE (chapter 6) only on \(\mathcal{D}_{\text{train}}\), and only then cut windows. If BPE saw the validation data, the exam would no longer be unseen.</p>
+<p>A test that can fail is a statement of the form “if this breaks, the test warns you.” Here, the test compares the exact list of windows: if \([9, 2] \to [2, 90]\) showed up, it would fail. And it checks that the bytes \(\{194, 167\}\) of the validation “§” don’t appear in any training window.</p>
+<p><small>The course’s symbols are in the <a href="../../reference/en/notacao.html">notation table</a>, which also flags letters that change roles from one chapter to another.</small></p>
 </section>
 
 <div class="recap"><strong>To sum up again.</strong> Two boundaries must not be crossed. Between two texts: a window lives in a single text, and a short leftover is discarded, so we don’t invent transitions like 2 → 90. Between training and exam: split by whole texts, fit BPE on training only, and only then cut the windows; otherwise nearly identical windows land on both sides. First split, then fit, then cut.</div>

@@ -79,6 +79,12 @@ def f05c_teto(lang, T):
     return fig
 
 
+def cientifico(x, lang):
+    m, e = f"{x:.1e}".split("e")
+    sup = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+    return f"{m.replace('.', ',') if lang == 'pt' else m}·10{str(int(e)).translate(sup)}"
+
+
 def f05d_placar(lang, T):
     fig, ax = plt.subplots(figsize=(6.4, 3.8))
     for classe, taxa, aq, cor, rot in ((SGD, .019, None, VERDE, T("SGD 0,019", "SGD 0.019")),
@@ -86,7 +92,7 @@ def f05d_placar(lang, T):
                                        (AdamW, .1, None, AZUL, T("AdamW 0,1", "AdamW 0.1")),
                                        (AdamW, .1, 10, TINTA, T("AdamW, aquecimento + cosseno", "AdamW, warmup + cosine"))):
         _, h = otimizar(classe(), 100, taxa, aquecimento=aq)
-        ax.semilogy(h, color=cor, label=f"{rot}: {num(h[-1], lang, 2) if h[-1] > .001 else f'{h[-1]:.1e}'}")
+        ax.semilogy(h, color=cor, label=f"{rot}: {num(h[-1], lang, 3) if h[-1] > .001 else cientifico(h[-1], lang)}")
     ax.set_xlabel(T("passo", "step"))
     ax.set_ylabel(T("multa (escala log)", "penalty (log scale)"))
     ax.set_title(T("O placar no vale, 100 passos", "The scoreboard in the valley, 100 steps"), fontsize=11)
@@ -149,8 +155,8 @@ def f10c_volumes(lang, T):
     axs[0].bar(range(31), antes[:31], color=LARANJA)
     axs[0].bar([31], [antes[31]], color=CINZA)
     axs[0].set_yscale("log")
-    axs[0].set_title(T(f"gradiente: o maior é {antes[0] / antes[30]:.0f} vezes o 31º (escala log)",
-                       f"gradient: the largest is {antes[0] / antes[30]:.0f} times the 31st (log scale)"), fontsize=10)
+    axs[0].set_title(T(f"gradiente dividido pelo tamanho total: o maior é {antes[0] / antes[30]:.0f} vezes o 31º (escala log)",
+                       f"gradient divided by its total size: the largest is {antes[0] / antes[30]:.0f} times the 31st (log scale)"), fontsize=10)
     axs[1].bar(range(31), depois[:31], color=VERDE)
     axs[1].bar([31], [depois[31]], color=CINZA)
     axs[1].axhline(1, color=TINTA, ls=":", lw=.8)
@@ -158,7 +164,8 @@ def f10c_volumes(lang, T):
                        f"after 5 steps: {num(depois[:31].min(), lang)} to {num(depois.max(), lang)}"), fontsize=10)
     virgula(axs[1], lang)
     for ax in axs:
-        ax.set_xlabel(T("valores singulares, do maior ao menor", "singular values, largest to smallest"))
+        ax.set_xticks([0, 7, 15, 23, 31], ["1", "8", "16", "24", "32"])
+        ax.set_xlabel(T("valores singulares, do 1º (maior) ao 32º", "singular values, from the 1st (largest) to the 32nd"))
     fig.suptitle(T("Os 32 volumes do gradiente da matriz do MLP (bloco 1), no primeiro passo; o 32º, em cinza, é zero",
                    "The 32 volumes of the MLP matrix’s gradient (block 1), at the first step; the 32nd, in gray, is zero"),
                  fontsize=11, y=1.04)
@@ -188,20 +195,28 @@ def f10c_polinomio(lang, T):
 
 
 def f10d_grade(lang, T):
-    d = json.load(open("experiments/0010c-muon/evidencia.json"))["rodadas"][0]
-    fig, ax = plt.subplots(figsize=(6.6, 3.9))
-    for nome, linhas, cor in ((T("AdamW sozinho", "AdamW alone"), d["adamw_sozinho"], AZUL),
-                              (T("Muon nos blocos + AdamW", "Muon on the blocks + AdamW"), d["muon_mais_adamw"]["grade"], VERDE)):
-        tx = [r["taxa"] for r in linhas]
-        ax.plot(tx, [r["mediana"] for r in linhas], "o-", color=cor, label=nome)
-        for r in linhas:
-            ax.plot([r["taxa"]] * 3, r["nll"], ".", color=cor, alpha=.45)
-    ax.set_xscale("log")
-    ax.set_xlabel(T("taxa η (escala log)", "learning rate η (log scale)"))
-    ax.set_ylabel(T("multa na validação", "validation penalty"))
-    ax.set_title(T("36 passos, 3 sementes: cada um no seu melhor ponto", "36 steps, 3 seeds: each at its own best point"), fontsize=11)
-    ax.legend(fontsize=9)
-    virgula(ax, lang)
+    rodadas = json.load(open("experiments/0010c-muon/evidencia.json"))["rodadas"]
+    fig, axs = plt.subplots(1, 2, figsize=(11, 3.9))
+    marcas = [.001, .003, .01, .03, .1]
+    for ax, d in zip(axs, rodadas):
+        for nome, linhas, cor in ((T("AdamW sozinho", "AdamW alone"), d["adamw_sozinho"], AZUL),
+                                  (T("Muon nos blocos + AdamW", "Muon on the blocks + AdamW"), d["muon_mais_adamw"]["grade"], VERDE)):
+            tx = [r["taxa"] for r in linhas]
+            ax.plot(tx, [r["mediana"] for r in linhas], "o-", color=cor, label=nome)
+            for r in linhas:
+                ax.plot([r["taxa"]] * 3, r["nll"], ".", color=cor, alpha=.45)
+            melhor = min(linhas, key=lambda r: r["mediana"])
+            ax.plot(melhor["taxa"], melhor["mediana"], "*", color=cor, ms=16, mec=TINTA, mew=.6)
+        ax.set_xscale("log")
+        ax.set_xticks(marcas, [num(m, lang, 3) for m in marcas])
+        ax.minorticks_off()
+        ax.set_xlabel(T("taxa η (escala log)", "learning rate η (log scale)"))
+        ax.set_title(T(f"{d['passos']} passos, 3 sementes (estrela: o melhor de cada um)",
+                       f"{d['passos']} steps, 3 seeds (star: each one’s best)"), fontsize=10)
+        virgula(ax, lang)
+    axs[0].set_ylabel(T("multa na validação", "validation penalty"))
+    axs[1].set_ylim(2.8, 4.4)
+    axs[0].legend(fontsize=9)
     return fig
 
 
