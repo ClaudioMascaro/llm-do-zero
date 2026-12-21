@@ -39,6 +39,9 @@
 <tr><td>\(\alpha\)</td><td>volume da correção da LoRA, que entra como \(\alpha / r\); nessa pílula a camada é escrita como o PyTorch, \(\mathbf{y} = W\mathbf{x}\)</td><td>12</td></tr>
 <tr><td>\(\pi_\theta,\; \pi_{\text{ref}}\)</td><td>o modelo como política e a referência congelada</td><td>13</td></tr>
 <tr><td>\(\beta\)</td><td>no DPO, quanto vale cada passo para longe da referência</td><td>13</td></tr>
+<tr><td>\(y_w,\; y_l;\; \succ\)</td><td>resposta preferida (vencedora) e rejeitada (perdedora); “é preferida a”</td><td>13</td></tr>
+<tr><td>\(\operatorname{KL}(\pi \,\Vert\, \pi_{\text{ref}})\)</td><td>o quanto uma distribuição se afasta de outra; vale 0 quando são iguais</td><td>13</td></tr>
+<tr><td>\(m;\; \hat{r}_\theta\)</td><td>margem do DPO e recompensa implícita, \(\beta \ln(\pi_\theta / \pi_{\text{ref}})\)</td><td>13</td></tr>
 <tr><td>\(G,\; \hat{A}_i\)</td><td>tamanho do grupo e vantagem da resposta \(i\) no GRPO</td><td>14</td></tr>
 </tbody></table>
 <p><a href="glossario.html">Glossário</a></p>
