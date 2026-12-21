@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>15a · Mudar o contexto, não os pesos: prompts e GEPA</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0015-contexto.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 15 · pílula 1 de 2 · 13 min</p>
 <h1>Mudar o contexto, não os pesos: prompts e GEPA</h1>
@@ -55,9 +58,29 @@
 <p>A <strong>frente de Pareto</strong> guarda todo candidato que é o melhor em pelo menos uma tarefa e que nenhum outro supera em tudo. A sai, porque B acerta tudo o que A acerta e mais. B fica. C fica. Na próxima volta, o GEPA pode partir de C, ou juntar a lição de C com a de B. É o jeito de não perder uma boa ideia só porque ela ainda é boa em uma coisa só.</p>
 <p>Pense num técnico montando o elenco. Ele não fica só com o jogador de melhor média: guarda também o único que defende pênalti, mesmo que ele erre todo o resto. A sai porque B faz tudo o que A faz e mais; C fica porque é o único “goleiro”.</p>
 
+<figure><img src="../assets/fig/f15a-pareto.pt.svg" alt="Os três prompts da tabela, com a fração certa nas tarefas 1 a 3 na horizontal e a tarefa 4 na vertical. B fica à direita de A sem perder nada na vertical, então domina A. C não é dominado por ninguém, porque é o único que sobe na vertical." loading="lazy"><figcaption>Os três prompts da tabela, com a fração certa nas tarefas 1 a 3 na horizontal e a tarefa 4 na vertical. B fica à direita de A sem perder nada na vertical, então domina A. C não é dominado por ninguém, porque é o único que sobe na vertical.</figcaption></figure>
+
 <h2>O que o artigo mostrou</h2>
 <p>Em seis tarefas, com modelos de linguagem grandes, o GEPA superou o GRPO em 6% na média, e em até 20%, usando até 35 vezes menos respostas sorteadas. Faz sentido com o que você viu na pílula 14b: lá, mais da metade dos grupos não ensinava nada, porque “errou” não diz onde errou. Uma reflexão em palavras sobre poucos exemplos carrega muito mais informação do que milhares de zeros e uns.</p>
 <p>Mas há uma condição escondida: alguém precisa saber <strong>ler</strong> o prompt. O GEPA funciona porque o modelo que responde entende instruções, e o modelo que reflete sabe escrever uma boa. A pílula 15b testa essa condição no nosso mini-GPT.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>Dois lugares para mexer, em uma linha cada.</strong> Escreva a resposta do modelo como função do contexto \(c\), da pergunta \(x\) e dos pesos \(\theta\): \(\hat{y} = f_\theta(c \,\Vert\, x)\). Com uma nota \(\operatorname{nota}(\hat{y}, y^\star) \in [0, 1]\) e um conjunto de exemplos \(\mathcal{D}\):</p>
+\[ \text{pesos:}\;\; \theta^\star = \arg\max_{\theta}\; \frac{1}{|\mathcal{D}|}\sum_{(x, y^\star) \in \mathcal{D}} \operatorname{nota}\!\left(f_\theta(c \,\Vert\, x), y^\star\right) \quad \text{com } c \text{ fixo}, \]
+\[ \text{contexto:}\;\; c^\star = \arg\max_{c}\; \frac{1}{|\mathcal{D}|}\sum_{(x, y^\star) \in \mathcal{D}} \operatorname{nota}\!\left(f_\theta(c \,\Vert\, x), y^\star\right) \quad \text{com } \theta \text{ fixo}. \]
+<p>Nos capítulos 12 a 14, a busca era pela primeira linha, com gradiente. Aqui é pela segunda. Como \(c\) é texto, feito de escolhas discretas, não há gradiente: o GEPA busca escrevendo e testando candidatos.</p>
+<p><strong>Quanto um número ensina.</strong> Uma nota 0 ou 1 com chance \(p\) de dar 1 carrega, no máximo, a informação</p>
+\[ H(p) = -p \log_2 p - (1 - p) \log_2 (1 - p) \;\le\; 1 \text{ bit} . \]
+<p>Com \(p = 0{,}06\), como a pergunta do gato na pílula 14b, \(H \approx 0{,}33\) bit por resposta sorteada. Uma frase como “o nome está certo, mas falta repetir o verbo” diz onde errou, e o GEPA usa esse texto inteiro na reflexão.</p>
+<p><strong>A frente de Pareto.</strong> Cada candidato \(c\) tem um placar por tarefa, \(s_c = (s_{c,1}, \dots, s_{c,T})\). Diz-se que \(c\) domina \(c'\), e escreve-se \(c \succ c'\), quando</p>
+\[ s_{c,t} \ge s_{c',t} \;\; \text{para toda tarefa } t \qquad \text{e} \qquad s_{c,t} > s_{c',t} \;\; \text{para alguma } t . \]
+<p>A frente é o conjunto dos que ninguém domina: \(\mathcal{F} = \{\, c : \text{nenhum } c' \text{ tem } c' \succ c \,\}\). Na tabela, \(s_A = (1, 1, 0, 0)\), \(s_B = (1, 1, 1, 0)\) e \(s_C = (0, 0, 0, 1)\). B domina A, ninguém domina B nem C, então \(\mathcal{F} = \{B, C\}\), embora C tenha a menor média (figura acima).</p>
+<p><strong>A volta do GEPA, como algoritmo.</strong></p>
+\[ c_{\text{pai}} \sim \mathcal{F}, \qquad (\hat{y}_j, \text{retorno}_j) = \text{rodar}(c_{\text{pai}}, x_j), \qquad c_{\text{novo}} = \text{refletir}\!\left(c_{\text{pai}}, \{(x_j, \hat{y}_j, \text{retorno}_j)\}\right) . \]
+<p>Se \(c_{\text{novo}}\) melhora a nota nos mesmos exemplos, ele entra na lista e a frente é recalculada. O artigo sorteia o pai entre os candidatos da frente, dando mais chance a quem é o melhor em mais tarefas.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Dá para melhorar um modelo grande mudando só o contexto: instruções, exemplos e documentos, sem tocar em nenhum peso. O DSPy trata isso como programação, com uma nota e um otimizador. O GEPA é um otimizador que roda o sistema, lê os erros, escreve em palavras um prompt novo, confere se ele melhora, e guarda uma frente de Pareto: todo prompt que é o melhor em alguma tarefa. Ele aprende com o porquê, não só com 0 ou 1, e por isso precisa de muito menos tentativas que o GRPO, desde que os modelos saibam ler e escrever instruções.</div>
 

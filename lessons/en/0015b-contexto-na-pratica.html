@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>15b · Context in the mini-GPT: it only helps those who can read</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0015b-contexto-na-pratica.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 15 · part 2 of 2 · 12 min</p>
 <h1>Context in the mini-GPT: it only helps those who can read</h1>
@@ -42,6 +45,8 @@
 </tbody></table>
 <p>The soft prompt barely moves: from 3.99 to 3.65, and going from 60 to 400 steps hardly helps (3.74 to 3.65). The answers are still gibberish like “pa pe p pa a a p”. The rank-1 LoRA, changing weights, got to 2.02 in 60 steps. It still doesn’t get any answer right, but it’s much closer. The two don’t have the same number of parameters: 512 versus 1,024. A bigger prefix doesn’t fit, because the context holds only 64 bytes.</p>
 
+<figure><img src="../../assets/fig/f15b-barras.en.svg" alt="The per-byte penalty on the training answers. With the weights frozen, the soft prompt starts at 3.99 and stops between 3.65 and 3.92, with 4 or 16 vectors and 60 or 400 steps. Rank-1 LoRA, changing weights, reaches 2.02 in 60 steps." loading="lazy"><figcaption>The per-byte penalty on the training answers. With the weights frozen, the soft prompt starts at 3.99 and stops between 3.65 and 3.92, with 4 or 16 vectors and 60 or 400 steps. Rank-1 LoRA, changing weights, reaches 2.02 in 60 steps.</figcaption></figure>
+
 <h2>The lesson: context is a power that comes with scale</h2>
 <p class="story">The two-year-old grows up. At eight, the child reads the note and follows it. The note is the same; the reader changed.</p>
 <p>The paper that popularized the soft prompt showed exactly this. In small models, it lags well behind fine-tuning the weights. As the model grows, the gap shrinks, and at billions of parameters the soft prompt matches full fine-tuning. GEPA lives in the same world: it works because the models that read and write the prompts are large.</p>
@@ -49,6 +54,21 @@
 
 <h2>An advantage the context has, even here</h2>
 <p>With the prefix turned off, the penalty on the chapter 10 prose stays at exactly 2.929: no weight changed, so nothing was forgotten. That holds for anything that sits <strong>beside</strong> the model without being merged into it. A LoRA kept separate (lesson 12b) can also be switched off and give back the original model. The difference is that the soft prompt doesn’t even touch the internal computations: it only changes what the model reads.</p>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p><strong>The input with a soft prompt.</strong> In chapter 9, row \(t\) of the input was the byte’s embedding plus the position’s, \(\mathbf{x}_t = \mathbf{e}_{u_t} + \mathbf{p}_t\). With \(k\) trainable vectors \(\mathbf{v}_1, \dots, \mathbf{v}_k \in \mathbb{R}^{C}\) in front, the sequence becomes</p>
+\[ \mathbf{x}_i = \mathbf{v}_i + \mathbf{p}_i \;\; (i = 1, \dots, k), \qquad \mathbf{x}_{k+t} = \mathbf{e}_{u_t} + \mathbf{p}_{k+t} \;\; (t = 1, \dots, T) . \]
+<p>That’s \(kC\) trainable numbers: 128 with \(k = 4\), 512 with \(k = 16\). Note the \(\mathbf{p}_{k+t}\): the text also moves position, the same problem as in probe 1, where the “P” left byte 0.</p>
+<p><strong>Training.</strong> The penalty is chapter 12’s, with the mask on the answer, but only the vectors move:</p>
+\[ \mathbf{v}^\star = \arg\min_{\mathbf{v}_1, \dots, \mathbf{v}_k}\; \mathcal{L}_{\text{SFT}}\!\left(\theta \text{ frozen};\, \mathbf{v}_1, \dots, \mathbf{v}_k\right) . \]
+<p><strong>Why the lever is short.</strong> The prefix only reaches the text through attention. In one head, the output at position \(t\) splits into two parts, with \(\lambda_t\) the total weight the softmax gives to the \(k\) prefix positions:</p>
+\[ \mathbf{o}_t = \lambda_t\, \bar{\mathbf{o}}^{\,\text{prefix}}_t + (1 - \lambda_t)\, \bar{\mathbf{o}}^{\,\text{text}}_t, \qquad \lambda_t = \sum_{i=1}^{k} a_{t,i} \in [0, 1] . \]
+<p>\(\bar{\mathbf{o}}^{\,\text{prefix}}_t\) is the attention-weighted average of the prefix’s values, and \(\bar{\mathbf{o}}^{\,\text{text}}_t\) the text’s. The prefix can blend a vector into each head’s output and dilute the rest; it doesn’t change any of the computations the model does on the text. A LoRA changes the tables \(W\) themselves, at every position.</p>
+<p><strong>Forgetting zero, by construction.</strong> Without the prefix, the model is exactly what it was, because \(\theta\) didn’t change:</p>
+\[ \mathcal{L}_{\text{prose}}(\theta) = 2.929 \quad \text{before and after training the prefix} . \]
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> In the mini-GPT, putting the right sentence before the question knocked the SFT model down from 6 to 0 right answers, the same as putting an unrelated sentence there: it never learned to read the context. The soft prompt, with frozen weights, took the penalty on the answers only from 3.99 to 3.65, while a rank-1 LoRA got to 2.02. Optimizing the context, with words (GEPA) or with vectors (soft prompt), works in large models, which can read; in a small one, you have to change the weights.</div>
 

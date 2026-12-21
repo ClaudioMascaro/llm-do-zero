@@ -162,15 +162,15 @@ def f14b_trajetorias(lang, T):
 
 def f15a_pareto(lang, T):
     fig, ax = plt.subplots(figsize=(5.6, 3.6))
-    pts = {"A": (.5, 0), "B": (.75, 0), "C": (0, 1)}
+    pts = {"A": (2 / 3, 0), "B": (1, 0), "C": (0, 1)}
     for k, (x, y) in pts.items():
         cor = CINZA if k == "A" else VERDE
         ax.plot(x, y, "o", ms=12, color=cor)
         ax.annotate(k, (x, y), textcoords="offset points", xytext=(9, 6), fontsize=12)
-    ax.annotate("", xy=(.75, 0), xytext=(.5, 0), arrowprops=dict(arrowstyle="->", color=CINZA))
-    ax.set_xlabel(T("acerto nas tarefas 1 a 3", "success on tasks 1 to 3"))
+    ax.annotate("", xy=(.97, 0), xytext=(2 / 3 + .03, 0), arrowprops=dict(arrowstyle="->", color=CINZA))
+    ax.set_xlabel(T("fração certa nas tarefas 1 a 3", "share right on tasks 1 to 3"))
     ax.set_ylabel(T("acerto na tarefa 4", "success on task 4"))
-    ax.set_xlim(-.1, 1.05)
+    ax.set_xlim(-.1, 1.15)
     ax.set_ylim(-.2, 1.25)
     ax.set_title(T("Frente de Pareto: B e C ficam; A é superado por B", "Pareto front: B and C stay; A is beaten by B"), fontsize=10.5)
     virgula(ax, lang, "x", 2)
