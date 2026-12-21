@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>8a · A média do que já passou</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0008-atencao-causal.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 8 · pílula 1 de 3 · 9 min</p>
 <h1>A média do que já passou</h1>
@@ -39,6 +42,8 @@
 <p>Cuidado com a palavra “peso”. Estes <dfn>pesos de atenção</dfn> não são aprendidos: são recalculados a cada frase. Os pesos aprendidos, como os da pílula 4a, ficam em outras tabelas, que você vai conhecer na 8b.</p>
 <p>A diagonal (linha 1, coluna 1) é permitida. Não é trapaça: no capítulo 7, a resposta da posição 1 está na posição 2. Ver a própria entrada não é ver a resposta.</p>
 
+<figure><img src="../assets/fig/f08a-media.pt.svg" alt="A tabela de pesos da média do passado para “banana”. Cada linha soma 1; acima da diagonal, tudo é 0: o futuro não entra." loading="lazy"><figcaption>A tabela de pesos \(W\) da média do passado para “banana”. Cada linha soma 1; acima da diagonal, tudo é 0: o futuro não entra.</figcaption></figure>
+
 <h2>Por que o futuro é proibido</h2>
 <p class="story">Imagine um aluno fazendo uma prova de completar frases com a folha de respostas embaixo da folha de perguntas, e o papel é fino. Se ele conseguir ler por transparência, vai tirar 10 no treino. Mas, no dia de escrever um texto de verdade, a próxima palavra ainda não existe. A nota alta não valeria nada.</p>
 <p>Com o modelo é igual. Na geração, o futuro ainda não foi escrito. Se no treino a posição 1 pudesse ver a posição 2, ela veria a própria resposta (capítulo 7), e o modelo aprenderia a copiar em vez de prever.</p>
@@ -53,6 +58,21 @@
 </tbody></table>
 <p>Com máscara, as posições 0 e 1 continuam em 0: o futuro mudou e elas nem perceberam. Sem máscara, elas pulam para 4. A diferença máxima no começo é 0 com máscara e 4 sem máscara.</p>
 <p>A coluna “sem máscara” é importante. Ela é o <dfn>controle negativo</dfn>: a prova de que o teste <strong>consegue</strong> enxergar um vazamento. Se as duas versões dessem 0, o teste poderia estar cego. Lembra do 7b? Um teste que não consegue falhar não prova nada.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p>Cada posição \(t\) tem um vetor \(\mathbf{h}_t \in \mathbb{R}^{C}\): uma lista de \(C\) números (no mini-GPT, \(C = 32\)). Empilhando as \(T\) posições, temos a tabela \(H \in \mathbb{R}^{T \times C}\), uma linha por posição.</p>
+<p>A média do passado é a primeira versão da atenção:</p>
+\[ \mathbf{u}_t = \frac{1}{t+1} \sum_{s=0}^{t} \mathbf{h}_s . \]
+<p>Leia devagar: some os vetores das posições \(0\) até \(t\), inclusive, e divida pela quantidade, \(t + 1\). A posição \(t\) nunca usa \(s > t\).</p>
+<p>A mesma conta cabe numa multiplicação de tabelas, \(U = W H\), com</p>
+\[ W_{ts} = \begin{cases} \dfrac{1}{t+1} & \text{se } s \le t, \\[4pt] 0 & \text{se } s > t, \end{cases} \qquad \sum_{s} W_{ts} = 1 . \]
+<p>A figura acima é exatamente essa tabela. A forma triangular é a regra causal; a soma 1 em cada linha diz que é uma média. No capítulo 8b, os pesos \(1/(t+1)\), todos iguais, vão virar pesos aprendidos, diferentes para cada par \((t, s)\), mas as duas propriedades continuam.</p>
+<p>Como provar que ninguém espiou? A saída da posição \(t\) não pode mudar quando mexemos no futuro:</p>
+\[ \frac{\partial \mathbf{u}_t}{\partial \mathbf{h}_s} = 0 \quad \text{para todo } s > t . \]
+<p>O símbolo \(\partial\) é a inclinação da pílula 4a: quanto \(\mathbf{u}_t\) muda quando \(\mathbf{h}_s\) muda um pouquinho. O teste do capítulo troca um byte do futuro e confere que as saídas do passado ficam idênticas; o controle negativo desliga a máscara e mostra que, sem ela, a derivada deixa de ser zero.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Cada posição é um vetor, o embedding. A atenção troca o vetor de cada posição pela média dos vetores das posições até ela, inclusive. A tabela de pesos tem um triângulo de zeros sobre o futuro, a máscara causal, e cada linha soma 1. Para provar que funciona, mude só o final e confira que o começo não muda, e mostre que sem a máscara ele mudaria.</div>
 

@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>11b · Parecer Python não é acertar</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0011b-parecer-nao-e-acertar.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 11 · pílula 2 de 2 · 11 min</p>
 <h1>Parecer Python não é acertar</h1>
@@ -19,6 +22,8 @@
 <li><strong>forma com return:</strong> é uma função com <code>return</code>.</li>
 </ul>
 <p>Repare que o melhor carimbo diz só “tem forma de resposta”. Nada mais.</p>
+
+<figure><img src="../assets/fig/f11b-carimbos.pt.svg" alt="Os carimbos das 120 respostas: 114 nem são Python; 6 são funções sem return; nenhuma chega ao melhor carimbo." loading="lazy"><figcaption>Os carimbos das 120 respostas: 114 nem são Python; 6 são funções sem <code>return</code>; nenhuma chega ao melhor carimbo.</figcaption></figure>
 
 <h2>Forma certa, resposta errada</h2>
 <p>Pedido: “O tamanho de x é maior que 1?”. Imagine a resposta <code>return True</code>. O verificador carimba “forma com return”: é Python perfeito. Mas teste com x = [] (lista vazia): o tamanho é 0, o certo seria False, e a função devolve True. Errada.</p>
@@ -47,6 +52,17 @@
 <li><strong>Teste (a prova final):</strong> contar, prefixo, fatiar, pertencer, filtrar palavras. 30 pedidos, usados uma vez só, no fim.</li>
 </ul>
 <p>Na pílula 2a, a validação era a prova trancada na gaveta. Aqui ela faz o papel de simulado: olhamos várias vezes enquanto escolhemos coisas como o formato do pedido. O teste é o vestibular da 2a, aberto uma vez só. Todos os números e exemplos desta pílula são da validação. A prova final continua guardada.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p>Com \(n\) pedidos, o <strong>pass@1</strong> é a fração em que a primeira resposta passa em todos os testes:</p>
+\[ \text{pass@}1 = \frac{1}{n} \sum_{i=1}^{n} \mathbb{1}\big[\text{a 1ª resposta ao pedido } i \text{ passa em todos os casos}\big] . \]
+<p>Para \(k\) tentativas, o artigo do Codex usa uma conta que aproveita melhor os sorteios. Gere \(m \ge k\) respostas por pedido; se \(c\) delas passam, a chance de pelo menos uma entre \(k\) escolhidas ao acaso passar é</p>
+\[ \text{pass@}k = 1 - \frac{\binom{m - c}{k}}{\binom{m}{k}} . \]
+<p>O \(\binom{m}{k}\) conta de quantas formas se escolhem \(k\) respostas entre \(m\); o de cima conta as escolhas só com respostas erradas. Exemplo: \(m = 10\) respostas, \(c = 2\) certas, \(k = 1\): \(1 - 8/10 = 0{,}2\). Com \(k = 5\): \(1 - \binom{8}{5}/\binom{10}{5} = 1 - 56/252 \approx 0{,}78\).</p>
+<p>Repare que o carimbo do verificador não entra em nenhuma dessas contas. Ele mede uma propriedade da forma, \(\mathbb{1}[\text{é uma função com return}]\), e uma função com <code>return 2</code> passa nele e falha em quase todo caso de teste. Aqui \(\text{pass@}1\) fica desconhecido: para escrever um número, seria preciso rodar o código.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O verificador de sintaxe dá carimbos de forma, e o melhor deles, “forma com return”, ainda pode esconder uma função errada, como <code>return 2</code> para contar. Acerto só se mede rodando a função em casos reservados, numa caixa isolada; aqui nada é executado, e o pass@1 fica desconhecido, não zero. Das 120 respostas, 114 são inválidas e nenhuma tem return. As tarefas de teste ficam guardadas para o fim, para continuarem sendo uma prova.</div>
 

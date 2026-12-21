@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM do zero · Notação</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
+<a class="lang" href="en/notacao.html" hreflang="en">EN</a>
+<main><h1>Notação</h1>
+<p>Os símbolos usados nas seções “Em equações”. A coluna da direita diz o capítulo onde a ideia aparece primeiro, em palavras. Convenção: vetores são linhas, e uma tabela de pesos multiplica pela direita.</p>
+<table><thead><tr><th>Símbolo</th><th>Significado</th><th>Cap.</th></tr></thead><tbody>
+<tr><td>\(x_0, x_1, \dots\)</td><td>IDs do texto, um por byte</td><td>6, 7</td></tr>
+<tr><td>\(L\)</td><td>comprimento do texto, em IDs</td><td>7</td></tr>
+<tr><td>\(T\)</td><td>tamanho da janela (o contexto que o modelo lê)</td><td>7</td></tr>
+<tr><td>\(s\)</td><td>passo entre janelas</td><td>7</td></tr>
+<tr><td>\(B\)</td><td>lote: quantas janelas por passo</td><td>7</td></tr>
+<tr><td>\(\mathbf{x}, \mathbf{y}\)</td><td>janela de entrada e janela de respostas; \(y_t = x_{t+1}\)</td><td>7</td></tr>
+<tr><td>\(|V| = 256\)</td><td>tamanho do vocabulário (bytes)</td><td>6</td></tr>
+<tr><td>\(C\)</td><td>largura: quantos números há no vetor de cada posição (32)</td><td>8</td></tr>
+<tr><td>\(h,\; d = C/h\)</td><td>número de cabeças de atenção (4) e tamanho de cada uma (8)</td><td>8</td></tr>
+<tr><td>\(\mathbf{h}_t,\; H\)</td><td>vetor da posição \(t\) (uma linha) e a tabela de todas as posições, \(T \times C\)</td><td>8</td></tr>
+<tr><td>\(W_Q, W_K, W_V, W_O\)</td><td>tabelas aprendidas da atenção; os vetores são linhas, então se escreve \(\mathbf{h} W\)</td><td>8</td></tr>
+<tr><td>\(w_{ts}\)</td><td>peso que a posição \(t\) dá à posição \(s\); zero se \(s > t\)</td><td>8</td></tr>
+<tr><td>\(\theta\)</td><td>todos os parâmetros do modelo juntos</td><td>4</td></tr>
+<tr><td>\(\mathbf{z}_t\)</td><td>notas (logits) das 256 opções na posição \(t\)</td><td>3, 9</td></tr>
+<tr><td>\(\operatorname{softmax}(\mathbf{z})_v = e^{z_v} / \sum_u e^{z_u}\)</td><td>transforma notas em chances que somam 1</td><td>3</td></tr>
+<tr><td>\(p_\theta(v \mid x_{\le t})\)</td><td>chance que o modelo dá ao byte \(v\), tendo lido até a posição \(t\)</td><td>2, 9</td></tr>
+<tr><td>\(\ell_t = -\ln p_\theta(y_t \mid x_{\le t})\)</td><td>multa de uma resposta</td><td>2</td></tr>
+<tr><td>\(\mathcal{L}(\theta)\)</td><td>multa média (a perda); o treino tenta diminuí-la</td><td>2, 4</td></tr>
+<tr><td>\(\nabla \mathcal{L}\)</td><td>gradiente: as inclinações da multa em relação a cada parâmetro</td><td>4</td></tr>
+<tr><td>\(\eta\)</td><td>taxa de aprendizado</td><td>4</td></tr>
+<tr><td>\(\tau\)</td><td>temperatura</td><td>3</td></tr>
+<tr><td>\(\sigma(x) = 1/(1 + e^{-x})\)</td><td>sigmoide</td><td>4</td></tr>
+<tr><td>\(\mathbb{1}[\cdot]\)</td><td>vale 1 se o que está dentro é verdade, 0 se não é</td><td>9</td></tr>
+<tr><td>\(\mathbb{E}[\cdot],\; \operatorname{Var}(\cdot)\)</td><td>média e variância</td><td>5, 8</td></tr>
+<tr><td>\(\beta_1, \beta_2, \epsilon\)</td><td>constantes do Adam: memória das médias e um número minúsculo</td><td>5</td></tr>
+<tr><td>\(\lambda\)</td><td>decaimento dos pesos</td><td>5</td></tr>
+<tr><td>\(r;\; \mathbf{A}, \mathbf{B}\)</td><td>posto da LoRA e as duas tabelas magras da correção (negrito, para não confundir com o lote \(B\))</td><td>12</td></tr>
+<tr><td>\(x \,\Vert\, y;\; m_t\)</td><td>pergunta e resposta coladas; máscara que vale 1 quando o alvo da posição \(t\) é da resposta</td><td>12</td></tr>
+<tr><td>\(\alpha\)</td><td>volume da correção da LoRA, que entra como \(\alpha / r\); nessa pílula a camada é escrita como o PyTorch, \(\mathbf{y} = W\mathbf{x}\)</td><td>12</td></tr>
+<tr><td>\(\pi_\theta,\; \pi_{\text{ref}}\)</td><td>o modelo como política e a referência congelada</td><td>13</td></tr>
+<tr><td>\(\beta\)</td><td>no DPO, quanto vale cada passo para longe da referência</td><td>13</td></tr>
+<tr><td>\(y_w,\; y_l;\; \succ\)</td><td>resposta preferida (vencedora) e rejeitada (perdedora); “é preferida a”</td><td>13</td></tr>
+<tr><td>\(\operatorname{KL}(\pi \,\Vert\, \pi_{\text{ref}})\)</td><td>o quanto uma distribuição se afasta de outra; vale 0 quando são iguais</td><td>13</td></tr>
+<tr><td>\(m;\; \hat{r}_\theta\)</td><td>margem do DPO e recompensa implícita, \(\beta \ln(\pi_\theta / \pi_{\text{ref}})\)</td><td>13</td></tr>
+<tr><td>\(G,\; \hat{A}_i\)</td><td>tamanho do grupo e vantagem da resposta \(i\) no GRPO</td><td>14</td></tr>
+</tbody></table>
+<p><a href="glossario.html">Glossário</a></p>
+</main></html>

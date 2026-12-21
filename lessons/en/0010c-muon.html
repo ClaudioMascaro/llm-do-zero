@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>10c · Muon: the same step in every direction</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0010c-muon.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 10 · part 3 of 4 · 12 min</p>
 <h1>Muon: the same step in every direction</h1>
@@ -21,11 +24,15 @@
 <p>Now a case where Adam and Muon disagree: G = [[3, 1], [1, 3]]. It pushes the direction (1, 1) with strength 4, because G × (1, 1) = (4, 4), and the direction (1, −1) with strength 2, because G × (1, −1) = (2, −2). Muon evens the two out and returns [[1, 0], [0, 1]]. Adam, on its first step, gives ±1 to each number (lesson 5d): [[1, 1], [1, 1]]. That matrix pushes only the direction (1, 1) and zeroes out the direction (1, −1). Adam missed the weak direction; Muon caught it.</p>
 <p>Saying it again: Muon keeps where the gradient points and forgets how hard it pushes in each direction. A matrix whose volumes are all 1 is called <dfn>orthogonal</dfn>, which is why the operation is called orthogonalizing.</p>
 
+<figure><img src="../../assets/fig/f10c-volumes.en.svg" alt="The gradient’s volumes for a real mini-GPT matrix, before and after orthogonalization. Before, the largest is 30 times the 31st; after, they all sit between 0.68 and 1.13. The 32nd is zero because normalization centers the layer’s input, and no formula creates a direction that doesn’t exist." loading="lazy"><figcaption>The gradient’s volumes for a real mini-GPT matrix, before and after orthogonalization. Before, the largest is 30 times the 31st; after, they all sit between 0.68 and 1.13. The 32nd is zero because normalization centers the layer’s input, and no formula creates a direction that doesn’t exist.</figcaption></figure>
+
 <h2>Getting to 1 without the full calculation</h2>
 <p>Finding the directions and volumes exactly is expensive. Muon uses a trick: repeating a short formula, made only of multiplications, that pushes each volume close to 1. You can see the trick on a single number, which is a 1 × 1 matrix:</p>
 <pre>new x = 1.5 × x − 0.5 × x³</pre>
 <p>Starting from 0.5: 0.6875, then 0.869, 0.975, 0.999 and 1. Every volume between 0 and 1 rises to 1. But starting from 2, the formula goes to −1, the wrong side. That’s why Muon first divides the gradient by its total size, so all volumes are below 1, and only then repeats the formula. The total size is the square root of the sum of the squares of all the numbers: for [[3, 0], [0, 0.1]], √(9 + 0.01) ≈ 3.0017, and the volumes become about 0.999 and 0.033, both below 1. This repetition is called the <dfn>Newton–Schulz iteration</dfn>.</p>
 <p>The real Muon uses a fifth-degree formula with tuned numbers, repeated 5 times. It’s faster, but it doesn’t land exactly on 1: on a single number, it takes 1 to 0.70, then 1.11, 0.72, 1.09 and 0.70, swinging around 1 instead of settling on it. That’s why, in the code, the example [[3, 0], [0, 0.1]] ends up as about [[0.70, 0], [0, 1.13]]. In the PR’s test, volumes where the biggest was more than a thousand times the smallest end up between about 0.2 and 1.2. The volumes don’t come out equal, but they come out similar, and that’s what mattered: no direction drowns out the others.</p>
+
+<figure><img src="../../assets/fig/f10c-polinomio.en.svg" alt="Muon’s fifth-degree formula applied to a single volume, 1, 2 and 5 times. Any volume between 0.2 and 1 ends up between 0.7 and 1.2: close to 1, swinging, without settling exactly on it." loading="lazy"><figcaption>Muon’s fifth-degree formula applied to a single volume, 1, 2 and 5 times. Any volume between 0.2 and 1 ends up between 0.7 and 1.2: close to 1, swinging, without settling exactly on it.</figcaption></figure>
 
 <h2>Muon’s step</h2>
 <p>Putting the pieces together, for each matrix and at each step:</p>
@@ -40,6 +47,23 @@
 <li><strong>Embeddings and the final head:</strong> the original Muon recipe leaves these tables with AdamW because it works better in practice. One intuition: each row is a separate token, and evening out the volumes would make one token’s step depend on the other tokens that showed up in the same batch.</li>
 <li><strong>Normalizations and biases:</strong> they are vectors, not matrices. There are no directions to even out.</li>
 </ul>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p><strong>Directions and volumes.</strong> Every \(m \times n\) matrix \(G\) can be written as</p>
+\[ G = U \Sigma V^{\top}, \qquad \Sigma = \operatorname{diag}(\sigma_1, \dots, \sigma_r), \quad \sigma_1 \ge \cdots \ge \sigma_r \ge 0 . \]
+<p>The columns of \(U\) and \(V\) are the directions (vectors of length 1, perpendicular to each other) and the \(\sigma_i\) are the volumes, the singular values. Orthogonalizing means replacing every volume with 1 and keeping the directions:</p>
+\[ \operatorname{orth}(G) = U V^{\top} . \]
+<p>In the lesson’s example, \(G = \begin{bmatrix} 3 & 1 \\ 1 & 3 \end{bmatrix}\) has directions \((1, 1)/\sqrt{2}\) and \((1, -1)/\sqrt{2}\), with volumes 4 and 2. Replacing both with 1 leaves \(U U^{\top} = I\), the identity.</p>
+<p><strong>Why a formula with odd powers works.</strong> With \(X = U \Sigma V^{\top}\), you get \(X X^{\top} X = U \Sigma^3 V^{\top}\): the directions stay, and the volume becomes \(\sigma^3\). So any odd polynomial acts on each volume separately, without touching the directions:</p>
+\[ p(X) = a X + b\, (X X^{\top}) X + c\, (X X^{\top})^2 X = U\, p(\Sigma)\, V^{\top}, \qquad p(\sigma) = a \sigma + b \sigma^3 + c \sigma^5 . \]
+<p>The lesson’s third-degree formula, \(p(\sigma) = 1.5\,\sigma - 0.5\,\sigma^3\), has \(p(1) = 1\) and slope \(p'(1) = 1.5 - 1.5 = 0\) at 1: near 1, each step cuts the error drastically. Muon uses \(a = 3.4445\), \(b = -4.7750\) and \(c = 2.0315\): the slope at 0 is 3.44, so small volumes grow fast, and the price is swinging around 1 (figure above).</p>
+<p>Before repeating, Muon divides by the total size \(\lVert G \rVert_F = \sqrt{\textstyle\sum_{ij} G_{ij}^2} = \sqrt{\textstyle\sum_i \sigma_i^2}\). Since that root is at least \(\sigma_1\), every volume lands in \([0, 1]\), where the formula works.</p>
+<p><strong>The step.</strong> With momentum \(\mu = 0.95\), Nesterov-style (looking one step ahead):</p>
+\[ \mathbf{B}_t = \mu\, \mathbf{B}_{t-1} + G_t, \qquad D_t = p^{(5)}\!\left( \frac{G_t + \mu\, \mathbf{B}_t}{\lVert G_t + \mu\, \mathbf{B}_t \rVert_F} \right), \qquad W_{t+1} = W_t - \eta \sqrt{\max\!\left(1, \tfrac{m}{n}\right)}\; D_t . \]
+<p>\(p^{(5)}\) is the formula repeated 5 times. Multiplying \(G\) by a thousand doesn’t change \(D_t\), because of the division by the size: the step depends only on the directions. The factor \(\sqrt{\max(1, m/n)}\) compensates for tall matrices, like the MLP’s \(128 \times 32\) one, whose individual numbers come out smaller after orthogonalization.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> A matrix’s gradient pushes in a few directions, each with its own volume (singular value), and sometimes one direction dominates. Muon keeps the directions and replaces all the volumes with something close to 1, by repeating a short formula after dividing by the total size. With momentum, that becomes the step for each matrix inside the blocks; embeddings, the head, normalizations and biases stay with AdamW. The step size doesn’t depend on the gradient’s size.</div>
 
