@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>10d · A fair comparison of optimizers</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0010d-comparacao-justa.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 10 · part 4 of 4 · 11 min</p>
 <h1>A fair comparison of optimizers</h1>
@@ -28,6 +31,8 @@
 </tbody></table>
 <p>At each one’s best learning rate, Muon scored 2.88 and AdamW, 2.93. Muon was better on all three seeds: 2.88, 2.92 and 2.86 against 2.93, 2.96 and 2.92. It’s a small win, about 1.5%.</p>
 
+<figure><img src="../../assets/fig/f10d-grade.en.svg" alt="The learning-rate grid at 36 steps: each small dot is one seed, the line connects the medians. AdamW is at its best at 0.003 (2.93) and Muon at 0.02 (2.88). Comparing Muon at 0.02 with AdamW at 0.03 would compare one’s best with the other’s worst." loading="lazy"><figcaption>The learning-rate grid at 36 steps: each small dot is one seed, the line connects the medians. AdamW is at its best at 0.003 (2.93) and Muon at 0.02 (2.88). Comparing Muon at 0.02 with AdamW at 0.03 would compare one’s best with the other’s worst.</figcaption></figure>
+
 <h2>Three ways to mislead with the same table</h2>
 <p>Now look at how the same table can tell different stories, if you get to pick the rows:</p>
 <ul>
@@ -44,6 +49,17 @@
 <h2>What you can claim</h2>
 <p>In this toy setup, with each at its best learning rate, Muon won by a little at 36 steps and tied at 72. That matches what researchers found in much bigger models: when every optimizer is tuned with the same care, the advertised advantages shrink. In the study cited below, the advantage of the best ones, Muon among them, fell from about 1.4 times faster than AdamW in a 100-million-parameter model to about 1.1 times in a 1.2-billion-parameter one. To claim an optimizer is better, you have to tune them all, repeat with several seeds and test several budgets.</p>
 <p>And even here the search wasn’t identical: Muon tried 5 learning rates, closer together, and AdamW tried 4. A 1.5% win fits inside a difference like that.</p>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p>A fair comparison between two methods \(A\) and \(B\) measures, for each one, the best score on its own learning-rate grid, and only then compares:</p>
+\[ \mathcal{L}^{\star}_A = \min_{\eta \in \mathcal{G}_A} \operatorname{median}_{s}\, \mathcal{L}_A(\eta, s), \qquad \mathcal{L}^{\star}_B = \min_{\eta \in \mathcal{G}_B} \operatorname{median}_{s}\, \mathcal{L}_B(\eta, s) . \]
+<p>Here \(s\) is the seed and \(\mathcal{G}\) the grid of learning rates tested. At 36 steps: \(\mathcal{L}^{\star}_{\text{AdamW}} = 2.929\) at \(\eta = 0.003\) and \(\mathcal{L}^{\star}_{\text{Muon}} = 2.884\) at \(\eta = 0.02\). The difference between the medians is 0.045.</p>
+<p>How much does it weigh? Compare it with the spread of the seeds at each method’s own best point: AdamW went from 2.923 to 2.955, a range of 0.032; Muon, from 2.861 to 2.921, a range of 0.060. The ranges almost touch: Muon’s worst seed (2.921) sits just below AdamW’s best (2.923). It’s a small advantage, with three seeds: a hint, not a law.</p>
+<p>And the budget changes the answer. At 72 steps, the best ones end at \(2.872\) (AdamW) and \(2.877\) (Muon): a tie. That’s why the right question isn’t “who wins?” but “who wins, with which grid, which seeds and how many steps?”</p>
+<p>There’s a detail in the choice of grid: the points aren’t evenly spaced for the two methods, and Muon’s 0.02 point landed near its optimum. A finer grid around 0.003 for AdamW might find a slightly lower minimum. That’s why the grid goes into the report along with the number.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> A fair comparison of optimizers gives each one its best learning rate, repeats with several seeds and looks at more than one step budget. At 36 steps, Muon beat AdamW by a little (2.88 against 2.93, on all three seeds); at 72, they tied. By picking rows from the table, you could show Muon crushing it or losing. The best learning rate changes with the budget, and with tiny data, training longer only makes the model memorize.</div>
 

@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>12a · Ensinar a responder: o ajuste supervisionado</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0012-sft.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 12 · pílula 1 de 2 · 11 min</p>
 <h1>Ensinar a responder: o ajuste supervisionado</h1>
@@ -32,11 +35,33 @@ R: Lia.</pre>
 <p>Mesmo modelo, mesmos exemplos, mesmos passos. A única diferença é para onde vai a cobrança. Com a máscara, o esforço do treino vai todo para o que importa.</p>
 <p>Um detalhe honesto: sem máscara, a prosa piorou menos (3,82 contra 4,26). Faz sentido: parte do esforço foi para imitar perguntas, que se parecem com prosa. Mas o modelo não aprendeu a responder: 3 de 6. Guarde isso para a pílula 12b, porque aprender menos costuma vir junto com esquecer menos.</p>
 
+<figure><img src="../assets/fig/f12a-mascara.pt.svg" alt="Os 29 bytes que o modelo tenta prever no exemplo “P: Quem leva a cesta?⏎R: Lia.⏎”. A máscara vale 0 nos 24 da pergunta e 1 nos 5 da resposta. Só os cinco laranjas entram na multa." loading="lazy"><figcaption>Os 29 bytes que o modelo tenta prever no exemplo “P: Quem leva a cesta?⏎R: Lia.⏎”. A máscara vale 0 nos 24 da pergunta e 1 nos 5 da resposta. Só os cinco laranjas entram na multa.</figcaption></figure>
+
 <h2>O que o modelo aprendeu de verdade</h2>
 <p class="story">Um aluno decora as respostas de uma lista de exercícios. Na prova, cai uma pergunta nova, e ele escreve a resposta de um exercício que decorou, porque era a que sabia escrever.</p>
 <p>Volte à pessoa nova da empresa. Se a pasta tivesse só seis exemplos, ela aprenderia o formato da casa e seis respostas prontas, e nada mais. Diante de um cliente novo, copiaria a resposta que mais se parece com a pergunta.</p>
 <p>O mini-GPT fez exatamente isso. Nos dois exemplos reservados, ele erra: para “Onde a feira abre?” (a resposta certa seria “Na praça.”), responde “Em casa.”, que é a resposta de outro exemplo do treino. Com seis exemplos e 43 mil parâmetros, o SFT ensinou o formato e uma lista de respostas, não a ler os textos e responder.</p>
 <p>E o preço? A multa na prosa do capítulo 10 subiu de 2,93 para 4,26: o modelo esqueceu parte do português corrido. É o esquecimento da pílula 11a. Modelos de verdade fazem SFT com dezenas de milhares de exemplos variados e misturam textos do pré-treino para esquecer menos. A pílula 12b mostra outro jeito de esquecer menos.</p>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>Os dados.</strong> Cada exemplo \(j\) é um par: a pergunta \(x^{(j)}\) (com “P: ”, a quebra de linha e “R: ”) e a resposta \(y^{(j)}\) (com a quebra de linha do fim). Colados, eles formam a sequência de bytes</p>
+\[ u^{(j)} = x^{(j)} \,\Vert\, y^{(j)} = \left(u_1, u_2, \dots, u_L\right), \qquad L = |x^{(j)}| + |y^{(j)}| . \]
+<p>\(\Vert\) quer dizer “colar uma depois da outra”. No exemplo da cesta, \(|x| = 25\), \(|y| = 5\) e \(L = 30\).</p>
+<p><strong>A máscara.</strong> Na posição \(t\), o modelo prevê o byte \(u_{t+1}\). A máscara diz se esse alvo é da resposta:</p>
+\[ m_t = \mathbb{1}\!\left[\, t+1 > |x| \,\right], \qquad t = 1, \dots, L-1 . \]
+<p>São \(L - 1 = 29\) alvos: \(m_t = 0\) para os 24 primeiros e \(m_t = 1\) para os 5 últimos (figura acima).</p>
+<p><strong>A multa do SFT.</strong> Com \(\ell_t = -\ln p_\theta(u_{t+1} \mid u_{\le t})\), a multa de um byte, como no capítulo 9:</p>
+\[ \mathcal{L}_{\text{SFT}}(\theta) = \frac{\sum_{j} \sum_{t} m^{(j)}_t \, \ell^{(j)}_t}{\sum_{j} \sum_{t} m^{(j)}_t} . \]
+<p>É a média da multa, só sobre os bytes marcados com 1. Trocando todo \(m_t\) por 1, volta a ser a multa do pré-treino. Sem a máscara, \(24/29 \approx 0{,}83\) do peso de cada exemplo cairia na pergunta.</p>
+<p><strong>O que essa conta mede.</strong> Pela regra da cadeia das chances, a chance de o modelo escrever a resposta inteira é o produto das chances de cada byte dela:</p>
+\[ p_\theta(y \mid x) = \prod_{k=1}^{|y|} p_\theta\!\left(y_k \mid x, y_{<k}\right) \quad\Longrightarrow\quad -\ln p_\theta(y \mid x) = \sum_{t:\, m_t = 1} \ell_t . \]
+<p>Então o SFT com máscara faz exatamente uma coisa: aumenta \(p_\theta(y \mid x)\), a chance da resposta dada a pergunta. Ele não liga para a chance da pergunta. Com a multa média de 0,24 por byte do treino, um byte certo sai em média com chance \(e^{-0{,}24} \approx 0{,}79\), e uma resposta de 5 bytes com cerca de \(e^{-5 \times 0{,}24} \approx 0{,}30\).</p>
+<p><strong>Onde a máscara age no gradiente.</strong> Do capítulo 9, a derivada da multa de um byte em relação às notas \(\mathbf{z}_t\) é \(\mathbf{p}_t - \mathbf{e}_{u_{t+1}}\). Com a máscara, ela vira</p>
+\[ \frac{\partial \mathcal{L}_{\text{SFT}}}{\partial \mathbf{z}_t} = \frac{m_t}{\sum_{s} m_s}\left(\mathbf{p}_t - \mathbf{e}_{u_{t+1}}\right) . \]
+<p>Nas posições com \(m_t = 0\), o empurrão é zero. A pergunta ainda passa pelo modelo, porque a resposta precisa olhar para ela, mas o modelo não é cobrado por prevê-la.</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> O pré-treino ensina a continuar textos; o SFT continua o treino com exemplos de pergunta e resposta para ensinar a responder. A máscara faz a multa contar só nos bytes da resposta: com ela, 6 de 6 respostas certas; sem ela, no mesmo treino, 3 de 6. Com seis exemplos, o modelo decorou respostas e errou as perguntas novas, e a prosa piorou de 2,93 para 4,26.</div>
 

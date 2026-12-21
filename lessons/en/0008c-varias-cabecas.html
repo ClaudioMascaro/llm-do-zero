@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>8c · Multiple heads</title><link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="../0008c-varias-cabecas.html" hreflang="pt-BR">PT</a>
 <main><p class="eyebrow">LLM from scratch · chapter 8 · part 3 of 3 · 10 min</p>
 <h1>Multiple heads</h1>
@@ -14,6 +17,8 @@
 <p>In the calculation in 8b, the scores were divided by √d, and the reason was left for now. With long vectors, the dot product adds up many terms and the scores grow. Large scores make softmax “too decisive”: almost all the weight goes to a single position.</p>
 <p>Remember temperature in lesson 3b? Large scores act like a low temperature. Dividing by √d is using a fixed temperature of √d, which keeps the scores at a reasonable scale. (There, temperature used the letter T; here T is the window size, so we just call it √d.) In the 8b example, without dividing, the weights would be about 66%, 9% and 25%, more concentrated than 58%, 14% and 28%.</p>
 <p>And what is d? It’s the width of the vectors the head compares. With a single head, d is the width C. With several heads, as you’ll see below, d gets smaller.</p>
+
+<figure><img src="../../assets/fig/f08c-escala.en.svg" alt="With random inputs of mean 0 and variance 1, the spread of the scores grows like (green line). Dividing by , it stays at 1 for any (orange line)." loading="lazy"><figcaption>With random inputs of mean 0 and variance 1, the spread of the scores \(q \cdot k\) grows like \(\sqrt{d}\) (green line). Dividing by \(\sqrt{d}\), it stays at 1 for any \(d\) (orange line).</figcaption></figure>
 
 <h2>Why more than one?</h2>
 <p>In lesson 8b, each position brought a single question. But to predict the next letter, several things can matter at once: the letter right before, the start of the word, whether the last letter was a vowel. A single question forces the model to choose. With several heads, each one can pay attention to something different.</p>
@@ -31,6 +36,22 @@ head 2 uses width 2:      Q, K and V with 2 numbers</pre>
 <pre>head 1: [a1 a2]     head 2: [b1 b2]
 concatenated: [a1 a2 b1 b2]</pre>
 <p>Finally, a learned matrix called the <dfn>output projection</dfn> mixes those 4 numbers, like writing up the group’s notes on a single clean sheet. The output has the same shape as the input: B windows, T positions, C numbers per position, or [B, T, C].</p>
+
+<figure><img src="../../assets/fig/f08c-cabecas.en.svg" alt="The four heads of block 2 of the trained mini-GPT, on the same text: each one learned its own pattern of where to look." loading="lazy"><figcaption>The four heads of block 2 of the trained mini-GPT, on the same text: each one learned its own pattern of where to look.</figcaption></figure>
+
+<section class="teoria">
+<h2>In equations</h2>
+<p><strong>Why \(\sqrt{d}\).</strong> Suppose each number in \(\mathbf{q}\) and \(\mathbf{k}\) is drawn with mean 0 and variance 1, independently of the others. Each term \(q_i k_i\) has mean 0 and variance \(1 \cdot 1 = 1\). Variances of independent terms add up:</p>
+\[ \operatorname{Var}(\mathbf{q} \cdot \mathbf{k}) = \sum_{i=1}^{d} \operatorname{Var}(q_i k_i) = d, \qquad \text{standard deviation} = \sqrt{d} . \]
+<p>With \(d = 64\), the scores spread 8 times more than with \(d = 1\), and the softmax nearly always ends up with a single winner (lesson 3b: large scores act like a low temperature). Dividing by \(\sqrt{d}\), the variance goes back to 1, whatever \(d\) is. The figure above is that calculation done with random numbers. The full attention becomes:</p>
+\[ \operatorname{Att}(Q, K, V) = \operatorname{softmax}\!\left( \frac{Q K^{\top}}{\sqrt{d}} + M \right) V . \]
+<p><strong>Several heads.</strong> With \(h\) heads and width \(C\), each head works with \(d = C/h\) numbers (in the mini-GPT, \(32/4 = 8\)). Head \(j\) has its own tables \(W_Q^{(j)}, W_K^{(j)}, W_V^{(j)}\), each \(C \times d\):</p>
+\[ \operatorname{head}_j = \operatorname{Att}\big(H W_Q^{(j)},\; H W_K^{(j)},\; H W_V^{(j)}\big) \in \mathbb{R}^{T \times d} . \]
+<p>Gluing and mixing is a concatenation followed by a \(C \times C\) table \(W_O\):</p>
+\[ \operatorname{MultiHead}(H) = \big[\operatorname{head}_1 \;;\; \cdots \;;\; \operatorname{head}_h\big]\, W_O . \]
+<p>Count the parameters: \(W_Q, W_K, W_V\) add up to \(3 C^2\) (that’s the <code>qkv</code> layer) and \(W_O\) adds \(C^2\). Total \(4 C^2 = 4 \cdot 32^2 = 4096\) per block, with 1 head or with 4: splitting into heads costs no parameters, it only changes who talks to whom.</p>
+<p><small>Every symbol is in the <a href="../../reference/en/notacao.html">notation table</a>.</small></p>
+</section>
 
 <div class="recap"><strong>To sum up again.</strong> Chapter 8’s causal attention has three parts. 8a: each position becomes the average of the positions up to it, with the future forbidden. 8b: the weights of that average come from matching the query against the keys, with softmax. 8c: the scores are divided by √d so softmax isn’t too decisive, and several heads do this in parallel, each with a slice of the width, and at the end the outputs are concatenated and mixed. In goes [B, T, C], out comes [B, T, C].</div>
 

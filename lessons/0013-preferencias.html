@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>13a · Aprender com comparações: preferências e DPO</title><link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous" onload="renderMathInElement(document.body,{throwOnError:false})"></script>
 <a class="lang" href="en/0013-preferencias.html" hreflang="en">EN</a>
 <main><p class="eyebrow">LLM do zero · capítulo 13 · pílula 1 de 2 · 12 min</p>
 <h1>Aprender com comparações: preferências e DPO</h1>
@@ -50,6 +53,34 @@
 <h2>Quando a margem cresce, o empurrão para</h2>
 <p>O tamanho do empurrão em cada passo é proporcional a σ(−margem). Com margem 0, vale 0,5. Com margem 2, vale 0,12. Com margem 6, vale 0,0025. Quando o par já está bem ordenado, o DPO quase para de mexer nele. Esse é o freio: o modelo não precisa fugir da referência para sempre.</p>
 <p class="story">É como um treinador que corrige o atleta enquanto ele erra e se cala quando ele acerta com folga. O problema é que o treinador só olha a comparação: ele não confere se o atleta ainda sabe fazer o resto. A pílula 13b mostra o que isso causa.</p>
+
+<figure><img src="../assets/fig/f13a-sigmoide.pt.svg" alt="A multa do DPO, −ln σ(m), e a força do empurrão, σ(−m), em função da margem m. Os pontos marcam as margens 0, 2 e 6 da pílula: o empurrão vale 0,5, depois 0,12, depois 0,0025." loading="lazy"><figcaption>A multa do DPO, −ln σ(m), e a força do empurrão, σ(−m), em função da margem m. Os pontos marcam as margens 0, 2 e 6 da pílula: o empurrão vale 0,5, depois 0,12, depois 0,0025.</figcaption></figure>
+
+<section class="teoria">
+<h2>Em equações</h2>
+<p><strong>A chance de uma resposta inteira.</strong> O modelo, visto como quem escolhe respostas, se chama política e se escreve \(\pi_\theta\). Pela regra da cadeia,</p>
+\[ \ln \pi_\theta(y \mid x) = \sum_{k=1}^{|y|} \ln \pi_\theta\!\left(y_k \mid x, y_{<k}\right) . \]
+<p>É a multa total da resposta com o sinal trocado, como no capítulo 12. \(\pi_{\text{ref}}\) é a cópia congelada do modelo do SFT.</p>
+<p><strong>Da nota para a chance: o modelo de Bradley-Terry.</strong> Com uma nota \(r(x, y)\) para cada resposta, a chance de alguém preferir \(y_w\) (a vencedora) a \(y_l\) (a perdedora) é</p>
+\[ P\!\left(y_w \succ y_l \mid x\right) = \sigma\!\left(r(x, y_w) - r(x, y_l)\right), \qquad \sigma(s) = \frac{1}{1 + e^{-s}} . \]
+<p>Só a diferença de notas importa: somar o mesmo número às duas não muda nada.</p>
+<p><strong>O que o RLHF procura.</strong> Notas altas, sem se afastar demais da referência:</p>
+\[ \max_{\pi}\; \mathbb{E}_{y \sim \pi(\cdot \mid x)}\!\left[ r(x, y) \right] - \beta\, \operatorname{KL}\!\left(\pi \,\Vert\, \pi_{\text{ref}}\right), \qquad \operatorname{KL}(\pi \,\Vert\, \pi_{\text{ref}}) = \mathbb{E}_{y \sim \pi}\!\left[ \ln \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} \right] . \]
+<p>\(\operatorname{KL}\) mede o quanto uma distribuição se afasta da outra; vale 0 quando são iguais. \(\beta\) é o peso desse freio.</p>
+<p><strong>A derivação do DPO, em três linhas.</strong> Defina \(\pi^*(y \mid x) = \frac{1}{Z(x)}\, \pi_{\text{ref}}(y \mid x)\, e^{r(x, y)/\beta}\), em que \(Z(x)\) é o número que faz as chances somarem 1. Juntando os logaritmos, o objetivo acima é igual a</p>
+\[ -\beta\, \operatorname{KL}\!\left(\pi \,\Vert\, \pi^*\right) + \beta \ln Z(x) , \]
+<p>que é máximo quando \(\pi = \pi^*\), porque \(\operatorname{KL} \ge 0\). Tirando \(r\) de dentro da definição de \(\pi^*\):</p>
+\[ r(x, y) = \beta \ln \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \ln Z(x) . \]
+<p>Na diferença \(r(x, y_w) - r(x, y_l)\), o termo \(\beta \ln Z(x)\) cancela. Trocando \(\pi^*\) pelo modelo que estamos treinando, sobra a recompensa implícita e a multa do DPO:</p>
+\[ \hat{r}_\theta(x, y) = \beta \ln \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}, \qquad m = \hat{r}_\theta(x, y_w) - \hat{r}_\theta(x, y_l), \qquad \mathcal{L}_{\text{DPO}} = -\ln \sigma(m) . \]
+<p>Nenhum juiz é treinado: a nota sai das chances do próprio modelo.</p>
+<p><strong>A conta à mão.</strong> Com \(\beta = 0{,}5\), a preferida foi de \(-10\) para \(-8\) e a rejeitada de \(-4\) para \(-6\):</p>
+\[ m = 0{,}5 \times 2 - 0{,}5 \times (-2) = 2, \qquad \mathcal{L}_{\text{DPO}} = -\ln \sigma(2) \approx -\ln 0{,}88 \approx 0{,}13 . \]
+<p><strong>O freio, no gradiente.</strong> Como \(\frac{d}{dm}\left[-\ln \sigma(m)\right] = -\sigma(-m)\),</p>
+\[ \nabla_\theta \mathcal{L}_{\text{DPO}} = -\beta\, \sigma(-m) \left[ \nabla_\theta \ln \pi_\theta(y_w \mid x) - \nabla_\theta \ln \pi_\theta(y_l \mid x) \right] . \]
+<p>O colchete diz a direção: subir a preferida, descer a rejeitada. O fator \(\sigma(-m)\) diz a força: 0,5 com margem 0, 0,12 com margem 2, 0,0025 com margem 6 (figura acima).</p>
+<p><small>Todos os símbolos estão na <a href="../reference/notacao.html">tabela de notação</a>.</small></p>
+</section>
 
 <div class="recap"><strong>Resumindo de novo.</strong> Comparar é mais fácil do que escrever, então depois do SFT o modelo aprende com pares de preferência. O RLHF treina um juiz e depois o modelo, com PPO. O DPO pula o juiz: a recompensa de uma resposta é β vezes o quanto o modelo mudou o ln da chance dela em relação à referência congelada, e a multa é −ln σ(recompensa da preferida − recompensa da rejeitada). Com margem 0, a multa é ln 2; quando a margem cresce, o empurrão some.</div>
 
