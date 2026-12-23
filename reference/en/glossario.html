@@ -102,5 +102,10 @@
 <dt><strong>Reflective mutation</strong> · <em lang="pt-BR">Mutação reflexiva</em> · ch. 15a</dt><dd>In GEPA, a model reads the conversations and the grader&#x27;s feedback and writes what went wrong and a new prompt.</dd>
 <dt><strong>Pareto front</strong> · <em lang="pt-BR">Frente de Pareto</em> · ch. 15a</dt><dd>All the candidates that are the best on at least one task and that no other candidate beats on everything.</dd>
 <dt><strong>Soft prompt (prompt tuning)</strong> · <em lang="pt-BR">Prompt suave</em> · ch. 15b</dt><dd>k vectors trained by gradient and placed before the bytes, with the model&#x27;s weights frozen.</dd>
+<dt><strong>Training objective</strong> · <em lang="pt-BR">Objetivo de treino</em> · ch. 16a</dt><dd>The question the penalty asks the model; up to chapter 15, always “what&#x27;s the next byte?”.</dd>
+<dt><strong>Output head</strong> · <em lang="pt-BR">Cabeça de saída</em> · ch. 16a</dt><dd>The matrix at the end of the model that turns each position&#x27;s summary into scores for each byte; not an attention head.</dd>
+<dt><strong>Multi-token prediction</strong> · <em lang="pt-BR">Previsão de vários tokens</em> · ch. 16a</dt><dd>Extra output heads that predict tokens further ahead; the training penalty adds them all up, and the exam is still the next token.</dd>
+<dt><strong>JEPA (Joint-Embedding Predictive Architecture)</strong> · <em lang="pt-BR">JEPA</em> · ch. 16a</dt><dd>Predicting the vector summary of what comes next, instead of the exact tokens; the penalty is the distance to the target vector.</dd>
+<dt><strong>Collapse</strong> · <em lang="pt-BR">Colapso</em> · ch. 16a</dt><dd>In JEPA, when everything becomes the same vector: the distance is always zero, the penalty looks perfect and nothing was learned.</dd>
 </dl>
 <p><a href="../../lessons/en/0001-proximo-token.html">Chapter 1</a> · <a href="../../ROADMAP.md">Roadmap</a></p></main></html>

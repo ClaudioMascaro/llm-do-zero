@@ -102,5 +102,10 @@
 <dt><strong>Mutação reflexiva</strong> · <em lang="en">Reflective mutation</em> · cap. 15a</dt><dd>No GEPA, um modelo lê as conversas e o retorno da conferência e escreve o que deu errado e um prompt novo.</dd>
 <dt><strong>Frente de Pareto</strong> · <em lang="en">Pareto front</em> · cap. 15a</dt><dd>Todos os candidatos que são os melhores em pelo menos uma tarefa e que nenhum outro supera em tudo.</dd>
 <dt><strong>Prompt suave</strong> · <em lang="en">Soft prompt (prompt tuning)</em> · cap. 15b</dt><dd>k vetores treinados por gradiente, colados antes dos bytes, com os pesos do modelo congelados.</dd>
+<dt><strong>Objetivo de treino</strong> · <em lang="en">Training objective</em> · cap. 16a</dt><dd>A pergunta que a multa faz ao modelo; até o capítulo 15, sempre “qual é o próximo byte?”.</dd>
+<dt><strong>Cabeça de saída</strong> · <em lang="en">Output head</em> · cap. 16a</dt><dd>A matriz do fim do modelo, que transforma o resumo de cada posição em notas para cada byte; não é a cabeça de atenção.</dd>
+<dt><strong>Previsão de vários tokens</strong> · <em lang="en">Multi-token prediction</em> · cap. 16a</dt><dd>Cabeças de saída a mais que preveem tokens mais à frente; a multa de treino soma as de todas, e a prova continua sendo o próximo token.</dd>
+<dt><strong>JEPA</strong> · <em lang="en">JEPA (Joint-Embedding Predictive Architecture)</em> · cap. 16a</dt><dd>Prever o resumo em vetor do que vem, em vez dos tokens exatos; a multa é a distância até o vetor do alvo.</dd>
+<dt><strong>Colapso</strong> · <em lang="en">Collapse</em> · cap. 16a</dt><dd>No JEPA, quando tudo vira o mesmo vetor: a distância é sempre zero, a multa parece perfeita e nada foi aprendido.</dd>
 </dl>
 <p><a href="../lessons/0001-proximo-token.html">Capítulo 1</a> · <a href="../ROADMAP.md">Trilha</a></p></main></html>
